@@ -770,7 +770,7 @@ let state='menu',P,shake=0,deadT=0;
 const kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=0){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:mid(s),y:70,s,s0:s,yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,gc:0,dist:0};
-  clearWreck();vap=0;for(const l of tipsL)l.length=0;holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
+  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
 const show=id=>{for(const k of['menu','paused','over'])$(k).hidden=k!==id;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play');document.body.style.cursor=state==='play'?'crosshair':''};
 function start(){audio();release();state='play';reset(0);show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
@@ -841,7 +841,7 @@ function wreckage(dt){
 function place(){me.position.set(P.x,P.y,-P.s);me.rotation.set(P.pitch,-P.yaw,-P.bank)}
 function launch(){if(state!=='play')return;if(P.miss<1){sfx.tone(200,.1);return}P.miss--;sfx.miss();
   let m=spareM.pop();if(!m){m=new T.Mesh(missGeo,missMat);mover(m)}scene.add(m);const sd=P.miss%2?1:-1;m.position.copy(V.set(3*sd,-1,0).applyEuler(me.rotation).add(me.position));/* home on the rock under the crosshair */
-  const far=me.position.clone().addScaledVector(dir,1600),h=impact(me.position,far);miss.push({m,d:dir.clone(),t:0,to:h?h.p.addScaledVector(dir,8):far})}
+  const far=me.position.clone().addScaledVector(dir,1600),h=impact(me.position,far);const l=[];trace(l,m.position,1,16);trails.push(l);if(trails.length>RN-2)trails.shift();miss.push({m,l,d:dir.clone(),t:0,to:h?h.p.addScaledVector(dir,8):far})}
 
 /* walk from a to b; return where the shot first meets rock or water */
 function impact(a,b){const n=Math.ceil(a.distanceTo(b)/4);for(let i=1;i<=n;i++){V.lerpVectors(a,b,i/n);const g=groundAt(V.x,-V.z);if(V.y<g)return{p:V.clone(),rock:g>3}}return null}
@@ -853,23 +853,24 @@ function blast(h,big){const p=h.p,s=-p.z,u=p.x-mid(s);
 const W=v3(0,0,0);
 
 
-/* ---------- Wingtip vapour ----------
-   One unbroken ribbon per wing: a chain of points left along the path each wingtip flew, always turned towards the camera. */
-const TN=190,TLIFE=1.15,tipsL=[[],[]];let vap=0;
-const vapM=(()=>{const g=new T.BufferGeometry(),ix=[];for(const[k,z]of[['position',3],['tan',3],['info',3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(TN*4*z),z));
-  for(let w=0;w<2;w++)for(let i=0;i<TN-1;i++){const a=(w*TN+i)*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix);
+/* ---------- Vapour streaks ----------
+   One unbroken ribbon per wingtip and per missile: a chain of points left along the path it flew, always turned towards the camera. */
+const TN=190,TLIFE=1.15,RN=10,tipsL=[[],[]];let trails=[],vap=0;
+const vapM=(()=>{const g=new T.BufferGeometry(),ix=[];for(const[k,z]of[['position',3],['tan',3],['info',3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(TN*RN*2*z),z));
+  for(let w=0;w<RN;w++)for(let i=0;i<TN-1;i++){const a=(w*TN+i)*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix);
   const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{lit:jetSun,px:mistU.k},
     vertexShader:`attribute vec3 tan,info;uniform float px;varying float e,a;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=(modelViewMatrix*vec4(tan,0.)).xyz,n=cross(t,p.xyz);float l=length(n),w=max(info.y,-p.z*.9/px);   /* never thinner than a pixel or so */
       p.xyz+=l>1e-5?n/l*info.x*w:vec3(0.);e=info.x;a=info.z*min(1.,info.y/w+.35);gl_Position=projectionMatrix*p;}`,
     fragmentShader:'uniform float lit;varying float e,a;void main(){gl_FragColor=vec4(mix(vec3(.42,.47,.55),vec3(1.5,1.45,1.38),lit),a*smoothstep(1.,.45,abs(e)));}'}));m.frustumCulled=false;m.renderOrder=2;scene.add(m);return m})();
-function vapour(){[-6.7,6.7].forEach((x,w)=>{const l=tipsL[w];V.set(x,.05,5.05).applyEuler(me.rotation).add(me.position);
-  if(l.length<2||l[l.length-2].p.distanceToSquared(V)>2.6)l.push({p:V.clone(),t:clock,a:vap});else{const h=l[l.length-1];h.p.copy(V);h.t=clock;h.a=vap}if(l.length>TN)l.shift()})}
-function drawVapour(){const g=vapM.geometry.attributes,P3=g.position.array,D=g.tan.array,I=g.info.array,o=me.position;vapM.position.copy(o);let any=false;
-  tipsL.forEach((l,w)=>{while(l.length&&clock-l[0].t>TLIFE)l.shift();const n=l.length;
+function vapour(){[-6.7,6.7].forEach((x,w)=>{const l=tipsL[w];V.set(x,.05,5.05).applyEuler(me.rotation).add(me.position);trace(l,V,vap,2.6)})}
+/* add a point once the last one is far enough back, otherwise carry the newest point along */
+function trace(l,p,a,gap){if(l.length<2||l[l.length-2].p.distanceToSquared(p)>gap)l.push({p:p.clone(),t:clock,a});else{const h=l[l.length-1];h.p.copy(p);h.t=clock;h.a=a}if(l.length>TN)l.shift()}
+function drawVapour(){const g=vapM.geometry.attributes,P3=g.position.array,D=g.tan.array,I=g.info.array,o=me.position;vapM.position.copy(o);let any=false,w=0;
+  for(const l of[...tipsL,...trails]){while(l.length&&clock-l[0].t>TLIFE)l.shift();const n=l.length;if(!n)continue;
     for(let i=0;i<TN;i++){const k=(w*TN+i)*2,q=l[Math.min(i,n-1)];let x=0,y=0,z=0,wd=0,a=0;if(q){x=q.p.x-o.x;y=q.p.y-o.y;z=q.p.z-o.z;const A=l[Math.max(0,Math.min(i,n-1)-1)].p,B=l[Math.min(n-1,i+1)].p,f=(clock-q.t)/TLIFE;V.subVectors(B,A);if(V.lengthSq()>1e-8)V.normalize();
         wd=.07+.05*q.a+.11*Math.sqrt(f);a=i<n?q.a*.92*ss(0,.03,f+.012)*(1-f)**1.3:0;if(a>.01)any=true}
-      for(let e=0;e<2;e++){const j=(k+e)*3;P3[j]=x;P3[j+1]=y;P3[j+2]=z;D[j]=V.x;D[j+1]=V.y;D[j+2]=V.z;I[j]=e?1:-1;I[j+1]=wd;I[j+2]=a}}});
-  vapM.visible=any;if(any)for(const k of['position','tan','info'])g[k].needsUpdate=true}
+      for(let e=0;e<2;e++){const j=(k+e)*3;P3[j]=x;P3[j+1]=y;P3[j+2]=z;D[j]=V.x;D[j+1]=V.y;D[j+2]=V.z;I[j]=e?1:-1;I[j+1]=wd;I[j+2]=a}}w++}
+  trails=trails.filter(l=>l.length);vapM.geometry.setDrawRange(0,w*(TN-1)*6);vapM.visible=any;if(any)for(const k of['position','tan','info'])g[k].needsUpdate=true}
 function fly(dt){
   const auto=state!=='play';let ix,iy;
   if(auto){ix=clamp((mid(P.s+90)-P.x)/50,-.8,.8);iy=clamp((75+18*Math.sin(clock*.5)-P.y)/40,-.5,.5)}
@@ -923,7 +924,7 @@ function weapons(dt,live){
   shots=shots.filter(b=>!b.x);
   for(const m of miss){m.t+=dt;const p=m.m.position;W.copy(p);
     V.copy(m.to).sub(p);if(V.dot(m.d)>0)m.d.lerp(V.normalize(),1-Math.exp(-7*dt)).normalize();
-    p.addScaledVector(m.d,(P.sp+260)*dt);m.m.quaternion.setFromUnitVectors(FWD,m.d);part(p,v3(0,2,0),.4,.7,0xf4e6e4,.7);
+    p.addScaledVector(m.d,(P.sp+260)*dt);m.m.quaternion.setFromUnitVectors(FWD,m.d);trace(m.l,V.copy(p).addScaledVector(m.d,-2),1,16);
     const h=impact(W,p);if(h){m.x=1;blast(h,true)}else if(m.t>4.5){m.x=1;boom(p,.7)}
     if(m.x){scene.remove(m.m);spareM.push(m.m)}}
   miss=miss.filter(m=>!m.x);
@@ -1021,7 +1022,7 @@ state='menu';reset(0);
 if(saved?.s>=0){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
-self.valley={tipsL,mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,river,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,river,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
