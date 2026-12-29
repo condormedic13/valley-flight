@@ -397,8 +397,8 @@ function light(){   /* the whole picture in linear light, into hdr */
   /* cut away everything below the surface */
   eP.set(UP,.25).applyMatrix4(mcam.matrixWorldInverse);eC.set(eP.normal.x,eP.normal.y,eP.normal.z,eP.constant);
   eq.set((Math.sign(eC.x)+e[8])/e[0],(Math.sign(eC.y)+e[9])/e[5],-1,(1+e[10])/e[14]);eC.multiplyScalar(2/eC.dot(eq));e[2]=eC.x;e[6]=eC.y;e[10]=eC.z+1;e[14]=eC.w;mcam.projectionMatrixInverse.copy(mcam.projectionMatrix).invert();
-  water.visible=false;R.shadowMap.autoUpdate=true;mistU.k.value=mirror.height*.5*cam.projectionMatrix.elements[5];lap('Reflection: valley');R.setRenderTarget(mirShot);R.render(scene,mcam);mirAir.draw(mcam,mirror);
-  water.visible=true;R.shadowMap.autoUpdate=false;mistU.k.value=innerHeight*dpr*.5*cam.projectionMatrix.elements[5];wu.t.value=clock;lap('Mountains, trees and jet');R.setRenderTarget(view);R.render(scene,cam);viewAir.draw(cam,hdr);
+  gather();water.visible=false;R.shadowMap.autoUpdate=true;mistU.k.value=mirror.height*.5*cam.projectionMatrix.elements[5];lap('Reflection: valley');R.setRenderTarget(mirShot);R.render(scene,mcam);mirAir.draw(mcam,mirror);fxDraw(mcam,mirShot,mirror,null);
+  water.visible=true;R.shadowMap.autoUpdate=false;mistU.k.value=innerHeight*dpr*.5*cam.projectionMatrix.elements[5];wu.t.value=clock;lap('Mountains, trees and jet');R.setRenderTarget(view);R.render(scene,cam);viewAir.draw(cam,hdr);fxDraw(cam,view,hdr,fxBig);
 }
 /* ---------- Film finish ----------
    light() -> motion blur -> bloom -> lens fringing, filmic curve, colour, vignette, grain */
@@ -428,11 +428,12 @@ const upw=pass({t:{value:null},t2:{value:null},px:{value:new T.Vector2()}},`unif
   void main(){vec3 c=texture2D(t2,v).rgb*4.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)if(i!=0||j!=0)c+=texture2D(t2,v+vec2(i,j)*px).rgb*(i==0||j==0?2.:1.);gl_FragColor=vec4(texture2D(t,v).rgb*.55+c/16.*.8,1.);}`);
 /* filmic curve (after T. Lottes): contrast in the middle, a long shoulder that only reaches white at 60 times mid-bright, so the sky keeps its colour */
 const CURVE=(()=>{const a=1.42,d=.96,M=60,mi=.2,mo=.2,x=mi**a,y=mi**(a*d),X=M**a,Y=M**(a*d);return{a,d,b:(-x+X*mo)/((Y-y)*mo),c:(Y*x-X*y*mo)/((Y-y)*mo)}})();
-const finish=pass({tC:{value:null},tB:{value:blooms[0][1].texture},asp:{value:1},seed:{value:0}},`uniform sampler2D tC,tB;uniform float asp,seed;varying vec2 v;
+const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0][1].texture},asp:{value:1},seed:{value:0}},`uniform sampler2D tC,tB;uniform float asp,seed;uniform vec4 sh;varying vec2 v;
   float curve(float x){float z=pow(max(x,0.),${CURVE.a});return z/(pow(z,${CURVE.d})*${CURVE.b.toFixed(6)}+${CURVE.c.toFixed(6)});}
   float rnd(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-  void main(){vec2 q=v-.5;float e=dot(q*vec2(asp,1.),q*vec2(asp,1.))/(asp*asp*.25+.25);vec2 f=q*e*.0055;   /* e: 0 in the middle, 1 in the corners */
-    vec3 c=vec3(texture2D(tC,v+f).r,texture2D(tC,v).g,texture2D(tC,v-f).b)+vec3(texture2D(tB,v+f).r,texture2D(tB,v).g,texture2D(tB,v-f).b)*.16;
+  void main(){vec2 u=v;if(sh.w>0.){vec2 d=(v-sh.xy)*vec2(asp,1.);float l=length(d),k=(l-sh.z)/(.004+sh.z*.09);u-=d/max(l,1e-4)/vec2(asp,1.)*exp(-k*k)*sh.w;}   /* a shock wave passing */
+    vec2 q=v-.5;float e=dot(q*vec2(asp,1.),q*vec2(asp,1.))/(asp*asp*.25+.25);vec2 f=q*e*.0055;   /* e: 0 in the middle, 1 in the corners */
+    vec3 c=vec3(texture2D(tC,u+f).r,texture2D(tC,u).g,texture2D(tC,u-f).b)+vec3(texture2D(tB,v+f).r,texture2D(tB,v).g,texture2D(tB,v-f).b)*.16;
     c*=1.05*mix(1.,.72,smoothstep(.15,1.15,e));
     /* curve on brightness keeps the hue, curve per colour gives a soft roll-off: use some of both */
     float L=dot(c,vec3(.2126,.7152,.0722)),t=curve(L);vec3 a=c*(t/max(L,1e-4)),b=vec3(curve(c.r),curve(c.g),curve(c.b));a=mix(a,vec3(t),smoothstep(.75,1.,max(a.r,max(a.g,a.b)))*.35);c=mix(a,b,.6);
@@ -706,20 +707,132 @@ const heat=c=>col(c).multiplyScalar(c>>16===255&&(c&255)<0xd8?9:1);
 let shots=[],parts=[],miss=[];const missGeo=new T.CylinderGeometry(.25,.3,4,4).rotateX(Math.PI/2),missMat=steel,spareM=[];
 const v3=(x,y,z)=>new T.Vector3(x,y,z),FWD=v3(0,0,-1),q=new T.Quaternion();
 function part(p,v,size,life,c,grow=0,fall=0){if(parts.length>=420)parts.shift();parts.push({p:p.clone(),v,size,life,t:0,c:heat(c),grow,fall})}
-function boom(p,k=1){for(let i=0;i<26*k;i++){const v=v3(rnd(-1,1),rnd(-.6,1),rnd(-1,1)).normalize().multiplyScalar(rnd(6,46)*k);part(p,v,rnd(1.5,4.5)*k,rnd(.4,1.1),[0xfff1c9,0xffa04a,0xff4b2e,0x5b4a5e][i%4])}
-  for(let i=0;i<7*k;i++)part(p,v3(rnd(-8,8),rnd(4,16),rnd(-8,8)),rnd(3,6)*k,rnd(1,1.9),0x6d5a6c,4);sfx.boom(k)}
-
 /* soft round puffs for spray, smoke and fire */
 const MN=900,mist=[],mg=new T.BufferGeometry(),mP=new Float32Array(MN*3),mC=new Float32Array(MN*4),mS=new Float32Array(MN);
 mg.setAttribute('position',new T.BufferAttribute(mP,3));mg.setAttribute('c',new T.BufferAttribute(mC,4));mg.setAttribute('z',new T.BufferAttribute(mS,1));
 const mistM=new T.Points(mg,new T.ShaderMaterial({uniforms:mistU,transparent:true,depthWrite:false,vertexShader:'attribute vec4 c;attribute float z;uniform float k;varying vec4 v;void main(){v=c;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(z*k/max(1.,-p.z),420.);}',
   fragmentShader:'varying vec4 v;void main(){vec2 p=gl_PointCoord*2.-1.;float a=1.-dot(p,p);if(a<=0.)discard;gl_FragColor=vec4(v.rgb,v.a*a*sqrt(a));}'}));mistM.frustumCulled=false;mistM.renderOrder=3;scene.add(mistM);
 function puff(p,v,size,grow,life,c,a=.5,fall=0,drag=1){if(mist.length>=MN)mist.shift();mist.push({p:p.clone(),v,size,grow,life,t:0,c:c>>16===255?col(c).multiplyScalar(5):col(c),a,fall,drag})}
-/* a fuel fire: bright core that turns to black smoke */
-function fire(p,v,k=1){puff(p,v.clone().multiplyScalar(.3).add(v3(rnd(-3,3),rnd(2,8),rnd(-3,3))),rnd(2,4)*k,5*k,rnd(.25,.55),Math.random()<.5?0xffb347:0xff5a1f,.85);
-  puff(p,v.clone().multiplyScalar(.2).add(v3(rnd(-3,3),rnd(5,12),rnd(-3,3))),rnd(2,4)*k,7*k,rnd(1.4,2.8),0x211c20,.5)}
 /* water thrown up at p */
 function splash(p,k,vx=0,vz=0){for(let i=0;i<14*k;i++){const a=rnd(0,6.28),o=rnd(1,9)*k;puff(p,v3(Math.cos(a)*o+vx*rnd(0,.35),rnd(6,20)*Math.sqrt(k),Math.sin(a)*o+vz*rnd(0,.35)),rnd(.8,2.2)*k,3.5,rnd(.6,1.5),0xe6f1f4,.6,16)}}
+
+/* ---------- Explosions ----------
+   Three things happen, each worked out from real physics:
+   1. Hot gas. The fireball is a crowd of gas parcels. Each one swallows the air it ploughs through, so it swells, slows down (its momentum
+      is shared out) and cools; fuel still burning keeps it hot; heat also leaves as light, with the 4th power of temperature; hot gas is
+      lighter than air and rises, rolling itself into a ring. Its glow is the glow of a body at that temperature; what is left is soot.
+   2. A shock wave. Its pressure follows the Kinney-Graham blast curve and its speed the shock equations: far above the speed of sound at first,
+      343 m/s in the end. It shoves whatever it passes, lifts dust off the ground, and carries the bang, so a far hit is seen before it is heard.
+   3. Solid bits: rock and sparks thrown out along the slope, with gravity, air drag, tumbling and bouncing. */
+const AT=290,SOUND=343,GN=440,RN2=170,SN=220;let gas=[],rocks=[],sparks=[],blasts=[];
+const pk=Z=>808*(1+(Z/4.5)**2)/Math.sqrt((1+(Z/.048)**2)*(1+(Z/.32)**2)*(1+(Z/1.35)**2));   /* overpressure in atmospheres, Z = metres / cube root of kg TNT */
+const glowOf=T=>T<700?0:Math.exp(.55*(10.72-23587/T));
+const SOOT=[.2,.18,.165],DUST=[.4,.315,.235],SPRAY=[.86,.92,.95];
+const ball=()=>{const v=v3(0,0,0);do v.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));while(v.lengthSq()>1||v.lengthSq()<.01);return v};
+function parcel(o){if(gas.length>=GN)gas.splice(0,gas.length-GN+1);o.t=0;o.r0=o.r;o.sd=Math.random();o.tf||=1900;o.fu||=0;o.fall||=0;o.a??=1;gas.push(o);return o}
+function rock(p,v,z,dark){if(rocks.length>=RN2)rocks.shift();rocks.push({p:p.clone(),v,z,q:new T.Quaternion().setFromAxisAngle(ball().normalize(),rnd(0,6)),w:ball().multiplyScalar(12/Math.sqrt(z)),t:0,life:rnd(5,8),dark,tr:0,e:0})}
+function spark(p,v,T0){if(sparks.length>=SN)sparks.shift();sparks.push({p:p.clone(),v,T:T0,t:0,life:rnd(.5,1.8)})}
+/* burning fuel trailing from wreckage */
+function fire(p,v,k=1){parcel({p:p.clone(),v:v.clone().multiplyScalar(.35).add(ball().multiplyScalar(4)),r:rnd(.9,1.6)*k,T:1900,fu:rnd(.15,.45),life:rnd(1.6,2.8),m:SOOT,s:jetSun.value,a:.8})}
+/* p where, n which way is out, kg how much, v speed it had, on: 'rock', 'water' or 'air' */
+function explode(p,n,kg,v,on,fuel=1){
+  const cr=Math.cbrt(kg),R=2.9*cr,s=sunSeen(p.x,p.y,-p.z),c=p.clone().addScaledVector(n,R*.16),x={p:p.clone(),c,n:n.clone(),R,cr,on,s,t:0,sh:cr*.25,ring:R*.45,heard:false,hit:new Set(),lit:0,hue:2000,vis:1};blasts.push(x);if(blasts.length>8)blasts.shift();
+  const N=Math.round((on==='water'?16:36)*(.6+.4*fuel));
+  for(let i=0;i<N;i++){const d=ball();if(d.dot(n)<0&&on!=='air')d.addScaledVector(n,-1.6*d.dot(n));const l=d.length();
+    parcel({p:c.clone().addScaledVector(d,R*.16),v:d.multiplyScalar(R*rnd(3.4,6.4)*(on==='water'?.55:1)).addScaledVector(v,rnd(.25,.85)),r:R*rnd(.15,.25),T:rnd(2500,3300),tf:rnd(1550,2050),fu:rnd(.2,.75)*(.5+cr*.075)*(1.25-l*.5),life:rnd(3.2,6)*(.6+cr*.055),m:SOOT,s,x})}
+  if(on==='rock'){
+    for(let i=0;i<40;i++){const sh=rnd(.7,1.1),d=ball().multiplyScalar(.8).add(n).normalize();parcel({p:p.clone().addScaledVector(d,R*.1),v:d.multiplyScalar(R*rnd(2,8.5)),r:R*rnd(.1,.2),T:rnd(320,700),fall:2.5,life:rnd(3.5,6.5)*(.6+cr*.055),m:DUST.map(k=>k*sh),s,x,a:.95})}
+    for(let i=0;i<cr*3.4;i++){const d=ball().multiplyScalar(.9).add(n).normalize(),z=(.22+1.3*Math.random()**4)*(cr>9?1:.5);rock(p,d.multiplyScalar(rnd(16,62)/(.7+z*.3)),z);if(i<9)rocks[rocks.length-1].tr=rnd(.35,.8)}}
+  if(on==='water'){
+    for(let i=0;i<60;i++){const up=Math.random(),d=ball();parcel({p:p.clone().add(v3(d.x*R*.2,0,d.z*R*.2)),v:v3(d.x*R*(1.25-up),R*(1.1+2.7*up),d.z*R*(1.25-up)).addScaledVector(v,.15),r:R*rnd(.09,.18),T:AT,fall:9.81,life:rnd(2.4,4.4),m:SPRAY,s,x,a:.9})}}
+  for(let i=0;i<46;i++){const d=ball();if(on!=='air'&&d.dot(n)<0)d.addScaledVector(n,-1.5*d.dot(n));spark(c,d.normalize().multiplyScalar(rnd(25,120)).addScaledVector(v,.5),rnd(1700,2500))}
+  return x}
+const xw=v3(0,0,0),xd=v3(0,0,0),xn=v3(0,0,0),xq=new T.Quaternion();
+function explosions(dt){
+  /* the shock front */
+  for(const x of blasts){x.t+=dt;const r0=x.sh;for(let k=0;k<4;k++)x.sh+=SOUND*Math.sqrt(1+6/7*pk(x.sh/x.cr))*dt/4;const P0=pk(x.sh/x.cr),u=SOUND*5/7*P0/Math.sqrt(1+6/7*P0);   /* u: speed of the wind right behind the front */
+    x.u=u;x.pp=P0;
+    const shove=(o,q,k,max)=>{if(x.hit.has(o))return;const d=xd.copy(q).sub(x.p).length();if(d>x.sh||d<.5)return;x.hit.add(o);o.v.addScaledVector(xd,Math.min(max,u*k)/d);return true};
+    for(const b of wreck)if(shove(b,b.p,(b.names.includes('hull')?.05:.16),14)){b.rest=0;b.w.add(ball().multiplyScalar(Math.min(4,u*.05)))}
+    for(const g of gas)if(g.x!==x)shove(g,g.p,.35,30);
+    for(const k of rocks)if(k.t>.3)shove(k,k.p,.08,12);
+    if(!x.jet){const d=xd.copy(me.position).sub(x.p).length();if(d<x.sh){x.jet=true;if(state==='play'){kick.addScaledVector(xd,Math.min(9,u*.22)/Math.max(d,1));if(!calm)shake=Math.max(shake,Math.min(.9,P0*5))}}}
+    if(!x.heard){const d=cam.position.distanceTo(x.p);if(d<x.sh){x.heard=true;sfx.blast(P0,x.cr,d)}}
+    /* dust or spray lifted where the front sweeps over the ground */
+    while(x.on!=='air'&&x.ring<x.sh&&x.ring<x.R*2.6){for(let i=0;i<7;i++){const a=rnd(0,6.283),X=x.p.x+Math.cos(a)*x.ring,Z=x.p.z+Math.sin(a)*x.ring,g=groundAt(X,-Z);if(Math.abs(g-x.p.y)>x.ring*1.3)continue;const wet=g<=0;
+        parcel({p:v3(X,g+.5,Z),v:v3(Math.cos(a),.16,Math.sin(a)).multiplyScalar(Math.min(26,6+u*.12)),r:rnd(2.2,4),T:AT,fall:.6,life:rnd(1.6,3.4),m:wet?SPRAY:DUST,s:x.s,x,a:.26})}x.ring+=x.R*.42}
+    x.c.lerp(xw.copy(x.sum||x.c),1);x.U=.55*Math.sqrt(9.81*x.R)*ss(.15,.7,x.t)*Math.exp(-x.t/3)}
+  blasts=blasts.filter(x=>x.t<11);
+  /* the gas */
+  for(const x of blasts){x.sum=v3(0,0,0);x.n1=0}
+  for(const g of gas){g.t+=dt;const x=g.x;xw.set(1.2,0,-.8);
+    if(x&&x.U&&g.m!==SPRAY){xd.copy(g.p).sub(x.c);const q=Math.hypot(xd.x,xd.z)/x.R,h=xd.y/x.R,f=x.U*Math.exp(-h*h);xw.y+=f*(1.7*Math.exp(-q*q*2.6)-.7*Math.exp(-q*q*.7));const o=f*1.1*h*Math.exp(-q*q)/x.R;xw.x+=xd.x*o;xw.z+=xd.z*o}
+    xd.copy(g.v).sub(xw);const sp=xd.length(),dr=((g.fall>5?.08:g.fall>1?.14:.21)*sp+.35)*dt,f=(g.r/(g.r+dr))**3;g.r+=dr;
+    g.v.copy(xw).addScaledVector(xd,f*Math.exp(-.7*dt));
+    let Te=AT+(g.T-AT)*f;if(g.fu>0){g.fu-=dt;Te+=(g.tf-Te)*(1-Math.exp(-11*dt))}Te-=Math.min(Te-AT,9.5e-11*Te**4*dt);g.T=Math.max(AT,Te);
+    g.v.y+=(9.81*(g.T/AT-1)/(1+.5*g.T/AT)-g.fall)*dt;g.p.addScaledVector(g.v,dt);
+    const lo=groundAt(g.p.x,-g.p.z)+g.r*.3;if(g.p.y<lo){if(g.fall>5&&g.v.y<0)g.t=Math.max(g.t,g.life*.8);g.p.y=lo;if(g.v.y<0){const k=-g.v.y*.5;xd.set(g.v.x,0,g.v.z);const l=xd.length();if(l>.1)g.v.addScaledVector(xd,k/l);g.v.y=0}}
+    if(x?.sum&&g.m===SOOT){x.sum.add(g.p);x.n1++}}
+  gas=gas.filter(g=>g.t<g.life);
+  for(const x of blasts)if(x.n1)x.sum.divideScalar(x.n1);else x.sum=null;
+  /* rock */
+  for(const k of rocks){k.t+=dt;if(k.e>.5)continue;k.v.y-=9.81*dt;const l=k.v.length();k.v.multiplyScalar(1/(1+.0032/k.z*l*dt));k.p.addScaledVector(k.v,dt);const wl=k.w.length();if(wl>.01)k.q.premultiply(xq.setFromAxisAngle(xd.copy(k.w).divideScalar(wl),wl*dt)).normalize();
+    if(k.tr>0){k.tr-=dt;k.e2=(k.e2||0)+dt;if(k.e2>.055){k.e2=0;parcel({p:k.p.clone(),v:k.v.clone().multiplyScalar(.25),r:.8+k.z*.4,T:AT,fall:1.5,life:rnd(1.6,3),m:DUST,s:jetSun.value,a:.6})}}
+    const g=solidAt(k.p.x,-k.p.z);if(k.p.y<g+k.z*.4||(g<=0&&k.p.y<0)){if(g<=0){splash(k.p,.25+k.z*.12);k.t=k.life;continue}normalAt(k.p.x,-k.p.z,xn);k.p.y=g+k.z*.4;const vn=k.v.dot(xn);if(vn<0){k.v.addScaledVector(xn,-1.32*vn).multiplyScalar(.72);k.w.crossVectors(xn,k.v).divideScalar(k.z)}if(k.v.length()<1.5)k.e+=dt*4}}
+  rocks=rocks.filter(k=>k.t<k.life);
+  for(const k of sparks){k.t+=dt;k.v.y-=9.81*dt;k.v.multiplyScalar(1/(1+.035*k.v.length()*dt));k.p.addScaledVector(k.v,dt);k.T-=(k.T-AT)*.55*dt;if(k.p.y<groundAt(k.p.x,-k.p.z)){k.p.addScaledVector(k.v,-dt);k.v.y=Math.abs(k.v.y)*.35;k.v.x*=.6;k.v.z*=.6}}
+  sparks=sparks.filter(k=>k.t<k.life)}
+/* drawing: every parcel is a lumpy ball of smoke or fire facing the camera, cut out of the cloud noise, soft where it meets the ground */
+const rockG=(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i);const k=.72+.5*hash(Math.round(V.x*50)*31+Math.round(V.y*50),Math.round(V.z*50)+977);p.setXYZ(i,V.x*k*1.15,V.y*k*.8,V.z*k)}g.computeVertexNormals();return g})();
+const rockI=inst(rockG,new T.MeshStandardMaterial({roughness:.95,envMapIntensity:2,flatShading:true}),RN2);rockI.setColorAt(0,tc);
+const sparkI=inst(new T.BoxGeometry(.13,.13,1),new T.MeshBasicMaterial({toneMapped:false}),SN);sparkI.setColorAt(0,tc);
+const fxS=new T.Scene(),fxG=new T.InstancedBufferGeometry();fxG.setAttribute('position',FULL.attributes.position);fxG.setIndex(FULL.index);
+const fA=['iP','iQ','iC'].map(k=>{const a=new T.InstancedBufferAttribute(new Float32Array(GN*4),4);a.setUsage(T.DynamicDrawUsage);fxG.setAttribute(k,a);return a});fxG.instanceCount=0;
+const fxU={tD:{value:null},iP_:{value:new T.Matrix4()},cW:{value:new T.Matrix4()},px:{value:new T.Vector2()},tN:{value:noise3.texture},tSky:{value:skyRT.texture},SUN:{value:SUN},SC:{value:SUNC.clone().multiplyScalar(2.3/Math.max(SUNC.x,SUNC.y,SUNC.z))}};
+const fxM=new T.ShaderMaterial({uniforms:fxU,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  /* iP: place, radius. iQ: temperature, thickness, seed, age. iC: colour, firelight falling on it. */
+  vertexShader:`attribute vec4 iP,iQ,iC;varying vec2 q;varying vec4 vQ,vC;varying vec3 vW,X,Y,Z;varying vec2 vR;varying float fog;
+   void main(){q=position.xy*1.12;vQ=iQ;vC=iC;X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+    vec3 c=iP.xyz-cameraPosition;float d=length(c);Z=-c/max(d,.01);X=normalize(cross(Y,Z));Y=cross(Z,X);vec3 w=iP.xyz+(X*q.x+Y*q.y)*iP.w;vW=w-cameraPosition;vR=vec2(iP.w,d);
+    float y=max(iP.y,0.);fog=exp(-d*(3.4e-4*exp(-y/420.)+1.2e-3*exp(-y/32.)));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+  fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform sampler2D tD;uniform mat4 iP_,cW;uniform vec2 px;uniform vec3 SUN,SC;varying vec2 q;varying vec4 vQ,vC;varying vec3 vW,X,Y,Z;varying vec2 vR;varying float fog;
+   `+SKYFN+`
+   float lump(vec3 p){return texture(tN,p).r*.62+dot(texture(tN,p*2.7+.37).gba,vec3(.2,.12,.06));}
+   void main(){float r2=dot(q,q);if(r2>1.25)discard;float z=sqrt(max(0.,1.-r2*.8));vec3 n=X*q.x+Y*q.y+Z*z,s=vec3(vQ.z,vQ.z*7.13,vQ.z*3.71),p=n*(.115+.05*vQ.z)+s-vec3(0.,vQ.w*.022,0.);
+    float b=lump(p),e=1.-sqrt(r2),a=smoothstep(.0,.34,e*1.1+(b-.58)*1.9);if(a<.004)discard;
+    vec2 uv=gl_FragCoord.xy*px;float dz=texture2D(tD,uv).r;vec4 h=iP_*vec4(uv*2.-1.,min(dz,.999999)*2.-1.,1.);float D=dz>.99999?1e5:length(h.xyz/h.w),d=length(vW);
+    a*=vQ.y*smoothstep(0.,1.,(D-d+vR.x*(z*.55-.1))/(vR.x*.75))*smoothstep(1.5,5.+vR.x*.6,d);if(a<.004)discard;
+    /* shading of the lumps: compare with the density a little nearer the sun */
+    float o=lump(p+SUN*.03),sh=clamp(.62+(b-o)*4.,.12,1.25),w=clamp(dot(n,SUN)*.6+.4,0.,1.),bk=pow(max(0.,dot(normalize(vW),SUN)),6.);
+    vec3 up=skyAt(vec3(0.,1.,.2))*.8,lo=skyAt(vec3(.8,.35,.5))*.4,L;float sun=fract(vC.w),glow=floor(vC.w)*.02;
+    L=SC*sun*(w*sh+bk*(1.-a)*1.4)+mix(lo,up,n.y*.5+.5)*(.55+.45*sh)+vec3(1.,.4,.13)*glow*(.6+.6*sh);
+    vec3 c=vC.rgb*L;
+    /* glow of hot gas: hottest deep inside the lumps, dark where soot has cooled on the outside */
+    float T=vQ.x*(.70+.42*smoothstep(.34,.76,b)+.1*z);if(T>750.){vec3 g=exp(.55*(10.72-vec3(23587.,26160.,30942.)/T));c+=min(g*24.*mix(vec3(1.05,.8,.6),vec3(1.),smoothstep(1250.,2150.,T)),vec3(55.,34.,17.));}
+    vec3 f=skyAt(vec3(vW.x/d,max(vW.y/d,.16),vW.z/d))*.75;gl_FragColor=vec4(mix(f,c,fog)*a,a);}`});
+{const m=new T.Mesh(fxG,fxM);m.frustumCulled=false;fxS.add(m)}
+const fxRT=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false});
+const fxPut=pass({t:{value:fxRT.texture}},'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}',{transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor});
+/* firelight on the valley: brightens what is already drawn, by distance and by which way each surface faces */
+const FL=4,flU={tD:{value:null},iP:{value:new T.Matrix4()},cW:{value:new T.Matrix4()},eye:{value:new T.Vector3()},F:{value:Array.from({length:FL},()=>new T.Vector4())},G:{value:Array.from({length:FL},()=>new T.Vector3())}};
+const flare=pass(flU,RAY+`uniform vec4 F[${FL}];uniform vec3 G[${FL}];void main(){vec4 q=ray(v);if(q.w>4000.)discard;vec3 p=eye+q.xyz*q.w,n=normalize(cross(dFdx(p),dFdy(p))),L=vec3(0.);if(dot(n,q.xyz)>0.)n=-n;
+   for(int i=0;i<${FL};i++){if(F[i].w<=0.)continue;vec3 d=F[i].xyz-p;float l=dot(d,d);L+=G[i]*vec3(1.,.8,.75)*F[i].w/(l+60.)*(.25+.75*max(0.,dot(n,d)/sqrt(l)));}
+   L*=exp(-q.w*5e-4);gl_FragColor=vec4(min(L,vec3(7.)),1.);}`,{transparent:true,blending:T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,extensions:{derivatives:true}});
+let fxBig=false;
+/* a cloud between the camera and p hides it */
+function veil(p){let o=1;const e=cam.position;for(const c of cloudU.CL.value){if(c.w<=0)continue;xd.copy(p).sub(e);const L=xd.length();xd.divideScalar(L);xw.set(c.x,c.y,c.z).sub(e);const t=clamp(xw.dot(xd),0,L);xw.addScaledVector(xd,-t);o=Math.min(o,ss(.45,.85,Math.hypot(xw.x/1.5,xw.y/.85,xw.z/1.5)/c.w))}return o}
+function gather(){const e=cam.position;let cover=0;fxBig=false;for(const x of blasts){x.lit=0;x.lc=(x.lc||v3(0,0,0)).set(0,0,0);x.hue=0;x.vis=veil(x.c)}
+  for(const g of gas){g.d=g.p.distanceToSquared(e);if(g.x&&g.T>1000){const k=glowOf(g.T*.95)*24*g.r*g.r;g.x.lit+=k;g.x.lc.addScaledVector(g.p,k);g.x.hue+=g.T*k}cover+=Math.min(1,g.r*g.r/Math.max(g.d,1))}
+  gas.sort((a,b)=>b.d-a.d);const l=blasts.filter(x=>x.lit>5).sort((a,b)=>b.lit-a.lit).slice(0,FL);for(const x of l){x.lc.divideScalar(x.lit);x.hue/=x.lit}
+  for(let i=0;i<FL;i++){const x=l[i],F=flU.F.value[i];if(!x){F.w=0;continue}F.set(x.lc.x+x.n.x*x.R*.25,x.lc.y+x.n.y*x.R*.25,x.lc.z+x.n.z*x.R*.25,Math.min(x.lit*.55,x.R*x.R*26));flU.G.value[i].set(1,Math.exp(.55*(-2573/x.hue)),Math.exp(.55*(-7355/x.hue)))}
+  const[A,B,C]=fA.map(a=>a.array);gas.forEach((g,i)=>{const k=g.t/g.life,j=i*4,x=g.x;A[j]=g.p.x;A[j+1]=g.p.y;A[j+2]=g.p.z;A[j+3]=g.r;B[j]=g.T;B[j+1]=g.a*Math.min(1,(4.2*g.r0/g.r)**2)*(1-ss(.35,1,k))*Math.min(1,g.t*30+.4)*(x?x.vis:1);B[j+2]=g.sd;B[j+3]=g.t;
+    const gl=x?.lit>5?Math.min(4.5,x.lit*.3/(g.p.distanceToSquared(x.lc)+x.R*x.R*.3)):0;C[j]=g.m[0];C[j+1]=g.m[1];C[j+2]=g.m[2];C[j+3]=Math.floor(gl*50)+Math.min(.99,g.s*.99)});
+  fxG.instanceCount=gas.length;for(const a of fA)a.needsUpdate=true;fxBig=cover>3;
+  /* the shock bends light: one ring for the finish */
+  const w=finish.u.sh.value;w.w=0;if(!calm){const x=blasts.at(-1);if(x&&x.t<.5&&x.vis>.5){V.copy(x.p).project(cam);const d=e.distanceTo(x.p);if(V.z<1&&d>x.sh*1.05)w.set(V.x*.5+.5,V.y*.5+.5,x.sh/Math.sqrt(d*d-x.sh*x.sh)*cam.projectionMatrix.elements[5]*.5,Math.min(.011,x.pp*.012)*(1-x.t/.5))}}}
+function fxDraw(c,shot,to,half){if(!gas.length)return;lap(half===null?'Reflection: explosions':'Explosions and fire');const ac=R.autoClear;R.autoClear=false;
+  if(flU.F.value[0].w>0){flU.tD.value=shot.depthTexture;flU.iP.value.copy(c.projectionMatrix).invert();flU.cW.value.copy(c.matrixWorld);flU.eye.value.copy(c.position);flare.to(to)}
+  const rt=half?fxRT:to;fxU.tD.value=shot.depthTexture;fxU.iP_.value.copy(c.projectionMatrix).invert();fxU.px.value.set(1/rt.width,1/rt.height);R.setRenderTarget(rt);if(half){R.setClearColor(0,0);R.clear()}R.render(fxS,c);if(half)fxPut.to(to);R.autoClear=ac}
 
 /* ---------- Sound ---------- */
 let AC,out,eng,engF,engO,muted=store.get('vs-mute')==='1',nb;
@@ -730,7 +843,7 @@ function audio(){if(AC){AC.resume?.();return}try{AC=new(self.AudioContext||self.
 const sfx={
   ns(t,f,g,ty='lowpass',f2=f){if(!AC)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),a=AC.createGain(),n=AC.currentTime;s.buffer=nb;b.type=ty;b.frequency.setValueAtTime(f,n);b.frequency.exponentialRampToValueAtTime(f2,n+t);a.gain.setValueAtTime(g,n);a.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(b).connect(a).connect(out);s.start(n,Math.random());s.stop(n+t)},
   tone(f,t,g=.12,f2=f){if(!AC)return;const o=AC.createOscillator(),a=AC.createGain(),n=AC.currentTime;o.type='square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+t);a.gain.setValueAtTime(g,n);a.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(a).connect(out);o.start(n);o.stop(n+t)},
-  gun(){this.ns(.07,1800,.35,'bandpass',500)},boom(k){this.ns(.9*k,900,.9,'lowpass',60)},miss(){this.ns(.8,3000,.5,'bandpass',400)},hit(){this.ns(.25,500,1);this.tone(160,.2,.2,60)},scrape(){this.ns(.16,2600,.5,'bandpass',1400)},splash(k){this.ns(.7*k,2400,.7,'lowpass',300)}};
+  gun(){this.ns(.07,1800,.35,'bandpass',500)},blast(p,cr,d){const g=clamp(Math.sqrt(p)*2.2,.12,1.3),n=1/(1+d/260);this.ns(.12+.1*n,300+4200*n,g*n,'lowpass',200);this.ns(.45*cr**.6+d/500,160+700*n,g,'lowpass',38);this.ns(1.6+d/300,90+160*n,g*.6,'lowpass',30)},miss(){this.ns(.8,3000,.5,'bandpass',400)},hit(){this.ns(.25,500,1);this.tone(160,.2,.2,60)},scrape(){this.ns(.16,2600,.5,'bandpass',1400)},splash(k){this.ns(.7*k,2400,.7,'lowpass',300)}};
 
 /* ---------- Input ---------- */
 const keys={},inp={x:0,y:0,fire:false,boost:false,mode:'mouse',mx:0,my:0};let invert=store.get('vs-inv')==='1',touch=false;
@@ -770,7 +883,7 @@ let state='menu',P,shake=0,deadT=0;
 const kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=0){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:mid(s),y:70,s,s0:s,yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,gc:0,dist:0};
-  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
+  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
 const show=id=>{for(const k of['menu','paused','over'])$(k).hidden=k!==id;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play');document.body.style.cursor=state==='play'?'crosshair':''};
 function start(){audio();release();state='play';reset(0);show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
@@ -803,7 +916,8 @@ function shatter(b,vn,n){const o=v3(0,0,0).sub(b.c).applyQuaternion(b.q).add(b.p
   for(const name of b.names){const r=rigid([name],o,b.q,b.v,b.w),out=r.p.clone().sub(b.p).normalize(),m=name==='hull'?.35:name==='nose'?.6:1;
     r.v.addScaledVector(out,k*.5*m).addScaledVector(n,k*rnd(.1,.6)*m).add(v3(rnd(-1,1),rnd(0,1),rnd(-1,1)).multiplyScalar(k*.35*m));r.w.add(v3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(k*.45*m));if(name==='hull')main=r}
 }
-function fireball(p,v,k,water){sfx.boom(1.6*k);shake=Math.max(shake,calm?0:1.2*k);for(let i=0;i<30*k;i++)part(p,v3(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize().multiplyScalar(rnd(8,40)).addScaledVector(v,rnd(.2,.8)),rnd(.4,1.5),rnd(.5,1.3),[0xfff1c9,0xffa04a,0xff4b2e][i%3],0,22);for(let i=0;i<34*k;i++){W.copy(p).add(v3(rnd(-5,5),rnd(-1,5),rnd(-5,5)));fire(W,v.clone().multiplyScalar(rnd(.2,1)),1.7*k)}if(water){sfx.splash(1.4);splash(p,3.2,v.x,v.z)}}
+function fireball(p,v,k,water){shake=Math.max(shake,calm?0:1.2*k);const n=water?v3(0,1,0):normalAt(p.x,-p.z,v3(0,1,0)),x=explode(p,n,380*k,v,water?'water':'rock',1.3);x.jet=true;for(const b of wreck)x.hit.add(b);   /* the break-up already threw these */
+  if(water)sfx.splash(1.4)}
 /* scar the rock where something heavy hit it */
 function gouge(p){if(solidAt(p.x,-p.z)<=3)return;const[a,b]=dig(p.x-mid(-p.z),-p.z,16,6,22);for(const c of chunks)if(c.n>=a&&c.n<=b)c.dirty=true}
 function lose(why){state='dead';deadT=0;fallT=0;P.why=why;me.visible=false;quiet();sfx.hit()}
@@ -812,7 +926,7 @@ function crash(part,vn,n,at,water){
   if(/^wing/.test(part)&&vn<30){ /* a wing goes; the rest rolls over towards the missing side and falls */
     const sd=part==='wingR'?1:-1,w=rigid([part],me.position,rot,vel,v3(rnd(-6,6),rnd(-4,4),rnd(-6,6)));w.v.addScaledVector(n,vn*1.3).multiplyScalar(.8);
     main=rigid(ALL.filter(a=>a!==part),me.position,rot,vel,spin.clone().multiplyScalar(2.2*sd));main.v.addScaledVector(n,vn*1.1);main.roll=sd;
-    for(let i=0;i<10;i++)fire(at,vel.clone().multiplyScalar(.6),.8);if(water)splash(at,1.4,vel.x,vel.z);shake=calm?0:.8;sfx.boom(.6)}
+    for(let i=0;i<10;i++)fire(at,vel.clone().multiplyScalar(.6),.8);if(water)splash(at,1.4,vel.x,vel.z);shake=calm?0:.8;sfx.blast(.15,3,20)}
   else{const b=rigid(ALL,me.position,rot,vel,v3(0,0,0));b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.55);shatter(b,vn,n);fireball(at,b.v,1,water);gouge(at);fallT=.001}
   part_sparks(at,n,18,vel)}
 const part_sparks=(p,n,k,v)=>{for(let i=0;i<k;i++)part(p,v3(rnd(-9,9),rnd(0,9),rnd(-9,9)).addScaledVector(n,rnd(3,16)).addScaledVector(v,rnd(.45,.95)),rnd(.12,.4),rnd(.2,.6),i%3?0xffb545:0xfff3cf,0,20)};
@@ -848,8 +962,9 @@ function impact(a,b){const n=Math.ceil(a.distanceTo(b)/4);for(let i=1;i<=n;i++){
 function blast(h,big){const p=h.p,s=-p.z,u=p.x-mid(s);
   if(h.rock){const[a,b]=big?dig(u,s,30,34,60):dig(u,s,16,7,26);for(const c of chunks)if(c.n>=a&&c.n<=b)c.dirty=true;if(big)P.craters++}
   const wet=!h.rock,away=clamp(-u/40,-1,1);
-  for(let i=0;i<(big?46:5);i++)part(p,v3(away*rnd(5,45)+rnd(-18,18),rnd(4,big?55:26),rnd(-22,22)),big?rnd(1.5,5):rnd(.5,1.5),rnd(.5,big?1.8:.8),wet?0xd4eef2:[0xa8736a,0x745268,0x2b2029][i%3],0,55);
-  if(!big&&!wet)part(p,v3(0,3,0),1.6,.18,0xfff1c9);if(big)boom(p,1.5)}
+  if(big){explode(p,wet?v3(0,1,0):normalAt(p.x,-p.z,v3(0,1,0)),1600,v3(0,0,0),wet?'water':'rock');return}
+  for(let i=0;i<5;i++)part(p,v3(away*rnd(5,45)+rnd(-18,18),rnd(4,26),rnd(-22,22)),rnd(.5,1.5),rnd(.5,.8),wet?0xd4eef2:[0xa8736a,0x745268,0x2b2029][i%3],0,55);
+  if(!wet)part(p,v3(0,3,0),1.6,.18,0xfff1c9)}
 const W=v3(0,0,0);
 
 
@@ -925,11 +1040,13 @@ function weapons(dt,live){
   for(const m of miss){m.t+=dt;const p=m.m.position;W.copy(p);
     V.copy(m.to).sub(p);if(V.dot(m.d)>0)m.d.lerp(V.normalize(),1-Math.exp(-7*dt)).normalize();
     p.addScaledVector(m.d,(P.sp+260)*dt);m.m.quaternion.setFromUnitVectors(FWD,m.d);trace(m.l,V.copy(p).addScaledVector(m.d,-2),1,16);
-    const h=impact(W,p);if(h){m.x=1;blast(h,true)}else if(m.t>4.5){m.x=1;boom(p,.7)}
+    const h=impact(W,p);if(h){m.x=1;blast(h,true)}else if(m.t>4.5){m.x=1;explode(p,v3(0,1,0),900,V.copy(m.d).multiplyScalar(60).clone(),'air')}
     if(m.x){scene.remove(m.m);spareM.push(m.m)}}
   miss=miss.filter(m=>!m.x);
 }
 function draw(dt){drawVapour();
+  rocks.forEach((k,i)=>{const z=k.z*(1-ss(.8,1,k.t/k.life));rockI.setMatrixAt(i,M4.compose(k.p,k.q,V2.setScalar(Math.max(.01,z))));rockI.setColorAt(i,tc.setRGB(.2,.15,.115).multiplyScalar(.6+.8*((k.life*97)%1)))});rockI.count=rocks.length;rockI.instanceMatrix.needsUpdate=true;rockI.instanceColor.needsUpdate=true;
+  sparks.forEach((k,i)=>{const l=k.v.length();q.setFromUnitVectors(FWD,V.copy(k.v).divideScalar(Math.max(l,.01)));const w=1-.7*k.t/k.life;sparkI.setMatrixAt(i,M4.compose(k.p,q,V2.set(w,w,.25+l*.028)));const g=glowOf(k.T)*16;sparkI.setColorAt(i,tc.setRGB(Math.min(40,g+.02),Math.min(24,g*Math.exp(-1415/k.T)+.015),Math.min(10,g*Math.exp(-4045/k.T)+.01)))});sparkI.count=sparks.length;sparkI.instanceMatrix.needsUpdate=true;sparkI.instanceColor.needsUpdate=true;
   let i=0;for(const b of shots){V.copy(b.v).normalize();q.setFromUnitVectors(FWD,V);shotI.setMatrixAt(i++,M4.compose(b.p,q,V2.set(1,1,1)))}shotI.count=i;shotI.instanceMatrix.needsUpdate=true;
   i=0;for(const p of parts){p.t+=dt;if(p.t>=p.life)continue;p.v.y-=p.fall*dt;p.p.addScaledVector(p.v,dt);const k=1-p.t/p.life;partI.setMatrixAt(i,M4.compose(p.p,Q0,V2.setScalar(Math.max(.01,(p.size+p.grow*p.t)*Math.sqrt(k)))));partI.setColorAt(i++,p.c)}
   parts=parts.filter(p=>p.t<p.life);partI.count=i;partI.instanceMatrix.needsUpdate=true;partI.instanceColor.needsUpdate=true;
@@ -963,7 +1080,7 @@ function hud(dt){
   W.copy(me.position).addScaledVector(dir,320);$('ret').hidden=state!=='play'||!put($('ret'),W);
   $('aim').hidden=!(state==='play'&&inp.mode==='mouse'&&locked());if(!$('aim').hidden)$('aim').style.transform=`translate(${innerWidth/2+mp.x}px,${innerHeight/2+mp.y}px)`;
 }
-function step(dt){clock+=dt;
+function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
   const live=state==='play';fly(dt);terrain(P.s);
   if(live){walls(dt);if(state==='play'){weapons(dt,true);wake(dt);pierce()}
@@ -1006,7 +1123,7 @@ function tally(raw,cpu){const p=prof;if(!p.wait)p.read();p.n++;p.cpu+=cpu;p.fr+=
   p.sum={};p.n=0;p.cpu=0;p.fr=0;p.at=performance.now()}
 $('tb').onclick=()=>times(!prof);
 function advance(dt){step(dt);camera(dt);draw(dt);if(state!=='menu')hud(dt)}
-function size(){R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight,false);const w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr),a=Math.ceil(w/2),b=Math.ceil(h/2);viewAir.size(w,h);mirAir.size(a,b);mirror.setSize(a,b);for(const t of[hdr,velRT,smear,sum])t.setSize(w,h);velMat.uniforms.px.value.set(1/w,1/h);blooms.forEach((q,i)=>q.forEach(t=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1))));if(rec)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function size(){R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight,false);const w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr),a=Math.ceil(w/2),b=Math.ceil(h/2);viewAir.size(w,h);mirAir.size(a,b);mirror.setSize(a,b);for(const t of[hdr,velRT,smear,sum])t.setSize(w,h);fxRT.setSize(a,b);velMat.uniforms.px.value.set(1/w,1/h);blooms.forEach((q,i)=>q.forEach(t=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1))));if(rec)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 let last=0,held=0,late=0,tried=null,settled=false;
 function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);
@@ -1022,7 +1139,7 @@ state='menu';reset(0);
 if(saved?.s>=0){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
-self.valley={tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,river,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,river,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
