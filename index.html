@@ -43,7 +43,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 #stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffb0}
 #pad button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;padding:0;font-size:15px;background:#2a1a3390;color:#fff;border:2px solid #ffffff90}
 #bf{right:22px;bottom:104px;width:92px;height:92px;background:#ff4b2ecc!important}
-#bm{right:126px;bottom:98px;width:70px;height:70px}#bb{right:34px;bottom:208px;width:70px;height:70px}
+#bm{right:126px;bottom:98px;width:70px;height:70px}#bb{right:34px;bottom:208px;width:70px;height:70px}#bk{right:120px;bottom:182px;width:70px;height:70px;font-size:13px;line-height:1.1}
 .touch #bl{bottom:auto;top:16px;width:120px}.touch #dk{display:none}
 @media(pointer:coarse){#dk,#inv{display:none}}
 @media(max-width:480px){.screen{gap:12px}body{font-size:16px}}
@@ -59,11 +59,11 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
   <div id="aim" hidden></div>
   <div id="ret"><svg viewBox="0 0 56 56" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="28" cy="28" r="15"/><path d="M28 4v11M28 41v11M4 28h11M41 28h11"/></svg></div>
 </div>
-<div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button></div>
+<div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button><button id="bk">Look back</button></div>
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
   <p id="intro">Fly the flooded valley. The mountains are the walls. No enemies and no score, just you, your two wingmen and the water. Skim the water, but mind the rock: a light scrape throws sparks, a hard hit breaks the jet apart.</p>
-  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
+  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button class="ghost" id="inv">Up arrow: nose up</button></div>
 </div>
 <div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
@@ -87,7 +87,7 @@ const mid=s=>140*Math.sin(s/620)+60*Math.sin(s/270+1.3)+220*Math.sin(s/1700+.5);
 const bend=s=>Math.atan(140/620*Math.cos(s/620)+60/270*Math.cos(s/270+1.3)+220/1700*Math.cos(s/1700+.5));
 const half=s=>118+20*Math.sin(s/480);
 /* coarse grid, finest along the shores */
-const CL=400;const ROWS=25,NCH=9,ST=CL/ROWS,U=[0,40,72,90,99,108,117,126,135,144,153,163,174,188,205,220,236,252,269,287,306,326,348,372,398,427,460,498,542,594,656,730,820,990];
+const CL=400;const ROWS=25,NCH=14,ST=CL/ROWS,U=[0,40,72,90,99,108,117,126,135,144,153,163,174,188,205,220,236,252,269,287,306,326,348,372,398,427,460,498,542,594,656,730,820,990];
 const COLS=[...U.slice(1).reverse().map(u=>-u),...U],NC=COLS.length,colU=k=>COLS[k];
 /* damage: craters listed per terrain chunk they touch; a = depth dug, r = radius */
 const scars=new Map();
@@ -202,7 +202,9 @@ const shPass=pass({tH:{value:hTex},shA:sunU.shA},MID+`uniform sampler2D tH;unifo
 /* 1 in sunlight, 0 where a mountain is in the way; p is a world position */
 const SUNFN=MID+`uniform sampler2D tSh;uniform float shA;float sunAt(vec3 p,float soft){float s=-p.z;return smoothstep(-soft*.4,soft,p.y-texture2D(tSh,vec2((p.x-mid(s))/2000.+.5,(s-shA)/${SHL}.)).r);}
 `;
-let shAt=1e9;function sunMap(){const a=Math.round(P.s/64)*64-(state==='menu'?2700:600);if(a===shAt)return;shAt=a;sunU.shA.value=a;shPass.to(shRT)}
+/* back: looking behind; cut: the view has just jumped, so nothing should smear */
+let back=false,cut1=false;
+let shAt=1e9;function sunMap(){const a=Math.round(P.s/64)*64-(state==='menu'||back?2700:600);if(a===shAt)return;shAt=a;sunU.shA.value=a;shPass.to(shRT)}
 function sunSeen(x,y,s){let v=1;for(let t=14,i=0;i<44&&v>0;i++,t*=1.13){const h=y+3+SUN.y*t;if(h>MAXH)break;const X=x+SUN.x*t,S=s-SUN.z*t;v=Math.min(v,.5+(h-rawHeight(X-mid(S),S))/(t*.09+3))}return clamp(v,0,1)}
 
 /* ---------- Water: 72 waves summed on the graphics card ----------
@@ -256,7 +258,7 @@ function cloudAt(i){const s=i*CGAP+620+hash(i,701)*260;return{x:mid(s)+(hash(i,7
 function pierce(){const i0=Math.floor((P.s-620)/CGAP);for(let i=i0-1;i<=i0+1;i++){const c=cloudAt(i),x=(P.x-c.x)/(c.r*1.6),y=(P.y-c.y)/(c.r*.95),z=(-P.s-c.z)/(c.r*1.6);if(x*x+y*y+z*z>1.25)continue;let h=holes.get(i);if(!h||clock-h[0].w>8)holes.set(i,h=[]);
   h.push(new T.Vector4(P.x+dir.x*16,P.y+dir.y*16,-P.s+dir.z*16,clock))}
   for(const k of holes.keys())if(k<i0-4)holes.delete(k)}
-function aimClouds(c){const i0=Math.floor((P.s-620)/CGAP)-(state==='menu'?3:1),l=[];for(let i=i0;i<i0+NCL;i++){const k=cloudAt(i);l.push([Math.hypot(k.x-c.x,k.z-c.z),k,holes.get(i)])}l.sort((a,b)=>a[0]-b[0]);
+function aimClouds(c){const i0=Math.floor((P.s-620)/CGAP)-(state==='menu'||back?3:1),l=[];for(let i=i0;i<i0+NCL;i++){const k=cloudAt(i);l.push([Math.hypot(k.x-c.x,k.z-c.z),k,holes.get(i)])}l.sort((a,b)=>a[0]-b[0]);
   l.forEach(([,k,h],j)=>{cloudU.CL.value[j].set(k.x,k.y,k.z,k.r);if(h&&h.length>1){cloudU.HA.value[j].copy(h[0]);cloudU.HM.value[j].copy(h[h.length>>1]);cloudU.HB.value[j].copy(h[h.length-1])}else for(const q of['HA','HM','HB'])cloudU[q].value[j].set(0,0,0,-1e3)});cloudU.now.value=clock}
 const CLOUDFN=(near,far,lit,was)=>`precision highp sampler3D;uniform sampler3D tN;uniform vec4 CL[${NCL}],HA[${NCL}],HM[${NCL}],HB[${NCL}];uniform float now,jit;
   float hg(float c,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5);}
@@ -449,7 +451,7 @@ function develop(src,to){let t=src;lap('Bloom');blooms.forEach(([d],i)=>{down.u.
   let u=blooms[5][0];for(let i=4;i>=0;i--){upw.u.t.value=blooms[i][0].texture;upw.u.t2.value=u.texture;upw.u.px.value.set(1/u.width,1/u.height);upw.to(blooms[i][1]);u=blooms[i][1]}
   lap('Film look');finish.u.tC.value=src.texture;finish.u.asp.value=cam.aspect;finish.u.seed.value=(finish.u.seed.value+1)%97;finish.to(to)}
 function paint(dt=0){light();lap('Motion blur');
-  let src=hdr;velU.dE.value.copy(cam.position).sub(pEye);const cut=velU.dE.value.length()>60;
+  let src=hdr;velU.dE.value.copy(cam.position).sub(pEye);const cut=velU.dE.value.length()>60||cut1;cut1=false;
   if(dt>0&&!cut&&!calm){velU.iP.value.copy(cam.projectionMatrix).invert();velU.cW.value.copy(cam.matrixWorld);velWorld.to(velRT);
     const bg=cam.layers.mask;cam.layers.set(1);scene.overrideMaterial=velMat;R.autoClear=false;R.setRenderTarget(velRT);R.render(scene,cam);R.autoClear=true;scene.overrideMaterial=null;cam.layers.mask=bg;
     blur.u.amt.value=Math.min(1,1/90/dt);blur.u.asp.value=cam.aspect;blur.to(smear);src=smear}   /* shutter open for 1/90 s */
@@ -550,7 +552,7 @@ function grove(m){return[0,1].map(k=>{const a=new T.InstancedMesh(treeGeo[k],tre
 /* shadows are cast by the simple version of each tree; nobody can tell from a shadow */
 {const f=R.shadowMap.render;R.shadowMap.render=function(...a){const l=[];if(R.shadowMap.autoUpdate)for(const c of chunks)for(const t of c.p)if(t.a.visible){l.push(t);t.a.visible=false;t.b.visible=t.b.castShadow=true}f.apply(this,a);for(const t of l){t.a.visible=true;t.b.visible=t.b.castShadow=false}}}
 /* each frame: leave out land behind the camera, and choose near or far trees */
-function choose(){for(const c of chunks){const d=c.n*CL-P.s;c.m.visible=state!=='play'||d+CL>-60-400*ss(.45,.8,Math.abs(P.yaw));for(const{a,b}of c.p){a.visible=d<300&&d>-900;b.visible=!a.visible}}}
+function choose(){for(const c of chunks){const d=c.n*CL-P.s;const side=400*ss(.45,.8,Math.abs(P.yaw));c.m.visible=state!=='play'||(back?d<90+side:d+CL>-60-side);for(const{a,b}of c.p){a.visible=d<300&&d>-900;b.visible=!a.visible}}}
 const M4=new T.Matrix4(),V=new T.Vector3(),Q0=new T.Quaternion(),UPY=new T.Vector3(0,1,0),V2=new T.Vector3();
 const chunks=[...Array(NCH)].map(()=>{
   const n=ROWS*(NC-1)*6,g=new T.BufferGeometry();
@@ -590,7 +592,7 @@ function build(c,n){
   Q0.identity();c.p.forEach(({a,b},k)=>{a.count=b.count=cnt[k];a.instanceMatrix.needsUpdate=a.instanceColor.needsUpdate=true});
 }
 let clock=0,builtAt=0;
-function terrain(s,all){const a=Math.floor(s/CL)-(state==='menu'?6:1);for(let n=a;n<a+NCH;n++){const c=chunks[((n%NCH)+NCH)%NCH];if(c.n!==n){build(c,n);if(!all)return}}
+function terrain(s,all){const a=Math.floor(s/CL)-(state==='menu'?6:5);for(let n=a;n<a+NCH;n++){const c=chunks[((n%NCH)+NCH)%NCH];if(c.n!==n){build(c,n);if(!all)return}}
   const d=chunks.find(c=>c.dirty);if(d&&clock-builtAt>.06){builtAt=clock;build(d,d.n)}}
 
 /* ---------- Jets ---------- */
@@ -669,7 +671,7 @@ const jetSun={value:1},jetMat=surface(new T.MeshStandardMaterial({vertexColors:t
  'uniform sampler2D skinA,skinB;uniform float jetSun;uniform mat3 normalMatrix;varying vec3 vO,vON;varying vec2 vSk;\n',`
  bool up=vSk.x<.5;vec2 uv=vec2((vO.z+9.2)*${PXM}./${SW}.,(up?abs(vO.x)*${PXM}.:600.+(vO.y+1.3)*${PXM}.)/${SHH}.);
  vec4 A=texture2D(skinA,uv),B=texture2D(skinB,uv);float metal=max(A.g,vSk.y),soot=max(A.b,vSk.y*smoothstep(7.,8.1,vO.z)*.6);
- vec3 paint=vColor*A.r*(1.-.6*A.a);diffuseColor.rgb=mix(mix(paint,vec3(.62,.6,.58)*mix(.8,1.,A.r),metal),vec3(.018,.016,.015),soot*.9);
+ vec3 paint=vColor*A.r*(1.-.6*A.a);diffuseColor.rgb=mix(.3,1.,smoothstep(-.35,-.1,dot(normalize(normalMatrix*vON),normalize(vViewPosition))))*mix(mix(paint,vec3(.62,.6,.58)*mix(.8,1.,A.r),metal),vec3(.018,.016,.015),soot*.9);
  sRough=mix(B.b,max(B.b,.34),vSk.y);sMetal=metal*(1.-soot*.85)*(1.-A.a*.6);occ=1.-.5*A.a;sunVis=jetSun;
  vec3 n=normalize(vON)*(gl_FrontFacing?1.:-1.);vec2 d=(B.rg-.5)*2.;n-=vec3(0.,0.,1.)*d.x+(up?vec3(sign(vO.x),0.,0.):vec3(0.,1.,0.))*d.y;sNormal=normalMatrix*n;`);
 const glass=new T.MeshStandardMaterial({color:0x16263c,roughness:.08,metalness:.35,envMapIntensity:1.6,side:T.DoubleSide}),steel=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.35,envMapIntensity:1.5,side:T.DoubleSide});
@@ -681,6 +683,8 @@ const missGeo=(()=>{const pos=[],nor=[],col=[],put=(g,c,rz=0,y=0)=>{g=(g.index?g
   const fin=foil(.15,.55,x=>.75+x*.9,()=>1.65,()=>.035,2,2),can=foil(.15,.46,x=>-1.05+x*1.1,()=>-.42,()=>.035,2,2);for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;put(fin,0xc9ccd2,a);put(can,0xc9ccd2,a)}
   const g=new T.BufferGeometry();for(const[k,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));return g})();
 const hang=()=>HANG.map(h=>{const m=new T.Mesh(missGeo,steel);m.position.set(...h);m.castShadow=m.receiveShadow=true;return m});
+/* how many pieces each part is torn into */
+const TEAR={hull:12,nose:5,wing:6,tail:2,fin:2};
 function jet(body,dark,acc){
   const g=new T.Group(),f=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
     vertexShader:'varying vec3 n,e;varying float l;void main(){l=position.z/5.2;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}',
@@ -704,10 +708,13 @@ function jet(body,dark,acc){
   const q=new T.BufferGeometry();for(const[k,a,n]of[['position',pos,3],['normal',nor,3],['color',colr,3],['skin',skin,2]])q.setAttribute(k,new T.Float32BufferAttribute(a,n));
   for(const h of[new T.Mesh(q,jetMat),new T.Mesh(G.can,glass)]){h.castShadow=h.receiveShadow=true;g.add(h)}
   /* the same triangles again, sorted into the pieces the airframe breaks into */
-  g.bits={};bit.forEach((b,t)=>(g.bits[b]||=[]).push(t));
+  g.bits={};{const by={},ctr=t=>[0,1,2].map(a=>(pos[t*9+a]+pos[t*9+3+a]+pos[t*9+6+a])/3);bit.forEach((b,t)=>(by[b]||=[]).push(t));
+    /* spread seeds over each part, then give every triangle to its nearest seed, with some raggedness along the tears */
+    for(const b in by){const l=by[b],C=l.map(ctr),d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],(p[2]-q[2])*.8),near=C.map(()=>1e9),S=[C[0]];for(let k=1;k<=TEAR[b.replace(/[LR]$/,'')];k++){let far=0;C.forEach((c,i)=>{near[i]=Math.min(near[i],d(c,S[k-1])*(.8+.4*hash(i,k)));if(near[i]>near[far])far=i});if(k<TEAR[b.replace(/[LR]$/,'')])S.push(C[far])}
+      l.forEach((t,i)=>{let w=0,m=1e9;S.forEach((q,k)=>{const e=d(C[i],q)+hash(i,k+77)*.16;if(e<m){m=e;w=k}});(g.bits[b+w]||=[]).push(t)})}}
   for(const b in g.bits){const l=g.bits[b],h=new T.BufferGeometry();for(const[k,a,n]of[['position',pos,3],['normal',nor,3],['color',colr,3],['skin',skin,2]]){const o=[];for(const t of l)for(let i=t*3*n;i<(t*3+3)*n;i++)o.push(a[i]);h.setAttribute(k,new T.Float32BufferAttribute(o,n))}
-    h.computeBoundingBox();const q=new T.Mesh(h,jetMat),w=new T.Group();q.castShadow=q.receiveShadow=true;w.add(q);if(b==='nose'){const c=new T.Mesh(G.can,glass);c.castShadow=true;w.add(c)}g.bits[b]={w,box:h.boundingBox}}
-  g.miss=hang();g.add(...g.miss);g.loose=hang();g.loose.forEach((m,i)=>g.bits[HANG[i][0]>0?'wingR':'wingL'].w.add(m));
+    h.computeBoundingBox();const q=new T.Mesh(h,jetMat),w=new T.Group();q.castShadow=q.receiveShadow=true;w.add(q);if(b==='nose0'){const c=new T.Mesh(G.can,glass);c.castShadow=true;w.add(c)}g.bits[b]={w,box:h.boundingBox}}
+  g.miss=hang();g.add(...g.miss);g.loose=hang();g.loose.forEach((m,i)=>{let best,e=1e9;for(const b in g.bits)if(b.startsWith(HANG[i][0]>0?'wingR':'wingL')){const d=g.bits[b].box.distanceToPoint(m.position);if(d<e){e=d;best=b}}g.bits[best].w.add(m)});
   g.rotation.order='YXZ';return g}
 const me=jet(0xd3d6de,0x8d92a3,0xff4b2e);scene.add(me);mover(me);for(const b in me.bits)mover(me.bits[b].w);for(const f of me.flames){f.layers.disable(1)}
 
@@ -737,12 +744,14 @@ function splash(p,k,vx=0,vz=0){for(let i=0;i<14*k;i++){const a=rnd(0,6.28),o=rnd
    2. A shock wave. Its pressure follows the Kinney-Graham blast curve and its speed the shock equations: far above the speed of sound at first,
       343 m/s in the end. It shoves whatever it passes, lifts dust off the ground, and carries the bang, so a far hit is seen before it is heard.
    3. Solid bits: rock and sparks thrown out along the slope, with gravity, air drag, tumbling and bouncing. */
-const AT=290,SOUND=343,GN=440,RN2=170,SN=220;let gas=[],rocks=[],sparks=[],blasts=[];
+const AT=290,SOUND=343,GN=440,RN2=170,TN2=290,SN=220;let gas=[],rocks=[],sparks=[],blasts=[];
 const pk=Z=>808*(1+(Z/4.5)**2)/Math.sqrt((1+(Z/.048)**2)*(1+(Z/.32)**2)*(1+(Z/1.35)**2));   /* overpressure in atmospheres, Z = metres / cube root of kg TNT */
 const glowOf=T=>T<700?0:Math.exp(.55*(10.72-23587/T));
 const SOOT=[.2,.18,.165],DUST=[.4,.315,.235],SPRAY=[.86,.92,.95];
 const ball=()=>{const v=v3(0,0,0);do v.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));while(v.lengthSq()>1||v.lengthSq()<.01);return v};
 function parcel(o){if(gas.length>=GN)gas.splice(0,gas.length-GN+1);o.t=0;o.r0=o.r;o.sd=Math.random();o.tf||=1900;o.fu||=0;o.fall||=0;o.a??=1;gas.push(o);return o}
+let scraps=[];const TINS=[[.55,.57,.6],[.55,.57,.6],[.3,.32,.36],[.62,.1,.05],[.07,.07,.07]];
+function scrap(p,v,z){if(scraps.length>=TN2)scraps.shift();scraps.push({p:p.clone(),v,z,q:new T.Quaternion().setFromAxisAngle(ball().normalize(),rnd(0,6)),w:ball().multiplyScalar(22),t:0,life:rnd(4,7),tr:0,e:0,tin:TINS[Math.random()*5|0]})}
 function rock(p,v,z,dark){if(rocks.length>=RN2)rocks.shift();rocks.push({p:p.clone(),v,z,q:new T.Quaternion().setFromAxisAngle(ball().normalize(),rnd(0,6)),w:ball().multiplyScalar(12/Math.sqrt(z)),t:0,life:rnd(5,8),dark,tr:0,e:0})}
 function spark(p,v,T0){if(sparks.length>=SN)sparks.shift();sparks.push({p:p.clone(),v,T:T0,t:0,life:rnd(.5,1.8)})}
 /* burning fuel trailing from wreckage */
@@ -766,9 +775,9 @@ function explosions(dt){
   for(const x of blasts){x.t+=dt;const r0=x.sh;for(let k=0;k<4;k++)x.sh+=SOUND*Math.sqrt(1+6/7*pk(x.sh/x.cr))*dt/4;const P0=pk(x.sh/x.cr),u=SOUND*5/7*P0/Math.sqrt(1+6/7*P0);   /* u: speed of the wind right behind the front */
     x.u=u;x.pp=P0;
     const shove=(o,q,k,max)=>{if(x.hit.has(o))return;const d=xd.copy(q).sub(x.p).length();if(d>x.sh||d<.5)return;x.hit.add(o);o.v.addScaledVector(xd,Math.min(max,u*k)/d);return true};
-    for(const b of wreck)if(shove(b,b.p,(b.names.includes('hull')?.05:.16),14)){b.rest=0;b.w.add(ball().multiplyScalar(Math.min(4,u*.05)))}
+    for(const b of wreck)if(shove(b,b.p,.12,14)){b.rest=0;b.w.add(ball().multiplyScalar(Math.min(4,u*.05)))}
     for(const g of gas)if(g.x!==x)shove(g,g.p,.35,30);
-    for(const k of rocks)if(k.t>.3)shove(k,k.p,.08,12);
+    for(const k of[...rocks,...scraps])if(k.t>.3)shove(k,k.p,.08,12);
     if(!x.jet){const d=xd.copy(me.position).sub(x.p).length();if(d<x.sh){x.jet=true;if(state==='play'){kick.addScaledVector(xd,Math.min(9,u*.22)/Math.max(d,1));if(!calm)shake=Math.max(shake,Math.min(.9,P0*5))}}}
     if(!x.heard){const d=cam.position.distanceTo(x.p);if(d<x.sh){x.heard=true;sfx.blast(P0,x.cr,d)}}
     /* dust lifted where the front sweeps over the ground */
@@ -789,15 +798,18 @@ function explosions(dt){
   gas=gas.filter(g=>g.t<g.life);
   for(const x of blasts)if(x.n1)x.sum.divideScalar(x.n1);else x.sum=null;
   /* rock */
-  for(const k of rocks){k.t+=dt;if(k.e>.5)continue;k.v.y-=9.81*dt;const l=k.v.length();k.v.multiplyScalar(1/(1+.0032/k.z*l*dt));k.p.addScaledVector(k.v,dt);const wl=k.w.length();if(wl>.01)k.q.premultiply(xq.setFromAxisAngle(xd.copy(k.w).divideScalar(wl),wl*dt)).normalize();
+  for(const k of[...rocks,...scraps]){k.t+=dt;if(k.e>.5)continue;k.v.y-=9.81*dt;const l=k.v.length();k.v.multiplyScalar(1/(1+.0032/k.z*l*dt));k.p.addScaledVector(k.v,dt);const wl=k.w.length();if(wl>.01)k.q.premultiply(xq.setFromAxisAngle(xd.copy(k.w).divideScalar(wl),wl*dt)).normalize();
     if(k.tr>0){k.tr-=dt;k.e2=(k.e2||0)+dt;if(k.e2>.055){k.e2=0;parcel({p:k.p.clone(),v:k.v.clone().multiplyScalar(.25),r:.8+k.z*.4,T:AT,fall:1.5,life:rnd(1.6,3),m:DUST,s:jetSun.value,a:.6})}}
     const g=solidAt(k.p.x,-k.p.z);if(k.p.y<g+k.z*.4||(g<=0&&k.p.y<0)){if(g<=0){splash(k.p,.25+k.z*.12);k.t=k.life;continue}normalAt(k.p.x,-k.p.z,xn);k.p.y=g+k.z*.4;const vn=k.v.dot(xn);if(vn<0){k.v.addScaledVector(xn,-1.32*vn).multiplyScalar(.72);k.w.crossVectors(xn,k.v).divideScalar(k.z)}if(k.v.length()<1.5)k.e+=dt*4}}
-  rocks=rocks.filter(k=>k.t<k.life);
+  rocks=rocks.filter(k=>k.t<k.life);scraps=scraps.filter(k=>k.t<k.life);
   for(const k of sparks){k.t+=dt;k.v.y-=9.81*dt;k.v.multiplyScalar(1/(1+.035*k.v.length()*dt));k.p.addScaledVector(k.v,dt);k.T-=(k.T-AT)*.55*dt;if(k.p.y<groundAt(k.p.x,-k.p.z)){k.p.addScaledVector(k.v,-dt);k.v.y=Math.abs(k.v.y)*.35;k.v.x*=.6;k.v.z*=.6}}
   sparks=sparks.filter(k=>k.t<k.life)}
 /* drawing: every parcel is a lumpy ball of smoke or fire facing the camera, cut out of the cloud noise, soft where it meets the ground */
 const rockG=(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i);const k=.72+.5*hash(Math.round(V.x*50)*31+Math.round(V.y*50),Math.round(V.z*50)+977);p.setXYZ(i,V.x*k*1.15,V.y*k*.8,V.z*k)}g.computeVertexNormals();return g})();
 const rockI=inst(rockG,new T.MeshStandardMaterial({roughness:.95,envMapIntensity:2,flatShading:true}),RN2);rockI.setColorAt(0,tc);
+/* torn metal: a small buckled sheet */
+const tinI=new T.InstancedMesh((()=>{const g=new T.BufferGeometry(),P=[[-1,0,-.5],[-.2,.28,-.75],[.9,.05,-.3],[.6,-.12,.55],[-.1,.22,.35],[-.85,-.1,.6]];g.setAttribute('position',new T.Float32BufferAttribute([[0,4,1],[0,5,4],[1,4,2],[4,3,2]].flat().flatMap(i=>P[i]),3));g.computeVertexNormals();return g})(),new T.MeshStandardMaterial({roughness:.4,metalness:.55,envMapIntensity:1.6,side:T.DoubleSide,flatShading:true}),TN2);
+tinI.setColorAt(0,new T.Color(1,1,1));tinI.count=0;tinI.frustumCulled=false;tinI.castShadow=true;scene.add(tinI);
 const sparkI=inst(new T.BoxGeometry(.13,.13,1),new T.MeshBasicMaterial({toneMapped:false}),SN);sparkI.setColorAt(0,tc);
 const fxS=new T.Scene(),fxG=new T.InstancedBufferGeometry();fxG.setAttribute('position',FULL.attributes.position);fxG.setIndex(FULL.index);
 const fA=['iP','iQ','iC'].map(k=>{const a=new T.InstancedBufferAttribute(new Float32Array(GN*4),4);a.setUsage(T.DynamicDrawUsage);fxG.setAttribute(k,a);return a});fxG.instanceCount=0;
@@ -906,8 +918,8 @@ addEventListener('pointermove',e=>{if(e.pointerId===stickId){const x=clamp((e.cl
 const up=e=>{if(e.pointerId===stickId){stickId=null;inp.mx=inp.my=0;$('stick').hidden=true}else if(e.pointerType!=='touch')inp.fire=false};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('contextmenu',e=>e.preventDefault());
 const hold=(id,k)=>{const b=$(id);b.onpointerdown=e=>{e.preventDefault();inp[k]=true};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>inp[k]=false};
-hold('bf','fire');hold('bb','boost');$('bm').onpointerdown=e=>{e.preventDefault();launch()};
-const release=()=>{for(const k in keys)keys[k]=false;inp.fire=inp.boost=false;stickId=null;$('stick').hidden=true;if(touch)inp.mx=inp.my=0};
+hold('bf','fire');hold('bb','boost');hold('bk','back');$('bm').onpointerdown=e=>{e.preventDefault();launch()};
+const release=()=>{for(const k in keys)keys[k]=false;inp.fire=inp.boost=inp.back=false;stickId=null;$('stick').hidden=true;if(touch)inp.mx=inp.my=0};
 addEventListener('blur',()=>{release();if(state==='play')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
 
 /* ---------- Game state ---------- */
@@ -915,7 +927,7 @@ let state='menu',P,shake=0,deadT=0;
 const kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=0){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:mid(s),y:70,s,s0:s,yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,gc:0,dist:0};
-  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);coneU.k.value=0;mach=1;boomT=9;camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
+  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);coneU.k.value=0;mach=1;boomT=9;camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
 const show=id=>{for(const k of['menu','paused','over'])$(k).hidden=k!==id;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play');document.body.style.cursor=state==='play'?'crosshair':''};
 function start(){audio();release();state='play';reset(0);show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
@@ -938,40 +950,38 @@ let wreck=[],main=null,fallT=0;
 function normalAt(x,s,o){if(solidAt(x,s)<=0)return o.set(0,1,0);const e=5;return o.set(groundAt(x-e,s)-groundAt(x+e,s),2*e,groundAt(x,s+e)-groundAt(x,s-e)).normalize()}
 /* one rigid piece made of airframe bits; the skin keeps its place, so the paint matches */
 function rigid(names,p,rot,v,w,src=me){const g=new T.Group(),lo=v3(1e9,1e9,1e9),hi=v3(-1e9,-1e9,-1e9);for(const n of names){lo.min(src.bits[n].box.min);hi.max(src.bits[n].box.max)}
-  const c=lo.clone().add(hi).multiplyScalar(.5),pts=[];for(const n of names){const b=src.bits[n];b.w.position.copy(c).negate();g.add(b.w);const l=b.box.min,h=b.box.max;for(let i=0;i<8;i++)pts.push(v3(i&1?h.x:l.x,i&2?h.y:l.y,i&4?h.z:l.z).sub(c))}
-  const sz=hi.sub(lo),b={names,src,g,pts,p:c.clone().applyQuaternion(rot).add(p),c,q:rot.clone(),v:v.clone(),w:w.clone(),I:Math.max(.6,sz.lengthSq()/14),drag:names.length>2?.0007:names[0]==='hull'||names[0]==='nose'?.0012:.0045,burn:names.includes('hull')?9:names[0].startsWith('wing')?rnd(1.5,3):rnd(0,1.5),wet:false,rest:0};
+  const c=lo.clone().add(hi).multiplyScalar(.5),pts=[];for(const n of names){const b=src.bits[n];b.w.position.copy(c).negate();g.add(b.w);const l=b.box.min,h=b.box.max;for(const i of names.length>1?[0,1,2,3,4,5,6,7]:[0,3,5,6])pts.push(v3(i&1?h.x:l.x,i&2?h.y:l.y,i&4?h.z:l.z).sub(c))}
+  const sz=hi.sub(lo),b={names,src,g,pts,p:c.clone().applyQuaternion(rot).add(p),c,q:rot.clone(),v:v.clone(),w:w.clone(),I:Math.max(.6,sz.lengthSq()/14),drag:names.length>2?.0007:names[0].startsWith('hull')?.004:.008,burn:names.length<2&&Math.random()<.4?rnd(.4,2.6):0,big:false,wet:false,rest:0};
   scene.add(g);wreck.push(b);return b}
-const ALL=['nose','hull','wingL','wingR','tailL','tailR','finL','finR'];
+const ALL=Object.keys(me.bits);
 function clearWreck(){for(const b of wreck)scene.remove(b.g);wreck=[];main=null}
 /* a body flies apart; every piece keeps its share of the motion plus a kick from the impact */
-function shatter(b,vn,n){const o=v3(0,0,0).sub(b.c).applyQuaternion(b.q).add(b.p),k=Math.min(26,4+vn*.32);scene.remove(b.g);wreck.splice(wreck.indexOf(b),1);
-  for(const name of b.names){const r=rigid([name],o,b.q,b.v,b.w,b.src),out=r.p.clone().sub(b.p).normalize(),m=name==='hull'?.35:name==='nose'?.6:1;
-    r.v.addScaledVector(out,k*.5*m).addScaledVector(n,k*rnd(.1,.6)*m).add(v3(rnd(-1,1),rnd(0,1),rnd(-1,1)).multiplyScalar(k*.35*m));r.w.add(v3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(k*.45*m));if(name==='hull'&&b.src===me)main=r}
-}
+function shatter(b,vn,n){const o=v3(0,0,0).sub(b.c).applyQuaternion(b.q).add(b.p),k=Math.min(30,7+vn*.34);let big=null;scene.remove(b.g);wreck.splice(wreck.indexOf(b),1);
+  for(const name of b.names){const r=rigid([name],o,b.q,b.v,b.w,b.src),out=r.p.clone().sub(b.p).normalize(),m=name.startsWith('hull')?.55:1;
+    r.v.multiplyScalar(rnd(.6,1.1)).addScaledVector(out,k*rnd(.3,.9)*m).addScaledVector(n,k*rnd(.1,.8)*m).add(ball().multiplyScalar(k*.6*m));r.w.add(ball().multiplyScalar(k*.7*m));if(name.startsWith('hull')&&(!big||r.I>big.I))big=r}
+  /* and a cloud of small torn scraps of its skin, in the jet's own colours */
+  for(let i=0;i<95;i++){const d=ball();xw.set(d.x*(i%3?1.4:6),d.y*.8,rnd(-8,7)).applyQuaternion(b.q).add(o);scrap(xw,b.v.clone().multiplyScalar(rnd(.4,1.15)).addScaledVector(n,k*rnd(0,1)).add(ball().multiplyScalar(k*rnd(.4,1.3))),.12+.5*Math.random()**2.2)}
+  big.big=true;big.burn=6;big.drag=.0015;if(b.src===me)main=big}
 function fireball(p,v,k,water){shake=Math.max(shake,calm?0:1.2*k);const n=water?v3(0,1,0):normalAt(p.x,-p.z,v3(0,1,0)),x=explode(p,n,380*k,v,water?'water':'rock',1.3);x.jet=true;for(const b of wreck)x.hit.add(b);   /* the break-up already threw these */
   if(water)sfx.splash(1.4)}
 /* scar the rock where something heavy hit it */
 function gouge(p){if(solidAt(p.x,-p.z)<=3)return;const[a,b]=dig(p.x-mid(-p.z),-p.z,16,6,22);for(const c of chunks)if(c.n>=a&&c.n<=b)c.dirty=true}
 function lose(why){state='dead';deadT=0;fallT=0;P.why=why;me.visible=false;quiet();sfx.hit()}
 function crash(part,vn,n,at,water){
-  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone(),spin=dir.clone();lose(why);
-  breakup(me,part,vn,n,at,water,rot,vel,spin)}
-function breakup(src,part,vn,n,at,water,rot,vel,spin){
-  if(/^wing/.test(part)&&vn<30){ /* a wing goes; the rest rolls over towards the missing side and falls */
-    const sd=part==='wingR'?1:-1,w=rigid([part],src.position,rot,vel,v3(rnd(-6,6),rnd(-4,4),rnd(-6,6)),src);w.v.addScaledVector(n,vn*1.3).multiplyScalar(.8);
-    const m=rigid(ALL.filter(a=>a!==part),src.position,rot,vel,spin.clone().multiplyScalar(2.2*sd),src);m.v.addScaledVector(n,vn*1.1);m.roll=sd;if(src===me)main=m;
-    for(let i=0;i<10;i++)fire(at,vel.clone().multiplyScalar(.6),.8);if(water)splash(at,1.4,vel.x,vel.z);shake=calm?0:.8;sfx.blast(.15,3,20)}
-  else{const b=rigid(ALL,src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.55);shatter(b,vn,n);fireball(at,b.v,1,water);gouge(at);if(src===me)fallT=.001}
+  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone();lose(why);
+  breakup(me,vn,n,at,water,rot,vel)}
+function breakup(src,vn,n,at,water,rot,vel){
+  const b=rigid(ALL,src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.62);const go=b.v.clone();shatter(b,vn,n);fireball(at,go,1,water);gouge(at);if(src===me)fallT=.001;
   part_sparks(at,n,18,vel)}
 const part_sparks=(p,n,k,v)=>{for(let i=0;i<k;i++)part(p,v3(rnd(-9,9),rnd(0,9),rnd(-9,9)).addScaledVector(n,rnd(3,16)).addScaledVector(v,rnd(.45,.95)),rnd(.12,.4),rnd(.2,.6),i%3?0xffb545:0xfff3cf,0,20)};
 const cr=v3(0,0,0),cv2=v3(0,0,0),cn=v3(0,0,0),cj=v3(0,0,0),cx=v3(0,0,0),dq=new T.Quaternion();
 function wreckage(dt){
-  for(const b of[...wreck]){if(b.rest>1.2)continue;const n=2,h=dt/n;let touch=false;
+  for(const b of[...wreck]){if(b.rest>1.2)continue;const n=b.names.length>1?2:1,h=dt/n;let touch=false;
     for(let k=0;k<n;k++){
       const ground=solidAt(b.p.x,-b.p.z),inWater=ground<0&&b.p.y<.4;
       b.v.y-=(inWater?1.6:GRAV)*h;b.v.multiplyScalar(1/(1+(b.drag*b.v.length()+(inWater?2.6:0))*h));b.w.multiplyScalar(1/(1+(inWater?2.5:.12)*h));
       if(b.roll)b.w.addScaledVector(cx.set(0,0,-1).applyQuaternion(b.q),b.roll*2.2*h);if(b.w.length()>14)b.w.setLength(14);
-      if(inWater&&!b.wet){b.wet=true;const sp=b.v.length();b.burn=Math.min(b.burn,.4);splash(b.p,clamp(sp/45,.4,2.2),b.v.x,b.v.z);sfx.splash(.6);if(b.names.length>2&&sp>25){cn.set(0,1,0);const vn=Math.max(0,-b.v.y);b.v.multiplyScalar(.6);shatter(b,vn+10,cn);fireball(b.p,b.v,.8,true);if(b.src===me)fallT=fallT||.001;break}}
+      if(inWater&&!b.wet){b.wet=true;const sp=b.v.length();b.burn=Math.min(b.burn,.4);splash(b.p,clamp(sp/45,.3,2.2)*(b.big?1:.3),b.v.x,b.v.z);if(b.big)sfx.splash(.6);if(b.names.length>2&&sp>25){cn.set(0,1,0);const vn=Math.max(0,-b.v.y);b.v.multiplyScalar(.6);shatter(b,vn+10,cn);fireball(b.p,b.v,.8,true);if(b.src===me)fallT=fallT||.001;break}}
       b.p.addScaledVector(b.v,h);const wl=b.w.length();if(wl>1e-4)b.q.premultiply(dq.setFromAxisAngle(cx.copy(b.w).divideScalar(wl),wl*h)).normalize();
       /* contact at the corners: bounce, then friction, both felt off-centre so the piece tumbles */
       let deep=0,broke=false;for(const l of b.pts){cr.copy(l).applyQuaternion(b.q);const x=b.p.x+cr.x,z=b.p.z+cr.z,g=solidAt(x,-z),pen=g-(b.p.y+cr.y);if(pen<=0)continue;touch=true;normalAt(x,-z,cn);if(g<=0)cn.set(0,1,0);deep=Math.max(deep,pen*cn.y);
@@ -982,7 +992,7 @@ function wreckage(dt){
         if(vt>14&&Math.random()<.25){W.copy(b.p).add(cr);part_sparks(W,cn,1,b.v);puff(W,b.v.clone().multiplyScalar(.2).add(v3(0,3,0)),1.2,5,rnd(.6,1.3),0x9a7a68,.4)}}
       if(broke)break;if(deep>0){normalAt(b.p.x,-b.p.z,cn);b.p.addScaledVector(cn,Math.min(deep,3)*.8);b.w.multiplyScalar(1-1.5*h)}
     }
-    b.rest=touch&&b.v.length()<1.2&&b.w.length()<.6?b.rest+dt:0;b.burn-=dt;if(b.burn>0&&Math.random()<dt*(b.names.includes('hull')?42:16))fire(b.p,b.v,b.names.includes('hull')?1:.45);
+    b.rest=touch&&b.v.length()<1.2&&b.w.length()<.6?b.rest+dt:0;b.burn-=dt;if(b.burn>0&&Math.random()<dt*(b.big?34:13))fire(b.p,b.v,b.big?.9:.35);
     b.g.position.copy(b.p);b.g.quaternion.copy(b.q)}
   if(main){P.x=main.p.x;P.y=main.p.y;P.s=-main.p.z;P.sp=main.v.length()}
 }
@@ -1047,7 +1057,7 @@ function touchdown(w,dt){const g=w.g;w.v.copy(g.position).sub(wp).divideScalar(d
   for(const[x,y,z,n]of PTS){V.set(x,y,z).applyQuaternion(g.quaternion).add(g.position);const h=groundAt(V.x,-V.z)-V.y;if(h>worst){worst=h;part=n;hitP.copy(V).setY(h+V.y)}}
   if(!worst)return;
   const water=solidAt(hitP.x,-hitP.z)<=0;normalAt(hitP.x,-hitP.z,wn);const vn=Math.max(0,-w.v.dot(wn)),tip=/^wing/.test(part);
-  if(vn>(tip?LIMIT.wing:water?LIMIT.water:LIMIT.rock)||worst>4){w.dead=true;g.visible=false;const was=shake;breakup(g,part,Math.max(vn,16),wn.clone(),hitP.clone(),water,g.quaternion.clone(),w.v.clone(),dir.clone());shake=Math.max(was,calm?0:.5);return}
+  if(vn>(tip?LIMIT.wing:water?LIMIT.water:LIMIT.rock)||worst>4){w.dead=true;g.visible=false;const was=shake;breakup(g,Math.max(vn,16),wn.clone(),hitP.clone(),water,g.quaternion.clone(),w.v.clone());shake=Math.max(was,calm?0:.5);return}
   w.up+=worst+.05;g.position.y+=worst+.05;if(water)splash(hitP,.35+vn*.05,w.v.x,w.v.z);else part_sparks(hitP,wn,3+Math.min(12,vn|0),w.v)}
 function fly(dt){
   const auto=state!=='play';let ix,iy;
@@ -1114,7 +1124,8 @@ function weapons(dt,live){
   miss=miss.filter(m=>!m.x);
 }
 function draw(dt){drawVapour();
-  rocks.forEach((k,i)=>{const z=k.z*(1-ss(.8,1,k.t/k.life));rockI.setMatrixAt(i,M4.compose(k.p,k.q,V2.setScalar(Math.max(.01,z))));rockI.setColorAt(i,tc.setRGB(.2,.15,.115).multiplyScalar(.6+.8*((k.life*97)%1)))});rockI.count=rocks.length;rockI.instanceMatrix.needsUpdate=true;rockI.instanceColor.needsUpdate=true;
+  rocks.forEach((k,i)=>{const z=k.z*(1-ss(.8,1,k.t/k.life));rockI.setMatrixAt(i,M4.compose(k.p,k.q,V2.setScalar(Math.max(.01,z))));rockI.setColorAt(i,tc.setRGB(.2,.15,.115).multiplyScalar(.6+.8*((k.life*97)%1)))});scraps.forEach((k,i)=>{tinI.setMatrixAt(i,M4.compose(k.p,k.q,V2.setScalar(Math.max(.01,k.z*(1-ss(.85,1,k.t/k.life))))));tinI.setColorAt(i,tc.setRGB(...k.tin))});tinI.count=scraps.length;tinI.instanceMatrix.needsUpdate=true;tinI.instanceColor.needsUpdate=true;
+  rockI.count=rocks.length;rockI.instanceMatrix.needsUpdate=true;rockI.instanceColor.needsUpdate=true;
   sparks.forEach((k,i)=>{const l=k.v.length();q.setFromUnitVectors(FWD,V.copy(k.v).divideScalar(Math.max(l,.01)));const w=1-.7*k.t/k.life;sparkI.setMatrixAt(i,M4.compose(k.p,q,V2.set(w,w,.25+l*.028)));const g=glowOf(k.T)*16;sparkI.setColorAt(i,tc.setRGB(Math.min(40,g+.02),Math.min(24,g*Math.exp(-1415/k.T)+.015),Math.min(10,g*Math.exp(-4045/k.T)+.01)))});sparkI.count=sparks.length;sparkI.instanceMatrix.needsUpdate=true;sparkI.instanceColor.needsUpdate=true;
   let i=0;for(const b of shots){V.copy(b.v).normalize();q.setFromUnitVectors(FWD,V);shotI.setMatrixAt(i++,M4.compose(b.p,q,V2.set(1,1,1)))}shotI.count=i;shotI.instanceMatrix.needsUpdate=true;
   i=0;for(const p of parts){p.t+=dt;if(p.t>=p.life)continue;p.v.y-=p.fall*dt;p.p.addScaledVector(p.v,dt);const k=1-p.t/p.life;partI.setMatrixAt(i,M4.compose(p.p,Q0,V2.setScalar(Math.max(.01,(p.size+p.grow*p.t)*Math.sqrt(k)))));partI.setColorAt(i++,p.c)}
@@ -1136,7 +1147,9 @@ function camera(dt){
     cam.position.copy(camP);if(state==='dead'&&main){ /* stay near the wreck and keep it in view */
       W.copy(main.p).sub(camP);const d=W.length();if(d>42)camP.addScaledVector(W,(d-42)/d*(1-Math.exp(-5*dt)));camP.y=Math.max(camP.y,groundAt(camP.x,-camP.z)+5);camL.lerp(main.p,1-Math.exp(-6*dt));P.bank*=Math.exp(-2*dt);cam.position.copy(camP)}
     if(!calm&&shake>0){cam.position.x+=rnd(-1,1)*shake;cam.position.y+=rnd(-1,1)*shake}
-    cam.up.set(Math.sin(P.bank*.28),Math.cos(P.bank*.28),0);cam.lookAt(camL);fov+=P.boost?14:0}
+    const b=state==='play'&&!!(keys.KeyB||inp.back);if(b!==back){back=b;cut1=true}
+    if(back){const r=port?33:26;V.set(P.x+Math.sin(P.yaw)*r,P.y+6.5+dir.y*14,-P.s-Math.cos(P.yaw)*r);V.y=Math.max(V.y,groundAt(V.x,-V.z)+3);cam.position.x+=V.x-camP.x;cam.position.y+=V.y-camP.y;cam.position.z+=V.z-camP.z;W.set(P.x-dir.x*70,P.y+2-dir.y*40,-P.s-dir.z*70)}
+    cam.up.set(Math.sin(P.bank*.28),Math.cos(P.bank*.28),0);cam.lookAt(back?W:camL);fov+=P.boost?14:0}
   shake=Math.max(0,shake-dt*2.2);const f=lerp(cam.fov,fov,1-Math.exp(-4*dt));if(Math.abs(f-cam.fov)>.01){cam.fov=f;cam.updateProjectionMatrix()}
   sky.position.copy(cam.position);wu.s0.value=Math.round(P.s/1.3)*1.3;wu.u0.value=Math.round((P.x-mid(P.s))/1.4)*1.4;
 }
@@ -1146,8 +1159,8 @@ function hud(dt){
   cam.updateMatrixWorld();
   pips.forEach((e,i)=>e.classList.toggle('on',i<P.miss));
   $('spd').textContent=Math.round(P.sp*6.2);
-  W.copy(me.position).addScaledVector(dir,320);$('ret').hidden=state!=='play'||!put($('ret'),W);
-  $('aim').hidden=!(state==='play'&&inp.mode==='mouse'&&locked());if(!$('aim').hidden)$('aim').style.transform=`translate(${innerWidth/2+mp.x}px,${innerHeight/2+mp.y}px)`;
+  W.copy(me.position).addScaledVector(dir,320);$('ret').hidden=state!=='play'||back||!put($('ret'),W);
+  $('aim').hidden=!(state==='play'&&inp.mode==='mouse'&&locked()&&!back);if(!$('aim').hidden)$('aim').style.transform=`translate(${innerWidth/2+mp.x}px,${innerHeight/2+mp.y}px)`;
 }
 function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
@@ -1208,7 +1221,7 @@ state='menu';reset(0);
 if(saved?.s>=0){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
-self.valley={wings,coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={wings,get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
