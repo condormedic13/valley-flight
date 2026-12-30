@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Valley flight</title>
-<meta name="claude:search" content="A calm 3D flight sim in the browser. You fly a fighter jet with a wingman on each side along a winding river valley walled in by snowy mountains, past eroded ridges and gullies. There are no enemies, targets or score. Guns and missiles can be fired freely and blow craters in the mountainsides. The river has real wave motion, mirrored mountains, foam and a wake behind a low pass, and crashes break the jet into tumbling pieces. Low-poly shapes with realistic rock, grass, snow and painted metal under a computed sunrise sky, with fog, light shafts between the peaks and soft clouds you can punch through. It has a film look with motion blur, and flights can be recorded as video. Jet simulator, canyon flying, endless flyer.">
+<meta name="claude:search" content="A calm 3D flight sim in the browser. You fly a fighter jet with a wingman on each side along a winding flooded valley walled in by snowy mountains, past eroded ridges and gullies. There are no enemies, targets or score. Guns and missiles can be fired freely and blow craters in the mountainsides. The river has real wave motion, mirrored mountains, foam and a wake behind a low pass, and crashes break the jet into tumbling pieces. Low-poly shapes with realistic rock, grass, snow and painted metal under a computed sunrise sky, with fog, light shafts between the peaks and soft clouds you can punch through. It has a film look with motion blur, and flights can be recorded as video. Jet simulator, canyon flying, endless flyer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@500;700&display=swap">
 <style>
@@ -62,7 +62,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 <div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button></div>
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
-  <p id="intro">Fly the river valley. The mountains are the walls. No enemies and no score, just you, your two wingmen and the river. Skim the water, but mind the rock: a light scrape throws sparks, a hard hit breaks the jet apart.</p>
+  <p id="intro">Fly the flooded valley. The mountains are the walls. No enemies and no score, just you, your two wingmen and the water. Skim the water, but mind the rock: a light scrape throws sparks, a hard hit breaks the jet apart.</p>
   <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button class="ghost" id="inv">Up arrow: nose up</button></div>
 </div>
@@ -86,10 +86,9 @@ function noise(x,y){const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*
 const mid=s=>140*Math.sin(s/620)+60*Math.sin(s/270+1.3)+220*Math.sin(s/1700+.5);
 const bend=s=>Math.atan(140/620*Math.cos(s/620)+60/270*Math.cos(s/270+1.3)+220/1700*Math.cos(s/1700+.5));
 const half=s=>118+20*Math.sin(s/480);
-const river=s=>28*Math.sin(s/180);
-/* coarse grid; its floor columns follow the river */
-const CL=400;const ROWS=25,NCH=9,ST=CL/ROWS,U=[0,15,32,50,70,90,105,119,133,147,161,175,190,205,220,236,252,269,287,306,326,348,372,398,427,460,498,542,594,656,730,820,990];
-const COLS=[...U.slice(1).reverse().map(u=>-u),...U],NC=COLS.length,colU=(k,s)=>COLS[k]+river(s)*(1-ss(32,110,Math.abs(COLS[k])));
+/* coarse grid, finest along the shores */
+const CL=400;const ROWS=25,NCH=9,ST=CL/ROWS,U=[0,40,72,90,99,108,117,126,135,144,153,163,174,188,205,220,236,252,269,287,306,326,348,372,398,427,460,498,542,594,656,730,820,990];
+const COLS=[...U.slice(1).reverse().map(u=>-u),...U],NC=COLS.length,colU=k=>COLS[k];
 /* damage: craters listed per terrain chunk they touch; a = depth dug, r = radius */
 const scars=new Map();
 function dig(u,s,rad,dep,max){s=Math.round(s/ST)*ST;let bk=0;for(let k=1;k<NC;k++)if(Math.abs(colU(k,s)-u)<Math.abs(colU(bk,s)-u))bk=k;u=colU(bk,s);
@@ -103,7 +102,7 @@ function height(u,s){const h=rawHeight(u,s),l=scars.get(Math.floor(s/CL));if(!l)
 const burnt=(u,s)=>{const l=scars.get(Math.floor(s/CL));let b=0;if(l)for(const c of l){const q=((u-c.u)**2+(s-c.s)**2)/(c.r*c.r*2.4);if(q<1)b=Math.max(b,Math.min(1,c.a/9)*(1-q*q))}return b};
 /* ---------- The terrain is one eroded heightmap, made once by tools/make-terrain.js and only read here.
    16-bit grey PNG: x = u, y = s (wraps), metres = value / 20 - 20 ---------- */
-let MAP,NU,NS,CELL;
+let MAP,NU,NS,CELL;const FLOOD=12;
 async function loadMap(tell){
   const r=await fetch('terrain.png');if(!r.ok)throw Error(r.status);
   const rd=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;tell(got)}
@@ -113,7 +112,9 @@ async function loadMap(tell){
   /* undo the PNG row filter (every row is Paeth), then read big-endian 16-bit samples */
   const w=NU*2,o=new Uint8Array(w*NS);MAP=new Float32Array(NU*NS);CELL=2*Math.PI*2880/NS;
   for(let y=0,q=0;y<NS;y++){q++;for(let x=0;x<w;x++){const i=y*w+x,a=x>1?o[i-2]:0,b=y?o[i-w]:0,c=y&&x>1?o[i-w-2]:0,pa=Math.abs(b-c),pb=Math.abs(a-c),pc=Math.abs(a+b-2*c);o[i]=z[q++]+(pa<=pb&&pa<=pc?a:pb<=pc?b:c)}}
-  for(let i=0;i<MAP.length;i++)MAP[i]=(o[2*i]<<8|o[2*i+1])/20-20;
+  for(let i=0;i<MAP.length;i++){let h=(o[2*i]<<8|o[2*i+1])/20-20;
+    /* the valley is flooded: the water stands 12 m up the feet of the mountains, over a bed that falls away from the shore */
+    h-=FLOOD*(1-ss(200,420,Math.abs((i%NU-NU/2)*CELL)));MAP[i]=h<0?-18*(1-Math.exp(h/9)):h}
 }
 function rawHeight(u,s){const x=clamp(u/CELL+NU/2,0,NU-1.001),y=((s/CELL)%NS+NS)%NS,i=x|0,j=y|0,f=x-i,g=y-j,a=(j%NS)*NU+i,b=((j+1)%NS)*NU+i;
   return lerp(lerp(MAP[a],MAP[a+1],f),lerp(MAP[b],MAP[b+1],f),g)}
@@ -219,7 +220,7 @@ const waves=TILES.map(([L,lo,hi,seed,steep])=>{
   const sc=new T.Scene();sc.add(new T.Mesh(FULL,m));sc.children[0].frustumCulled=false;return{L,w,om,rt,sc}});
 const waveCount=waves.reduce((a,t)=>a+t.w.length,0);
 /* the ground under the water, taken from the triangles that are drawn: R height, G sunlight. 128 samples across, one row per 16 m */
-const BW=128,BH=NCH*ROWS,BSPAN=64,bedD=new Uint16Array(BW*BH*4),bedT=new T.DataTexture(bedD,BW,BH,T.RGBAFormat,T.HalfFloatType);bedT.wrapT=T.RepeatWrapping;bedT.wrapS=T.ClampToEdgeWrapping;bedT.magFilter=bedT.minFilter=T.LinearFilter;
+const BW=128,BH=NCH*ROWS,BSPAN=440,bedD=new Uint16Array(BW*BH*4),bedT=new T.DataTexture(bedD,BW,BH,T.RGBAFormat,T.HalfFloatType);bedT.wrapT=T.RepeatWrapping;bedT.wrapS=T.ClampToEdgeWrapping;bedT.magFilter=bedT.minFilter=T.LinearFilter;
 /* the wake: one entry per 2 m flown (x, moment made, strength) */
 const WN=1024,wakeD=new Float32Array(WN*4),wakeT=new T.DataTexture(wakeD,WN,1,T.RGBAFormat,T.FloatType);
 const foamTex=(()=>{const n=256,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const X=x/n,Y=y/n,wx=X+.03*pn(X*6,Y*6,6,61),wy=Y+.03*pn(X*6,Y*6,6,62),a=1-ss(0,.34,crack((wx%1)*9,(wy%1)*9,9,63)),b=1-ss(0,.4,crack((wx%1)*22,(wy%1)*22,22,64)),c=.6*pn(X*5,Y*5,5,65)+.4*pn(X*13,Y*13,13,66),o=(y*n+x)*4;
@@ -317,21 +318,22 @@ function air(shot,steps,tone){
     draw(c,to){cu.iP.value.copy(c.projectionMatrix).invert();cu.cW.value.copy(c.matrixWorld);cu.eye.value.copy(c.position);const k=tone?'':'Reflection: ';lap(tone?'Air and light shafts':k+'air');march.to(rt);lap(tone?'Clouds':k+'clouds');puffs.to(crt);lap(tone?'Putting air and clouds in':k+'putting together');mix.to(to)}}}
 const view=shotRT({samples:4}),viewAir=air(view,18,true),mirShot=shotRT(),mirAir=air(mirShot,8,false);
 const mirror=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false}),mcam=new T.PerspectiveCamera(),mMat=new T.Matrix4();
-/* a ribbon that follows the river, finest next to the jet */
-function ribbon(){const d=[0];for(let z=0,h=1.3;z<3300;){h=z<170?1.3:h*1.045;z+=h;d.push(z)}const rows=[...d.slice(1).reverse().map(v=>-v),...d],nx=44,p=[],ix=[];
-  for(const z of rows)for(let i=0;i<=nx;i++)p.push((i/nx-.5)*62,0,z);for(let j=0;j<rows.length-1;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;ix.push(a,a+1,b,b,a+1,b+1)}
+/* the sheet of water: it travels with the jet and is finest around it */
+function ribbon(){const d=[0];for(let z=0,h=1.3;z<3300;){h=z<150?1.3:h*1.06;z+=h;d.push(z)}const e=[0];for(let x=0,h=1.4;x<520;){h=x<32?1.4:h*1.12;x+=h;e.push(x)}
+  const rows=[...d.filter((z,i)=>i&&(z<60||i%2)).reverse().map(v=>-v),...d],xs=[...e.slice(1).reverse().map(v=>-v),...e],nx=xs.length-1,p=[],ix=[];
+  for(const z of rows)for(let i=0;i<=nx;i++)p.push(xs[i],0,z);for(let j=0;j<rows.length-1;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;ix.push(a,a+1,b,b,a+1,b+1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g}
 const wu=T.UniformsUtils.merge([T.UniformsLib.lights]);
-Object.assign(wu,{tA:{value:waves[0].rt.texture},tB:{value:waves[1].rt.texture},tBedH:{value:bedT},tWake:{value:wakeT},tFoam:{value:foamTex},tMir:{value:mirror.texture},mMat:{value:mMat},...sunU,tSky:{value:skyRT.texture},SC:{value:SUNC},t:{value:0},s0:{value:0},SUN:{value:SUN}});
+Object.assign(wu,{tA:{value:waves[0].rt.texture},tB:{value:waves[1].rt.texture},tBedH:{value:bedT},tWake:{value:wakeT},tFoam:{value:foamTex},tMir:{value:mirror.texture},mMat:{value:mMat},...sunU,tSky:{value:skyRT.texture},SC:{value:SUNC},t:{value:0},s0:{value:0},u0:{value:0},SUN:{value:SUN}});
 const water=new T.Mesh(ribbon(),new T.ShaderMaterial({uniforms:wu,lights:true,transparent:true,vertexShader:`
   #include <common>
   #include <shadowmap_pars_vertex>
-  uniform sampler2D tA,tB,tBedH;uniform float s0;varying vec3 vW,vS;varying vec2 vR;varying float vH;
+  uniform sampler2D tA,tB,tBedH;uniform float s0,u0;varying vec3 vW,vS;varying vec2 vR;varying float vH;
   ${SKYFN}float mid(float s){return 140.*sin(s/620.)+60.*sin(s/270.+1.3)+220.*sin(s/1700.+.5);}
   void main(){
-    float s=s0+position.z,a=position.x;vR=vec2(a,s);
-    vec4 worldPosition=vec4(mid(s)+28.*sin(s/180.)+a,0.,-s,1.);
-    float bed=texture2D(tBedH,vec2(a/${BSPAN}.+.5,(s/16.+.5)/${BH}.)).r,fade=1.-smoothstep(300.,900.,abs(position.z));
+    float s=s0+position.z,a=position.x+u0;vR=vec2(a,s);
+    vec4 worldPosition=vec4(mid(s)+a,0.,-s,1.);
+    float bed=texture2D(tBedH,vec2(a/${BSPAN}.+.5,(s/16.+.5)/${BH}.)).r,fade=1.-smoothstep(300.,900.,abs(position.z));fade*=1.-smoothstep(60.,220.,abs(position.x));
     vH=(texture2D(tA,worldPosition.xz/173.).r+texture2D(tB,worldPosition.xz/31.).r)*mix(.12,1.,smoothstep(.2,4.,-bed))*fade;
     worldPosition.y=vH;vW=worldPosition.xyz;vS=skyAt(vec3(.3,1.,.6))+skyAt(vec3(0.,.35,1.));
     vec3 transformedNormal=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
@@ -573,14 +575,15 @@ function build(c,n){
   const tri=(a,b,d)=>{
     const ax=PX[a],ay=PY[a],az=-(a/NC|0)*st,bx=PX[b]-ax,by=PY[b]-ay,bz=-(b/NC|0)*st-az,dx=PX[d]-ax,dy=PY[d]-ay,dz=-(d/NC|0)*st-az;
     let nx=by*dz-bz*dy,ny=bz*dx-bx*dz,nz=bx*dy-by*dx;const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
+    if(ay<-6&&PY[b]<-6&&PY[d]<-6)b=d=a;   /* too deep to be seen: not drawn */
     for(const i of[a,b,d]){P[o]=PX[i];P[o+1]=PY[i];P[o+2]=-(i/NC|0)*st;N[o]=nx;N[o+1]=ny;N[o+2]=nz;const e=i*9,t=o/3;K[o]=A[e];K[o+1]=A[e+1];K[o+2]=A[e+2];MU[t*2]=A[e+3];MU[t*2+1]=A[e+4];for(let q=0;q<4;q++)AX[t*4+q]=A[e+5+q];o+=3}
   };
   for(let r=0;r<ROWS;r++)for(let k=0;k<NC-1;k++){const a=r*NC+k,b=a+1,d=a+NC,e=d+1;if((r+k)&1){tri(a,b,d);tri(b,e,d)}else{tri(a,b,e);tri(a,e,d)}}
   for(const k in g)g[k].needsUpdate=true;
-  const hf=T.DataUtils.toHalfFloat;for(let r=0;r<ROWS;r++){const s=s0+r*st,x0=mid(s)+river(s)-BSPAN/2,j=r*NC;let k=0,o=((n*ROWS+r)%BH+BH)%BH*BW*4;for(let i=0;i<BW;i++,o+=4){const x=x0+(i+.5)/BW*BSPAN;while(k<NC-2&&PX[j+k+1]<x)k++;const f=clamp((x-PX[j+k])/(PX[j+k+1]-PX[j+k]),0,1);
+  const hf=T.DataUtils.toHalfFloat;for(let r=0;r<ROWS;r++){const s=s0+r*st,x0=mid(s)-BSPAN/2,j=r*NC;let k=0,o=((n*ROWS+r)%BH+BH)%BH*BW*4;for(let i=0;i<BW;i++,o+=4){const x=x0+(i+.5)/BW*BSPAN;while(k<NC-2&&PX[j+k+1]<x)k++;const f=clamp((x-PX[j+k])/(PX[j+k+1]-PX[j+k]),0,1);
     bedD[o]=hf(lerp(PY[j+k],PY[j+k+1],f));bedD[o+1]=hf(lerp(A[(j+k)*9+6],A[(j+k+1)*9+6],f))}}bedT.needsUpdate=true;
   let i=0;const cnt=[0,0];
-  for(let t=0;t<260&&i<95;t++){const s=s0+hash(t,n)*CL,sd=hash(t,n+999)<.5?-1:1,u=sd*(half(s)+lerp(-60,70,hash(t+7,n+31))),y=groundAt(mid(s)+u,s);
+  for(let t=0;t<260&&i<95;t++){const s=s0+hash(t,n)*CL,sd=hash(t,n+999)<.5?-1:1,u=sd*(half(s)+lerp(-15,125,hash(t+7,n+31))),y=groundAt(mid(s)+u,s);
     if(y<3.5||y>75||Math.abs(groundAt(mid(s)+u+5,s)-y)>7)continue;
     const z=.7+hash(t,n+5)*.8;const k=y<26&&hash(t,n+61)<.5?1:0,l=1,f=k?.85:1,w=.88+.24*hash(t,n+64);Q0.setFromAxisAngle(UPY,hash(t,n+62)*6.283);
     M4.compose(V.set(mid(s)+u,y-.4,-(s-s0)),Q0,V2.set(z*f*w,z*1.12*f,z*f*w));c.p[k].a.setMatrixAt(cnt[k],M4);c.p[k].a.setColorAt(cnt[k]++,tc.setRGB(l*(.82+.42*hash(t,n+63)),l*(.92+.16*hash(t,n+65)),l*(.8+.3*hash(t,n+66))));i++}
@@ -768,9 +771,9 @@ function explosions(dt){
     for(const k of rocks)if(k.t>.3)shove(k,k.p,.08,12);
     if(!x.jet){const d=xd.copy(me.position).sub(x.p).length();if(d<x.sh){x.jet=true;if(state==='play'){kick.addScaledVector(xd,Math.min(9,u*.22)/Math.max(d,1));if(!calm)shake=Math.max(shake,Math.min(.9,P0*5))}}}
     if(!x.heard){const d=cam.position.distanceTo(x.p);if(d<x.sh){x.heard=true;sfx.blast(P0,x.cr,d)}}
-    /* dust or spray lifted where the front sweeps over the ground */
-    while(x.on!=='air'&&x.ring<x.sh&&x.ring<x.R*2.6){for(let i=0;i<7;i++){const a=rnd(0,6.283),X=x.p.x+Math.cos(a)*x.ring,Z=x.p.z+Math.sin(a)*x.ring,g=groundAt(X,-Z);if(Math.abs(g-x.p.y)>x.ring*1.3)continue;const wet=g<=0;
-        parcel({p:v3(X,g+.5,Z),v:v3(Math.cos(a),.16,Math.sin(a)).multiplyScalar(Math.min(26,6+u*.12)),r:rnd(2.2,4),T:AT,fall:.6,life:rnd(1.6,3.4),m:wet?SPRAY:DUST,s:x.s,x,a:.26})}x.ring+=x.R*.42}
+    /* dust lifted where the front sweeps over the ground */
+    while(x.on!=='air'&&x.ring<x.sh&&x.ring<x.R*2.6){for(let i=0;i<7;i++){const a=rnd(0,6.283),X=x.p.x+Math.cos(a)*x.ring,Z=x.p.z+Math.sin(a)*x.ring,g=groundAt(X,-Z);if(Math.abs(g-x.p.y)>x.ring*1.3)continue;if(g<=0)continue;   /* open water: the plume and the splash are enough */
+        parcel({p:v3(X,g+.5,Z),v:v3(Math.cos(a),.16,Math.sin(a)).multiplyScalar(Math.min(26,6+u*.12)),r:rnd(2.2,4),T:AT,fall:.6,life:rnd(1.6,3.4),m:DUST,s:x.s,x,a:.26})}x.ring+=x.R*.42}
     x.c.lerp(xw.copy(x.sum||x.c),1);x.U=.55*Math.sqrt(9.81*x.R)*ss(.15,.7,x.t)*Math.exp(-x.t/3)}
   blasts=blasts.filter(x=>x.t<11);
   /* the gas */
@@ -951,7 +954,7 @@ function fireball(p,v,k,water){shake=Math.max(shake,calm?0:1.2*k);const n=water?
 function gouge(p){if(solidAt(p.x,-p.z)<=3)return;const[a,b]=dig(p.x-mid(-p.z),-p.z,16,6,22);for(const c of chunks)if(c.n>=a&&c.n<=b)c.dirty=true}
 function lose(why){state='dead';deadT=0;fallT=0;P.why=why;me.visible=false;quiet();sfx.hit()}
 function crash(part,vn,n,at,water){
-  const why=water?'Hit the water':Math.abs(at.x-mid(-at.z)-river(-at.z))<34?'Hit the riverbank':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone(),spin=dir.clone();lose(why);
+  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone(),spin=dir.clone();lose(why);
   if(/^wing/.test(part)&&vn<30){ /* a wing goes; the rest rolls over towards the missing side and falls */
     const sd=part==='wingR'?1:-1,w=rigid([part],me.position,rot,vel,v3(rnd(-6,6),rnd(-4,4),rnd(-6,6)));w.v.addScaledVector(n,vn*1.3).multiplyScalar(.8);
     main=rigid(ALL.filter(a=>a!==part),me.position,rot,vel,spin.clone().multiplyScalar(2.2*sd));main.v.addScaledVector(n,vn*1.1);main.roll=sd;
@@ -1127,7 +1130,7 @@ function camera(dt){
     if(!calm&&shake>0){cam.position.x+=rnd(-1,1)*shake;cam.position.y+=rnd(-1,1)*shake}
     cam.up.set(Math.sin(P.bank*.28),Math.cos(P.bank*.28),0);cam.lookAt(camL);fov+=P.boost?14:0}
   shake=Math.max(0,shake-dt*2.2);const f=lerp(cam.fov,fov,1-Math.exp(-4*dt));if(Math.abs(f-cam.fov)>.01){cam.fov=f;cam.updateProjectionMatrix()}
-  sky.position.copy(cam.position);wu.s0.value=Math.round(P.s/1.3)*1.3;
+  sky.position.copy(cam.position);wu.s0.value=Math.round(P.s/1.3)*1.3;wu.u0.value=Math.round((P.x-mid(P.s))/1.4)*1.4;
 }
 const put=(el,p)=>{V.copy(p).project(cam);if(V.z>1||Math.abs(V.x)>1||Math.abs(V.y)>1)return false;el.style.transform=`translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px)`;return true};
 const pips=[...$('ms').children];
@@ -1197,7 +1200,7 @@ state='menu';reset(0);
 if(saved?.s>=0){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
-self.valley={wings,coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,river,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={wings,coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
