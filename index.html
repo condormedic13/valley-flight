@@ -937,16 +937,16 @@ const vel=v3(0,0,0),nrm=v3(0,1,0),hitP=v3(0,0,0);
 let wreck=[],main=null,fallT=0;
 function normalAt(x,s,o){if(solidAt(x,s)<=0)return o.set(0,1,0);const e=5;return o.set(groundAt(x-e,s)-groundAt(x+e,s),2*e,groundAt(x,s+e)-groundAt(x,s-e)).normalize()}
 /* one rigid piece made of airframe bits; the skin keeps its place, so the paint matches */
-function rigid(names,p,rot,v,w){const g=new T.Group(),lo=v3(1e9,1e9,1e9),hi=v3(-1e9,-1e9,-1e9);for(const n of names){lo.min(me.bits[n].box.min);hi.max(me.bits[n].box.max)}
-  const c=lo.clone().add(hi).multiplyScalar(.5),pts=[];for(const n of names){const b=me.bits[n];b.w.position.copy(c).negate();g.add(b.w);const l=b.box.min,h=b.box.max;for(let i=0;i<8;i++)pts.push(v3(i&1?h.x:l.x,i&2?h.y:l.y,i&4?h.z:l.z).sub(c))}
-  const sz=hi.sub(lo),b={names,g,pts,p:c.clone().applyQuaternion(rot).add(p),c,q:rot.clone(),v:v.clone(),w:w.clone(),I:Math.max(.6,sz.lengthSq()/14),drag:names.length>2?.0007:names[0]==='hull'||names[0]==='nose'?.0012:.0045,burn:names.includes('hull')?9:names[0].startsWith('wing')?rnd(1.5,3):rnd(0,1.5),wet:false,rest:0};
+function rigid(names,p,rot,v,w,src=me){const g=new T.Group(),lo=v3(1e9,1e9,1e9),hi=v3(-1e9,-1e9,-1e9);for(const n of names){lo.min(src.bits[n].box.min);hi.max(src.bits[n].box.max)}
+  const c=lo.clone().add(hi).multiplyScalar(.5),pts=[];for(const n of names){const b=src.bits[n];b.w.position.copy(c).negate();g.add(b.w);const l=b.box.min,h=b.box.max;for(let i=0;i<8;i++)pts.push(v3(i&1?h.x:l.x,i&2?h.y:l.y,i&4?h.z:l.z).sub(c))}
+  const sz=hi.sub(lo),b={names,src,g,pts,p:c.clone().applyQuaternion(rot).add(p),c,q:rot.clone(),v:v.clone(),w:w.clone(),I:Math.max(.6,sz.lengthSq()/14),drag:names.length>2?.0007:names[0]==='hull'||names[0]==='nose'?.0012:.0045,burn:names.includes('hull')?9:names[0].startsWith('wing')?rnd(1.5,3):rnd(0,1.5),wet:false,rest:0};
   scene.add(g);wreck.push(b);return b}
 const ALL=['nose','hull','wingL','wingR','tailL','tailR','finL','finR'];
 function clearWreck(){for(const b of wreck)scene.remove(b.g);wreck=[];main=null}
 /* a body flies apart; every piece keeps its share of the motion plus a kick from the impact */
 function shatter(b,vn,n){const o=v3(0,0,0).sub(b.c).applyQuaternion(b.q).add(b.p),k=Math.min(26,4+vn*.32);scene.remove(b.g);wreck.splice(wreck.indexOf(b),1);
-  for(const name of b.names){const r=rigid([name],o,b.q,b.v,b.w),out=r.p.clone().sub(b.p).normalize(),m=name==='hull'?.35:name==='nose'?.6:1;
-    r.v.addScaledVector(out,k*.5*m).addScaledVector(n,k*rnd(.1,.6)*m).add(v3(rnd(-1,1),rnd(0,1),rnd(-1,1)).multiplyScalar(k*.35*m));r.w.add(v3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(k*.45*m));if(name==='hull')main=r}
+  for(const name of b.names){const r=rigid([name],o,b.q,b.v,b.w,b.src),out=r.p.clone().sub(b.p).normalize(),m=name==='hull'?.35:name==='nose'?.6:1;
+    r.v.addScaledVector(out,k*.5*m).addScaledVector(n,k*rnd(.1,.6)*m).add(v3(rnd(-1,1),rnd(0,1),rnd(-1,1)).multiplyScalar(k*.35*m));r.w.add(v3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(k*.45*m));if(name==='hull'&&b.src===me)main=r}
 }
 function fireball(p,v,k,water){shake=Math.max(shake,calm?0:1.2*k);const n=water?v3(0,1,0):normalAt(p.x,-p.z,v3(0,1,0)),x=explode(p,n,380*k,v,water?'water':'rock',1.3);x.jet=true;for(const b of wreck)x.hit.add(b);   /* the break-up already threw these */
   if(water)sfx.splash(1.4)}
@@ -955,11 +955,13 @@ function gouge(p){if(solidAt(p.x,-p.z)<=3)return;const[a,b]=dig(p.x-mid(-p.z),-p
 function lose(why){state='dead';deadT=0;fallT=0;P.why=why;me.visible=false;quiet();sfx.hit()}
 function crash(part,vn,n,at,water){
   const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone(),spin=dir.clone();lose(why);
+  breakup(me,part,vn,n,at,water,rot,vel,spin)}
+function breakup(src,part,vn,n,at,water,rot,vel,spin){
   if(/^wing/.test(part)&&vn<30){ /* a wing goes; the rest rolls over towards the missing side and falls */
-    const sd=part==='wingR'?1:-1,w=rigid([part],me.position,rot,vel,v3(rnd(-6,6),rnd(-4,4),rnd(-6,6)));w.v.addScaledVector(n,vn*1.3).multiplyScalar(.8);
-    main=rigid(ALL.filter(a=>a!==part),me.position,rot,vel,spin.clone().multiplyScalar(2.2*sd));main.v.addScaledVector(n,vn*1.1);main.roll=sd;
+    const sd=part==='wingR'?1:-1,w=rigid([part],src.position,rot,vel,v3(rnd(-6,6),rnd(-4,4),rnd(-6,6)),src);w.v.addScaledVector(n,vn*1.3).multiplyScalar(.8);
+    const m=rigid(ALL.filter(a=>a!==part),src.position,rot,vel,spin.clone().multiplyScalar(2.2*sd),src);m.v.addScaledVector(n,vn*1.1);m.roll=sd;if(src===me)main=m;
     for(let i=0;i<10;i++)fire(at,vel.clone().multiplyScalar(.6),.8);if(water)splash(at,1.4,vel.x,vel.z);shake=calm?0:.8;sfx.blast(.15,3,20)}
-  else{const b=rigid(ALL,me.position,rot,vel,v3(0,0,0));b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.55);shatter(b,vn,n);fireball(at,b.v,1,water);gouge(at);fallT=.001}
+  else{const b=rigid(ALL,src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.55);shatter(b,vn,n);fireball(at,b.v,1,water);gouge(at);if(src===me)fallT=.001}
   part_sparks(at,n,18,vel)}
 const part_sparks=(p,n,k,v)=>{for(let i=0;i<k;i++)part(p,v3(rnd(-9,9),rnd(0,9),rnd(-9,9)).addScaledVector(n,rnd(3,16)).addScaledVector(v,rnd(.45,.95)),rnd(.12,.4),rnd(.2,.6),i%3?0xffb545:0xfff3cf,0,20)};
 const cr=v3(0,0,0),cv2=v3(0,0,0),cn=v3(0,0,0),cj=v3(0,0,0),cx=v3(0,0,0),dq=new T.Quaternion();
@@ -969,12 +971,12 @@ function wreckage(dt){
       const ground=solidAt(b.p.x,-b.p.z),inWater=ground<0&&b.p.y<.4;
       b.v.y-=(inWater?1.6:GRAV)*h;b.v.multiplyScalar(1/(1+(b.drag*b.v.length()+(inWater?2.6:0))*h));b.w.multiplyScalar(1/(1+(inWater?2.5:.12)*h));
       if(b.roll)b.w.addScaledVector(cx.set(0,0,-1).applyQuaternion(b.q),b.roll*2.2*h);if(b.w.length()>14)b.w.setLength(14);
-      if(inWater&&!b.wet){b.wet=true;const sp=b.v.length();b.burn=Math.min(b.burn,.4);splash(b.p,clamp(sp/45,.4,2.2),b.v.x,b.v.z);sfx.splash(.6);if(b.names.length>2&&sp>25){cn.set(0,1,0);const vn=Math.max(0,-b.v.y);b.v.multiplyScalar(.6);shatter(b,vn+10,cn);fireball(b.p,b.v,.8,true);fallT=fallT||.001;break}}
+      if(inWater&&!b.wet){b.wet=true;const sp=b.v.length();b.burn=Math.min(b.burn,.4);splash(b.p,clamp(sp/45,.4,2.2),b.v.x,b.v.z);sfx.splash(.6);if(b.names.length>2&&sp>25){cn.set(0,1,0);const vn=Math.max(0,-b.v.y);b.v.multiplyScalar(.6);shatter(b,vn+10,cn);fireball(b.p,b.v,.8,true);if(b.src===me)fallT=fallT||.001;break}}
       b.p.addScaledVector(b.v,h);const wl=b.w.length();if(wl>1e-4)b.q.premultiply(dq.setFromAxisAngle(cx.copy(b.w).divideScalar(wl),wl*h)).normalize();
       /* contact at the corners: bounce, then friction, both felt off-centre so the piece tumbles */
       let deep=0,broke=false;for(const l of b.pts){cr.copy(l).applyQuaternion(b.q);const x=b.p.x+cr.x,z=b.p.z+cr.z,g=solidAt(x,-z),pen=g-(b.p.y+cr.y);if(pen<=0)continue;touch=true;normalAt(x,-z,cn);if(g<=0)cn.set(0,1,0);deep=Math.max(deep,pen*cn.y);
         cv2.crossVectors(b.w,cr).add(b.v);const vn=-cv2.dot(cn);if(vn<=0)continue;
-        if(b.names.length>2&&vn>LIMIT.rock){W.copy(b.p).add(cr);b.v.addScaledVector(cn,Math.max(0,-b.v.dot(cn))*1.1).multiplyScalar(.75);cj.copy(cn);shatter(b,vn,cj);fireball(W,b.v,1,false);gouge(W);fallT=fallT||.001;broke=true;break}
+        if(b.names.length>2&&vn>LIMIT.rock){W.copy(b.p).add(cr);b.v.addScaledVector(cn,Math.max(0,-b.v.dot(cn))*1.1).multiplyScalar(.75);cj.copy(cn);shatter(b,vn,cj);fireball(W,b.v,1,false);gouge(W);if(b.src===me)fallT=fallT||.001;broke=true;break}
         cx.crossVectors(cr,cn);const j=(vn>2?1.28:1)*vn/(1+cx.lengthSq()/b.I);b.v.addScaledVector(cn,j);b.w.addScaledVector(cx,j/b.I);
         cv2.addScaledVector(cn,vn);const vt=cv2.length();if(vt>.05){cv2.divideScalar(vt);cx.crossVectors(cr,cv2);const f=Math.min(.55*j,vt/(1+cx.lengthSq()/b.I));b.v.addScaledVector(cv2,-f);b.w.addScaledVector(cx,-f/b.I)}
         if(vt>14&&Math.random()<.25){W.copy(b.p).add(cr);part_sparks(W,cn,1,b.v);puff(W,b.v.clone().multiplyScalar(.2).add(v3(0,3,0)),1.2,5,rnd(.6,1.3),0x9a7a68,.4)}}
@@ -1022,25 +1024,31 @@ function drawVapour(){const g=vapM.geometry.attributes,P3=g.position.array,D=g.t
       for(let e=0;e<2;e++){const j=(k+e)*3;P3[j]=x;P3[j+1]=y;P3[j+2]=z;D[j]=V.x;D[j+1]=V.y;D[j+2]=V.z;I[j]=e?1:-1;I[j+1]=wd;I[j+2]=a}}w++}
   trails=trails.filter(l=>l.length);vapM.geometry.setDrawRange(0,w*(TN-1)*6);vapM.visible=any;if(any)for(const k of['position','tan','info'])g[k].needsUpdate=true}
 /* ---------- Wingmen ----------
-   One jet on each side copies your heading, climb, bank and afterburner. Where rock is in the way it slides in above you until there is room. */
-const TURN=.42,wings=[-1,1].map(sd=>{const g=me.clone();mover(g);g.fl=me.flames.map(f=>g.children[me.children.indexOf(f)]);for(const f of g.fl)f.layers.disable(1);g.visible=false;scene.add(g);return{sd,g,f:1,up:0,yaw:0,pitch:0,bank:0,v:v3(0,0,0)}});
+   One jet on each side copies your heading, climb, bank and afterburner, and keeps its place whatever is in the way: lead it into a mountain
+   or the water and it crashes just like you would. It is back when you start a new run. */
+const TURN=.42,wings=[-1,1].map(sd=>{const g=me.clone();mover(g);g.fl=me.flames.map(f=>g.children[me.children.indexOf(f)]);for(const f of g.fl)f.layers.disable(1);g.visible=false;scene.add(g);g.bits={};for(const b in me.bits){g.bits[b]={w:me.bits[b].w.clone(),box:me.bits[b].box};mover(g.bits[b].w)}return{sd,g,dead:false,up:0,yaw:0,pitch:0,bank:0,v:v3(0,0,0)}});
 /* breaking the sound barrier: the cloud forms as the afterburner takes you up to Mach 1 (1225 km/h), and the boom goes off as you pass it */
 let mach=0;const shells=[me,...wings.map(w=>w.g)].map(j=>{const m=new T.Mesh(new T.CylinderGeometry(2,8,9,20,1,true).rotateX(-Math.PI/2).translate(0,0,1.5),velMat);j.add(m);mover(m);m.layers.set(1);m.visible=false;return m});   /* seen only by the motion blur, so the cloud stays with the jet */
 function boom(dt){const M=P.sp*6.2/1225,on=state==='play'&&P.boost,k=on?ss(.84,.96,M)*(1-ss(1.03,1.13,M)):0,u=coneU;boomT+=dt;
   if(on&&mach<1&&M>=1){boomT=0;shake=Math.max(shake,calm?0:.85);sfx.boom()}mach=M;
   u.k.value+=(k-u.k.value)*(1-Math.exp(-(k>u.k.value?16:9)*dt));u.grow.value=ss(.98,1.13,M);u.tm.value=clock%64;u.lit.value=jetSun.value;
   [me,...wings.map(w=>w.g)].forEach((j,i)=>{const c=cones[i];c.visible=j.visible&&u.k.value>.01;shells[i].visible=u.k.value>.12;c.position.copy(j.position);c.quaternion.copy(j.quaternion)})}
-const slot=(w,f,o)=>{const x=w.sd*lerp(8.6,cam.aspect<.8?15.5:19,f),z=lerp(1,-9,f),c=Math.cos(P.yaw),n=Math.sin(P.yaw);return o.set(P.x+c*x-n*z,P.y+(1-f)*9,-P.s+n*x+c*z)};
-/* how far the ground reaches above a safe height, here and a little way ahead */
-const poke=(p,far)=>{let m=-99;for(let d=0;d<=far;d+=35)for(const e of[-6,6]){const x=p.x+Math.cos(P.yaw)*e+dir.x*d,z=p.z+Math.sin(P.yaw)*e+dir.z*d;m=Math.max(m,groundAt(x,-z)+4.5-p.y-dir.y*d*.6)}return m};
-function wingmen(dt,snap){for(const w of wings){const g=w.g;g.visible=state!=='menu';if(!g.visible)continue;
+const slot=(w,o)=>{const x=w.sd*(cam.aspect<.8?15.5:19),z=-9,c=Math.cos(P.yaw),n=Math.sin(P.yaw);return o.set(P.x+c*x-n*z,P.y,-P.s+n*x+c*z)};
+const wp=v3(0,0,0),wn=v3(0,0,0);
+function wingmen(dt,snap){for(const w of wings){const g=w.g;if(snap)w.dead=false;g.visible=state!=='menu'&&!w.dead;if(!g.visible)continue;wp.copy(g.position);
     if(state==='dead'){ /* you are down: they pull up and fly on */
       w.pitch+=(.42-w.pitch)*(1-Math.exp(-1.2*dt));w.bank*=Math.exp(-2*dt);w.yaw+=(bend(-g.position.z)-w.yaw)*(1-Math.exp(-.8*dt));w.v.set(Math.sin(w.yaw)*Math.cos(w.pitch),Math.sin(w.pitch),-Math.cos(w.yaw)*Math.cos(w.pitch)).multiplyScalar(150);g.position.addScaledVector(w.v,dt);g.position.y=Math.max(g.position.y,groundAt(g.position.x,-g.position.z)+5)}
-    else{let want=0;for(let f=1;f>0;f-=.2)if(poke(slot(w,f,V),105)<0){want=f;break}
-      w.f=snap?want:w.f+(want-w.f)*(1-Math.exp(-(want<w.f?3.2:1.1)*dt));slot(w,w.f,V);const need=Math.max(0,poke(V,0));w.up=snap?need:Math.max(need,w.up*Math.exp(-1.6*dt));
+    else{slot(w,V);w.up=snap?0:w.up*Math.exp(-1.2*dt);
       const k=snap?1:1-Math.exp(-11*dt);w.yaw+=(P.yaw-w.yaw)*k;w.pitch+=(P.pitch-w.pitch)*k;w.bank+=(P.bank-w.bank)*k;
       g.position.set(V.x,V.y+w.up+.22*Math.sin(clock*1.3+w.sd*2),V.z)}
-    g.rotation.set(w.pitch,-w.yaw,-w.bank-.012*Math.sin(clock*1.7+w.sd));g.fl.forEach((f,i)=>f.scale.copy(me.flames[i].scale))}}
+    g.rotation.set(w.pitch,-w.yaw,-w.bank-.012*Math.sin(clock*1.7+w.sd));g.fl.forEach((f,i)=>f.scale.copy(me.flames[i].scale));if(state==='play'&&!snap&&dt>0)touchdown(w,dt)}}
+/* the same test as for your own jet: a light touch lifts it clear with sparks, anything harder breaks it up */
+function touchdown(w,dt){const g=w.g;w.v.copy(g.position).sub(wp).divideScalar(dt);if(w.v.length()>400)return;let worst=0,part='';
+  for(const[x,y,z,n]of PTS){V.set(x,y,z).applyQuaternion(g.quaternion).add(g.position);const h=groundAt(V.x,-V.z)-V.y;if(h>worst){worst=h;part=n;hitP.copy(V).setY(h+V.y)}}
+  if(!worst)return;
+  const water=solidAt(hitP.x,-hitP.z)<=0;normalAt(hitP.x,-hitP.z,wn);const vn=Math.max(0,-w.v.dot(wn)),tip=/^wing/.test(part);
+  if(vn>(tip?LIMIT.wing:water?LIMIT.water:LIMIT.rock)||worst>4){w.dead=true;g.visible=false;const was=shake;breakup(g,part,Math.max(vn,16),wn.clone(),hitP.clone(),water,g.quaternion.clone(),w.v.clone(),dir.clone());shake=Math.max(was,calm?0:.5);return}
+  w.up+=worst+.05;g.position.y+=worst+.05;if(water)splash(hitP,.35+vn*.05,w.v.x,w.v.z);else part_sparks(hitP,wn,3+Math.min(12,vn|0),w.v)}
 function fly(dt){
   const auto=state!=='play';let ix,iy;
   if(auto){ix=clamp((mid(P.s+90)-P.x)/50,-.8,.8);iy=clamp((75+18*Math.sin(clock*.5)-P.y)/40,-.5,.5)}
@@ -1144,7 +1152,7 @@ function hud(dt){
 function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
   const live=state==='play';fly(dt);terrain(P.s);
-  if(live)walls(dt);wingmen(dt);boom(dt);if(state!=='dead')vapour();
+  if(live)walls(dt);wingmen(dt);boom(dt);if(state!=='dead'){vapour();if(wreck.length){wreckage(dt);for(const b of wreck)if(b.p.z>-P.s+500){scene.remove(b.g);b.x=1}wreck=wreck.filter(b=>!b.x)}}
   if(live){if(state==='play'){weapons(dt,true);wake(dt);pierce()}
     if(eng&&state==='play'){const n=AC.currentTime;eng.gain.setTargetAtTime(P.boost?.55:.28,n,.15);engF.frequency.setTargetAtTime(P.boost?1500:650,n,.2);engO.frequency.setTargetAtTime(P.sp*.5,n,.2)}}
 }
