@@ -1,6 +1,6 @@
 # Valley flight
 
-A browser flight sim: a fighter jet in a winding river valley walled by mountains. No build step.
+A browser jet game: fly a fighter through a flooded mountain valley, dodge enemy jets and lock missiles on them. No build step.
 
 - `index.html` is the whole game (three.js loads from a CDN).
 - `terrain.png` is the saved heightmap. To make a new one, edit and run `node tools/make-terrain.js`.
