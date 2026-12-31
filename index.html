@@ -1037,8 +1037,9 @@ function enemies(dt){
     const hot=f.go==='pass'||f.go==='out'||f.go==='in';f.vap+=((hot?.9:ss(.4,.9,Math.abs(f.bank)))-f.vap)*(1-Math.exp(-3*dt));g.fl.forEach(l=>l.scale.set(hot?1.5:1,hot?1.5:1,(hot?1.7:.7)*rnd(.8,1.15)));
     if(f.hp<60&&Math.random()<dt*(f.hp<30?42:26))soot(V.set(0,0,8).applyEuler(g.rotation).add(g.position),f.v,1);
     /* bursts of six, led on where you were heading a moment ago */
-    if(live&&f.go==='hunt'){f.gun-=dt;if(f.gun<=0){if(!f.rounds)f.rounds=6;f.rounds--;f.gun=f.rounds?.085:rnd(1.2,1.9)*(foes[0].on&&foes[1].on?2:1);
-        V.set(.5*(f.rounds%2?1:-1),-.1,-9).applyEuler(g.rotation).add(g.position);const d=V.distanceTo(me.position),t=d/620;V2.copy(me.position).addScaledVector(aimV,t).sub(V).normalize();V2.x+=rnd(-.042,.042);V2.y+=rnd(-.042,.042);V2.z+=rnd(-.042,.042);
+    if(live&&f.go==='hunt'){f.gun-=dt;if(f.gun<=0){if(!f.rounds){f.rounds=6;f.miss=ball().multiplyScalar(Math.random()<.4?.03:.1)} /* some bursts are well aimed, most go wide */
+        f.rounds--;f.gun=f.rounds?.085:rnd(1.2,1.9)*(foes[0].on&&foes[1].on?2:1);
+        V.set(.5*(f.rounds%2?1:-1),-.1,-9).applyEuler(g.rotation).add(g.position);const d=V.distanceTo(me.position),t=d/620;V2.copy(me.position).addScaledVector(aimV,t).sub(V).normalize();V2.add(f.miss);V2.x+=rnd(-.045,.045);V2.y+=rnd(-.045,.045);V2.z+=rnd(-.045,.045);V2.normalize();
         if(flak.length<80)flak.push({p:V.clone(),v:V2.clone().multiplyScalar(620+P.sp),t:0});part(V,f.v.clone(),1.1,.06,0xffc070);sfx.foeGun(clamp(140/d,.3,1))}}}
   /* their rounds in the air */
   for(const b of flak){W.copy(b.p);b.p.addScaledVector(b.v,dt);b.t+=dt;if(b.t>1.1){b.x=1;continue}
