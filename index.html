@@ -35,6 +35,10 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 #bl{left:20px;bottom:18px;width:min(230px,42vw)}#br{right:20px;bottom:18px;text-align:right}
 #ms{display:flex;gap:6px;margin-top:6px}
 #ms i{width:9px;height:26px;border-radius:5px 5px 1px 1px;background:#2a1a3399}#ms i.on{background:#fff}
+.tag{left:0;top:0;width:140px;margin:-64px 0 0 -70px;text-align:center;font-size:15px;font-weight:700;color:#fff}
+#note{left:50%;top:122px;transform:translateX(-50%);max-width:min(90vw,420px);text-align:center;font-weight:700;background:#2a1a33c0;padding:5px 14px;border-radius:4px;text-shadow:none}
+#net form{display:flex;gap:8px}#nc{font:700 20px/1 "Saira Semi Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;width:128px;min-height:48px;padding:0 14px;border:0;border-radius:4px;background:#fff;color:#2a1a33;user-select:text;-webkit-user-select:text}#nc::placeholder{letter-spacing:0;text-transform:none;font-weight:500;color:#6d5f78}
+.pick button[aria-pressed=true]{background:#fff;color:#2a1a33}#nm{min-height:1.45em;font-weight:700}#nm.bad{color:#ffb3a3}#cd{font:700 clamp(40px,8vw,64px)/1 "Saira Semi Condensed",sans-serif;letter-spacing:.14em}#ln{user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}#inv2,#ask{display:flex;flex-direction:column;gap:16px}button:disabled{opacity:.55;cursor:default}
 #warn{left:50%;top:76px;transform:translateX(-50%);font-weight:700;font-size:20px;background:#c8200fd9;padding:6px 14px;border-radius:4px;text-shadow:none;white-space:nowrap}
 .foe{left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;text-align:center;font-size:15px}.foe svg{display:block;stroke:#ff5a45;filter:drop-shadow(0 0 2px #1a1420)}.foe .lk{opacity:0}.foe b{visibility:hidden;color:#fff}
 .foe.go2 .lk{opacity:.95;stroke-dasharray:136;stroke-dashoffset:var(--o)}.foe.lkd svg{stroke:#fff}.foe.lkd b{visibility:visible}
@@ -56,7 +60,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
   <div id="tr"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="pause">Pause</button></div>
   <div id="bl">Missiles<div id="ms"><i></i><i></i><i></i><i></i></div></div>
   <div id="br"><span class="big" id="spd">0</span> km/h</div>
-  <div id="warn" role="status" hidden>Enemy behind you</div>
+  <div id="warn" role="status" hidden>Enemy behind you</div><div id="note" role="status" hidden></div>
   <div class="foe" hidden><svg viewBox="0 0 64 64" fill="none" stroke-width="3"><path d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"/><path class="lk" d="M32 8 56 32 32 56 8 32Z"/></svg><b>Locked</b></div><div class="foe" hidden><svg viewBox="0 0 64 64" fill="none" stroke-width="3"><path d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"/><path class="lk" d="M32 8 56 32 32 56 8 32Z"/></svg><b>Locked</b></div>
 </div>
 <div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button><button id="bk">Look back</button><button id="bs">Flaps</button></div>
@@ -64,10 +68,15 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
   <h1>Valley flight</h1>
   <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you and open fire: keep turning, climbing and diving to throw off their aim, or open your flaps to slow down so they shoot past. When one is in front, keep it ahead of you until the marker says Locked, then fire a missile. Your wingmen shoot too, and launch a missile whenever you do.</p>
   <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
-  <div class="row"><button class="go" id="start" disabled>Loading</button><button class="ghost" id="inv">Up arrow: nose up</button></div>
+  <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button class="ghost" id="inv">Up arrow: nose up</button></div>
 </div>
-<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
-<div class="screen" id="over" hidden><h2 id="ot">Jet lost</h2><dl id="stats"></dl><div class="row"><button class="go" id="again">Fly again</button></div></div>
+<div class="screen" id="net" hidden><h2>Play online</h2>
+  <div id="ask"><div class="row pick"><button class="ghost" id="m-team" aria-pressed="true">Team up</button><button class="ghost" id="m-duel" aria-pressed="false">Dogfight</button></div><p id="mt"></p>
+    <div class="row"><button class="go" id="nf">Find players</button><button id="ni">Invite friends</button><form id="nj"><input id="nc" aria-label="Game code" placeholder="Code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="njb">Join</button></form></div></div>
+  <div id="inv2" hidden><p>Send this link or code to your friends. Up to 4 can play.</p><div id="cd"></div><p id="ln"></p><div class="row"><button class="go" id="nt">Take off</button><button id="cp">Copy link</button></div></div>
+  <p id="nm" role="status"></p><div class="row"><button class="ghost" id="nb">Back</button></div></div>
+<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
+<div class="screen" id="over" hidden><h2 id="ot">Jet lost</h2><dl id="stats"></dl><div class="row"><button class="go" id="again">Fly again</button><button class="ghost" id="leave2" hidden>Leave online game</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -894,7 +903,7 @@ const sfx={
 const keys={},inp={x:0,y:0,fire:false,boost:false,mode:'mouse',mx:0,my:0};let invert=store.get('vs-inv')==='1',touch=false;
 const invLabel=()=>{$('inv').textContent=invert?'Up arrow: nose down':'Up arrow: nose up'};invLabel();
 $('inv').onclick=()=>{invert=!invert;store.set('vs-inv',invert?'1':'0');invLabel()};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.code;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.code;
   if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k))inp.mode='key';if(k==='KeyF'&&!e.repeat)launch()}
   if(k==='KeyT'&&!e.repeat&&state!=='menu')times(!prof);
   if(k==='KeyR'&&!e.repeat&&state==='play'){if(rec)stopRec();else startRec()}
@@ -929,14 +938,14 @@ const kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=0){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:mid(s),y:70,s,s0:s,yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,kills:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
   clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
-const show=id=>{for(const k of['menu','paused','over'])$(k).hidden=k!==id;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
-function start(){audio();release();state='play';reset(0);show();document.activeElement?.blur();lock()}
+const show=id=>{for(const k of['menu','net','paused','over'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
+function start(){audio();release();state='play';reset(net?gate():0);if(net&&!duel()&&mates().length){P.x+=(mates().length%2?1:-1)*24;place();camP.x=camL.x=P.x}P.safe=clock+3;show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
-function resume(){audio();release();state='play';show();document.activeElement?.blur();lock()}
+function resume(){if(net&&adrift())return start();audio();release();state='play';show();document.activeElement?.blur();lock()}
 const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
 function over(){state='over';unlock();quiet();
   $('ot').textContent=P.why;
-  $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],['Enemies you shot down',P.kills],['By your wingmen',P.wk],['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
+  $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],[duel()?'Players you shot down':'Enemies you shot down',P.kills],...(net?[]:[['By your wingmen',P.wk]]),['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
 $('start').onclick=$('again').onclick=$('quit').onclick=start;$('resume').onclick=resume;$('pause').onclick=pause;
 const muteL=()=>{$('mute').textContent=muted?'Sound off':'Sound on'};muteL();
 $('mute').onclick=()=>{muted=!muted;store.set('vs-mute',muted?'1':'0');muteL();if(out)out.gain.value=muted?0:.5;$('mute').blur()};
@@ -969,7 +978,7 @@ function fireball(p,v,k,water){shake=Math.max(shake,calm?0:1.2*k);const n=water?
 function gouge(p){if(solidAt(p.x,-p.z)<=3)return;const[a,b]=dig(p.x-mid(-p.z),-p.z,16,6,22);for(const c of chunks)if(c.n>=a&&c.n<=b)c.dirty=true}
 function lose(why){state='dead';deadT=0;fallT=0;P.why=why;me.visible=false;quiet();sfx.hit()}
 function crash(part,vn,n,at,water){
-  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone();lose(why);
+  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone();lose(why);tell({k:'dead',w:'p',c:1,p:arr(me.position),v:arr(vel),n:arr(n),wet:water?1:0});
   breakup(me,vn,n,at,water,rot,vel)}
 function breakup(src,vn,n,at,water,rot,vel){
   const b=rigid(ALL,src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.62);const go=b.v.clone();shatter(b,vn,n);fireball(at,go,1,water);gouge(at);if(src===me)fallT=.001;
@@ -1000,35 +1009,39 @@ function wreckage(dt){
 /* ---------- Enemies ----------
    They slide in behind you, fire bursts at where you are heading, then fly over the top of you and weave through the valley ahead, where your
    missiles can lock on. Each is placed by how far along the valley it is from you (a), and how far from the centre line (u). */
-const foes=[],trk=[];let flak=[],shaken=0,foeT=5,wave=0,tgt=null,tgtT=0,beep=0;
+const foes=[],trk=[];let flapWas=false,flak=[],shaken=0,foeT=5,wave=0,tgt=null,tgtT=0,beep=0;
 {const g=jet(0x2c313b,0x1b1e25,0xd01420);for(let i=0;i<2;i++){const c=i?g.clone():g;mover(c);c.fl=i?g.flames.map(f=>c.children[g.children.indexOf(f)]):g.flames;for(const f of c.fl){f.layers.disable(1);f.scale.set(1.1,1.1,.9)}
   if(i){c.bits={};for(const b in g.bits)c.bits[b]={w:g.bits[b].w.clone(),box:g.bits[b].box}}for(const b in c.bits)mover(c.bits[b].w);c.visible=false;scene.add(c);foes.push({g:c,on:false,id:0,v:v3(0,0,0),sd:i?1:-1})}}
 const NMIN=22,aimV=v3(0,0,-140),fa=v3(0,0,0),fb=v3(0,0,0);   /* NMIN: hits that bring you down */
 /* closest approach during this step of a point moving at v and a target moving at w */
 function near(p,v,o,w,dt){fa.copy(p).sub(o);fb.copy(v).sub(w).multiplyScalar(dt);const l=fb.lengthSq(),t=l?clamp(fa.dot(fb)/l,0,1):0;return fa.addScaledVector(fb,-t).length()}
 function clearFoes(){for(const f of foes){f.on=false;f.g.visible=false}flak=[];shaken=0;trk.length=0;foeT=5;wave=0;tgt=null;tgtT=0;aimV.set(0,0,-140)}
-function spawnFoe(f,late=0){f.on=true;f.id++;f.hp=100;f.go='in';f.t=0;f.a=-430-late*130;f.u=P.x-mid(P.s)+f.sd*14;f.y=P.y+16;f.yaw=P.yaw;f.pitch=f.bank=f.vap=0;f.ph=rnd(0,6);f.gun=.8+late*.9;f.rounds=0;f.stay=rnd(15,19);f.g.visible=false;f.fresh=true;const n=6+foes.indexOf(f)*2;tipsL[n].length=tipsL[n+1].length=0}
+function spawnFoe(f,late=0){f.on=true;f.id++;f.hp=100;f.go='in';f.t=0;f.a=-430-late*130;f.u=P.x-mid(P.s)+f.sd*14;f.y=P.y+16;f.yaw=P.yaw;f.pitch=f.bank=f.vap=0;f.ph=rnd(0,6);f.gun=.8+late*.9;f.rounds=0;f.slip=0;f.rush=false;f.stay=rnd(15,19);f.g.visible=false;f.fresh=true;const n=6+foes.indexOf(f)*2;tipsL[n].length=tipsL[n+1].length=0}
 /* where you were when you passed this point */
 function track(s,o){let i=trk.length-1;while(i>0&&trk[i].s>s)i--;const a=trk[i],b=trk[i+1];if(!a)return o.set(P.x,P.y,0);if(!b)return o.set(a.x,a.y,0);const k=clamp((s-a.s)/Math.max(.01,b.s-a.s),0,1);return o.set(lerp(a.x,b.x,k),lerp(a.y,b.y,k),0)}
 function burst(src,v,n,k){src.updateMatrixWorld();const b=rigid(ALL,src.position,src.quaternion.clone(),v,v3(0,0,0),src),p=src.position.clone();b.v.multiplyScalar(.85);shatter(b,14,n);const x=explode(p,v3(0,1,0),380*k,v.clone().multiplyScalar(.7),'air',1.3);x.jet=true;for(const b of wreck)x.hit.add(b);src.visible=false}
-function splashFoe(f,mine){f.on=false;if(mine)P.kills++;else P.wk++;burst(f.g,f.v,V.copy(f.v).normalize().negate().clone(),1);if(!calm)shake=Math.max(shake,clamp(120/f.g.position.distanceTo(me.position),.05,.6));if(tgt===f){tgt=null;tgtT=0}}
+function splashFoe(f,mine){if(f.net){hitNet(f,f.w==='f'?100:12);const x=explode(f.g.position.clone(),v3(0,1,0),500,f.v.clone().multiplyScalar(.7),'air');x.jet=true;return}
+  f.on=false;tell({k:'dead',w:'f',p:arr(f.g.position),v:arr(f.v),by:typeof mine==='string'?mine:undefined});if(mine===true)P.kills++;else if(!mine)P.wk++;burst(f.g,f.v,V.copy(f.v).normalize().negate().clone(),1);if(!calm)shake=Math.max(shake,clamp(120/f.g.position.distanceTo(me.position),.05,.6));if(tgt===f){tgt=null;tgtT=0}}
 function enemies(dt){
   const live=state==='play';if(live){const l=trk[trk.length-1];if(!l||P.s-l.s>6){trk.push({s:P.s,x:P.x,y:P.y});if(trk.length>130)trk.shift()}
     vel.copy(dir).multiplyScalar(P.sp).add(kick);aimV.lerp(vel,1-Math.exp(-1.6*dt));   /* their aim lags behind your turns */
     /* evading shakes them off: hard turns, climbs and dives quickly spoil their aim, and it takes a few seconds of steady flight to settle again */
     const dodge=ss(.3,.8,Math.hypot(inp.x,inp.y));shaken=dodge>shaken?Math.min(dodge,shaken+1.4*dt):Math.max(dodge,shaken-.33*dt);
     /* the next attack starts as soon as the last enemy is shot down or turns to leave; every other one is a pair */
-    if(!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(2,4);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1])spawnFoe(free[1],1)}}}
-  for(const f of foes){if(!f.on)continue;const g=f.g;f.t+=dt;
+    if(!duel()&&!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(2,4);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1]&&!mates().length)spawnFoe(free[1],1)}}}
+  /* past the sound barrier they cannot keep up, and take a few seconds to start closing in again; open the flaps suddenly and one on your tail shoots past */
+  const flapNow=P.flap>.25,popped=live&&flapNow&&!flapWas,sonic=live&&P.sp*6.2>=1225;flapWas=flapNow;
+  for(const f of foes){if(!f.on)continue;const g=f.g;f.t+=dt;f.slip=Math.max(0,(f.slip||0)-dt);if(sonic&&f.a<-20&&(f.go==='in'||f.go==='hunt'))f.slip=3.5;if(popped&&f.go==='hunt'&&f.a>-170){f.go='pass';f.t=0;f.rounds=0;f.rush=true;f.slip=0}
     if(!live&&f.go!=='out'){f.go='out';f.t=0}
     /* how far ahead or behind it wants to be */
     let goal,lo=105,hi=330;
     if(f.go==='in'){goal=-90;if(f.a>-125){f.go='hunt';f.t=0}}
-    else if(f.go==='hunt'){goal=-80+10*Math.sin(clock*.7+f.ph);if(f.a>-48||f.t>8&&!f.rounds){f.go='pass';f.t=0;f.rounds=0}}
+    else if(f.go==='hunt'){goal=-80+10*Math.sin(clock*.7+f.ph);if(f.a>-48||f.t>8&&!f.rounds&&f.a>-130){f.go='pass';f.t=0;f.rounds=0}}
     else if(f.go==='pass'){goal=140;if(f.a>95){f.go='front';f.t=0}}
     else if(f.go==='front'){goal=125+30*Math.sin(clock*.33+f.ph);hi=f.a<60?300:225;if(f.t>f.stay){f.go='out';f.t=0}}
     else{goal=f.a+400;hi=310;if(f.a>900||f.t>9){f.on=false;g.visible=false;continue}}
-    const want=clamp((goal-f.a)*(f.go==='front'?.5:.8),lo-P.sp,hi-P.sp);f.da=lerp(f.fresh?want:f.da,want,1-Math.exp(-1.6*dt));f.a+=f.da*dt;
+    if(f.slip>0&&f.a<0){hi=sonic?175:132;lo=90}if(f.go!=='pass')f.rush=false;if(f.rush)lo=235;
+    const want=clamp((goal-f.a)*(f.go==='front'?.5:.8),lo-P.sp,hi-P.sp);f.da=lerp(f.fresh?want:f.da,want,1-Math.exp(-(f.rush?5:1.6)*dt));f.a+=f.da*dt;
     const s=P.s+f.a,w=ss(-30,100,f.a);track(s,fa);
     /* over the top as it passes, so it clears you and the wingmen */
     const over=Math.exp(-((f.a/75)**2))*17,tu=lerp(fa.x-mid(Math.min(s,P.s))+f.sd*11,26*Math.sin(clock*.62+f.ph)+f.sd*10+.45*(P.x-mid(P.s)),w),ty=lerp(fa.y+6,(f.go==='out'?190:70)+20*Math.sin(clock*.45+f.ph*2)+.25*(P.y-70),w)+over+(foes[0].on&&foes[1].on?f.sd*9+9:0),k=1-Math.exp(-(f.a<0?4:1.9)*dt);
@@ -1039,13 +1052,13 @@ function enemies(dt){
     const hot=f.go==='pass'||f.go==='out'||f.go==='in';f.vap+=((hot?.9:ss(.4,.9,Math.abs(f.bank)))-f.vap)*(1-Math.exp(-3*dt));g.fl.forEach(l=>l.scale.set(hot?1.5:1,hot?1.5:1,(hot?1.7:.7)*rnd(.8,1.15)));
     if(f.hp<60&&Math.random()<dt*(f.hp<30?42:26))soot(V.set(0,0,8).applyEuler(g.rotation).add(g.position),f.v,1);
     /* bursts of six, led on where you were heading a moment ago */
-    if(live&&f.go==='hunt'){f.gun-=dt;if(f.gun<=0){if(!f.rounds){f.rounds=6;f.miss=ball().multiplyScalar(Math.random()<.4?.03:.1)} /* some bursts are well aimed, most go wide */
+    if(live&&f.go==='hunt'){f.gun-=dt;if(f.gun<=0&&f.a>-170){if(!f.rounds){f.rounds=6;f.miss=ball().multiplyScalar(Math.random()<.4?.03:.1)} /* some bursts are well aimed, most go wide */
         f.rounds--;f.gun=f.rounds?.085:rnd(1.2,1.9)*(foes[0].on&&foes[1].on?2:1);
         V.set(.5*(f.rounds%2?1:-1),-.1,-9).applyEuler(g.rotation).add(g.position);const d=V.distanceTo(me.position),t=d/620;V2.copy(me.position).addScaledVector(aimV,t).sub(V).normalize();const wide=1+1.1*shaken,sp=.045*wide;V2.addScaledVector(f.miss,wide);V2.x+=rnd(-sp,sp);V2.y+=rnd(-sp,sp);V2.z+=rnd(-sp,sp);V2.normalize();
         if(flak.length<80)flak.push({p:V.clone(),v:V2.clone().multiplyScalar(620+P.sp),t:0});part(V,f.v.clone(),1.1,.06,0xffc070);sfx.foeGun(clamp(140/d,.3,1))}}}
   /* their rounds in the air */
   for(const b of flak){W.copy(b.p);b.p.addScaledVector(b.v,dt);b.t+=dt;if(b.t>1.1){b.x=1;continue}
-    if(state==='play'&&near(b.p,b.v,me.position,vel,dt)<3.2){b.x=1;struck(b);continue}
+    if(!b.c&&state==='play'&&near(b.p,b.v,me.position,vel,dt)<3.2){b.x=1;struck(b);continue}
     const h=impact(W,b.p);if(h){b.x=1;blast(h)}}
   flak=flak.filter(b=>!b.x);
   if(state!=='play'){tgt=null;tgtT=0;return}
@@ -1055,24 +1068,24 @@ function enemies(dt){
   /* missile lock: keep one in front of your nose for a moment */
   const off=f=>{if(!f.on||f.a<25)return 9;fa.copy(f.g.position).sub(me.position);const d=fa.length();return d>950?9:Math.acos(clamp(fa.dot(dir)/d,-1,1))};
   if(tgt&&off(tgt)>.45){tgt=null;tgtT=0}
-  if(!tgt){let b=.32;for(const f of foes){const o=off(f);if(o<b){b=o;tgt=f}}tgtT=0;beep=0}
+  if(!tgt){let b=.32;for(const f of prey()){const o=off(f);if(o<b){b=o;tgt=f}}tgtT=0;beep=0}
   if(tgt){const had=tgtT>=1;tgtT=Math.min(1,tgtT+dt/.9);beep-=dt;if(tgtT>=1&&!had){sfx.tone(1500,.22,.05);beep=9}else if(tgtT<1&&beep<=0){beep=.16;sfx.tone(950,.05,.035)}}
 }
 /* dark smoke streaming from a damaged jet */
 function soot(p,v,k){parcel({p:p.clone(),v:v.clone().multiplyScalar(.8).add(ball().multiplyScalar(1.6)),r:rnd(.45,.8)*k,T:650,fu:.02,life:rnd(.75,1.05),m:SOOT,s:jetSun.value,a:.8})}
-function struck(b){P.hurt++;P.hitT=clock;if(!calm)shake=Math.max(shake,.45);sfx.struck();for(let i=0;i<9;i++)part(b.p,ball().multiplyScalar(16).addScaledVector(vel,rnd(.7,.95)),rnd(.05,.13),rnd(.15,.35),i%3?0xffb545:0xfff3cf,0,20);
-  if(P.hurt>=NMIN){lose('Shot down');burst(me,vel.clone(),v3(0,.4,-.6),1);fallT=.001}}
+function struck(b,d=1,by){P.hurt+=d;P.hitT=clock;if(!calm)shake=Math.max(shake,.45);sfx.struck();for(let i=0;i<9;i++)part(b.p,ball().multiplyScalar(16).addScaledVector(vel,rnd(.7,.95)),rnd(.05,.13),rnd(.15,.35),i%3?0xffb545:0xfff3cf,0,20);
+  if(P.hurt>=NMIN){lose('Shot down');tell({k:'dead',w:'p',p:arr(me.position),v:arr(vel),by});burst(me,vel.clone(),v3(0,.4,-.6),1);fallT=.001}}
 function place(){me.position.set(P.x,P.y,-P.s);me.rotation.set(P.pitch,-P.yaw,-P.bank)}
 function launch(){if(state!=='play')return;if(P.miss<1){sfx.tone(200,.1);return}P.miss--;
-  const f=tgtT>=1?tgt:null;loose(me,P.miss,f,true);
+  const f=tgtT>=1?tgt:null;loose(me,P.miss,f,true);tell({k:'m',r:P.miss,d:[r3(dir.x),r3(dir.y),r3(dir.z)],sp:r2(P.sp),...(f?f.net?{w:f.w,at:f.net.id}:{w:'f',at:net?.id}:{})});
   /* each wingman follows with one of their own a moment later; with two enemies ahead, one of them takes the other */
   const other=f&&foes.find(o=>o!==f&&o.on&&o.a>25&&bearing(o)<.5);wings.forEach((w,i)=>{if(!w.dead)w.q.push({t:.16+.15*i,rail:P.miss,foe:i&&other||f,id:(i&&other||f||{}).id})})}
-function loose(src,rail,foe,mine){sfx.miss();
+function loose(src,rail,foe,mine,by){const D=by?by.d:dir,SP=by?by.sp:P.sp;sfx.miss();
   /* the missile on that rail lets go; it falls clear for a moment before the motor lights */
   let m=spareM.pop();if(!m){m=new T.Mesh(missGeo,steel);m.castShadow=true;const f=new T.Mesh(G.flame,me.flames[0].material);f.position.z=1.85;f.scale.set(.85,.85,.9);m.add(f);m.fl=f;mover(m);f.layers.disable(1)}m.fl.visible=false;scene.add(m);
   const o=src.position;m.position.fromArray(HANG[rail]).applyEuler(src.rotation).add(o);m.quaternion.copy(src.quaternion);me.updateMatrixWorld();
   /* without a lock, home on the rock under the crosshair (a wingman: on the rock straight ahead of theirs) */
-  const far=o.clone().addScaledVector(dir,1600),h=impact(o,far),dn=v3(0,-4.5,0).applyEuler(src.rotation);miss.push({m,mine,l:null,d:dir.clone(),t:0,sp:P.sp,v:dn.addScaledVector(dir,P.sp).add(kick),k:0,to:h?h.p.addScaledVector(dir,8):far,foe,fid:foe?foe.id:0})}
+  const far=o.clone().addScaledVector(D,1600),h=impact(o,far),dn=v3(0,-4.5,0).applyEuler(src.rotation);miss.push({m,mine,l:null,d:D.clone(),o:by,t:0,sp:SP,v:by?dn.addScaledVector(D,SP):dn.addScaledVector(dir,P.sp).add(kick),k:0,to:h?h.p.addScaledVector(D,8):far,foe,fid:foe?foe.id:0})}
 /* how far off your nose an enemy is */
 const bearing=f=>{fa.copy(f.g.position).sub(me.position);return Math.acos(clamp(fa.dot(dir)/fa.length(),-1,1))};
 /* wingmen: launch what is due, and open up with guns on any enemy ahead that they can bring their nose to */
@@ -1098,7 +1111,7 @@ const W=v3(0,0,0);
 
 /* ---------- Vapour streaks ----------
    One unbroken ribbon per wingtip and per missile: a chain of points left along the path it flew, always turned towards the camera. */
-const TN=190,TLIFE=1.15,RN=24,tipsL=[[],[],[],[],[],[],[],[],[],[]];let trails=[],vap=0;
+const TN=190,TLIFE=1.15,RN=36,tipsL=Array.from({length:22},()=>[]);let trails=[],vap=0;
 const vapM=(()=>{const g=new T.BufferGeometry(),ix=[];for(const[k,z]of[['position',3],['tan',3],['info',3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(TN*RN*2*z),z));
   for(let w=0;w<RN;w++)for(let i=0;i<TN-1;i++){const a=(w*TN+i)*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}g.setIndex(ix);
   const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{lit:jetSun,px:mistU.k},
@@ -1129,7 +1142,7 @@ function boom(dt){const M=P.sp*6.2/1225,on=state==='play'&&P.boost,k=on?ss(.84,.
   [me,...wings.map(w=>w.g)].forEach((j,i)=>{const c=cones[i];c.visible=j.visible&&u.k.value>.01;shells[i].visible=u.k.value>.12;c.position.copy(j.position);c.quaternion.copy(j.quaternion)})}
 const slot=(w,o)=>{const x=w.sd*(cam.aspect<.8?15.5:19),z=-9,c=Math.cos(P.yaw),n=Math.sin(P.yaw);return o.set(P.x+c*x-n*z,P.y,-P.s+n*x+c*z)};
 const wp=v3(0,0,0),wn=v3(0,0,0);
-function wingmen(dt,snap){for(const w of wings){const g=w.g;if(snap){w.dead=false;w.q.length=0;w.n=0;w.gc=.5+.4*w.sd}g.visible=state!=='menu'&&!w.dead;if(!g.visible)continue;wp.copy(g.position);
+function wingmen(dt,snap){for(const w of wings){const g=w.g;if(snap){w.dead=!!net;w.q.length=0;w.n=0;w.gc=.5+.4*w.sd}g.visible=state!=='menu'&&!w.dead;if(!g.visible)continue;wp.copy(g.position);
     if(state==='dead'){ /* you are down: they pull up and fly on */
       w.pitch+=(.42-w.pitch)*(1-Math.exp(-1.2*dt));w.bank*=Math.exp(-2*dt);w.yaw+=(bend(-g.position.z)-w.yaw)*(1-Math.exp(-.8*dt));w.v.set(Math.sin(w.yaw)*Math.cos(w.pitch),Math.sin(w.pitch),-Math.cos(w.yaw)*Math.cos(w.pitch)).multiplyScalar(150);g.position.addScaledVector(w.v,dt);g.position.y=Math.max(g.position.y,groundAt(g.position.x,-g.position.z)+5)}
     else{slot(w,V);w.up=snap?0:w.up*Math.exp(-1.2*dt);
@@ -1151,7 +1164,7 @@ function fly(dt){
   const k=1-Math.exp(-3*dt);inp.x+=(ix-inp.x)*k;inp.y+=(iy-inp.y)*k;
   const slow=!auto&&!!(inp.brake||keys.KeyQ),wantB=!auto&&!slow&&(inp.boost||keys.ShiftLeft||keys.ShiftRight),boost=wantB&&P.fuel>0&&!P.dry;
   if(P.fuel<=0)P.dry=true;if(!wantB)P.dry=false;P.fuel=clamp(P.fuel+(boost?-dt/3.5:dt/7),0,1);
-  const base=140;P.sp+=((boost?base*1.65:slow?72:base)-P.sp)*(1-Math.exp(-1.8*dt));P.boost=boost;
+  const base=140*(net&&!auto?pull():1);P.sp+=((boost?base*1.65:slow?72:base)-P.sp)*(1-Math.exp(-(slow?2.6:1.8)*dt));P.boost=boost;
   /* flaps: the wings open up to slow you down */
   P.flap=(P.flap||0)+((slow?1:0)-(P.flap||0))*(1-Math.exp(-7*dt));for(const p of panels){p.visible=P.flap>.02;p.rotation.x=-.85*P.flap*p.userData.u}
   /* steering turns the nose; let go and the jet holds its heading. Only turning right round, back up the valley, is not possible. */
@@ -1198,17 +1211,17 @@ function weapons(dt,live){
   for(let i=0;i<4;i++){const a=me.miss[i],on=i<P.miss;a.k=on?Math.min(1,(a.visible?a.k??1:0)+dt*2.5):0;a.visible=me.loose[i].visible=on;a.position.z=HANG[i][2]+(1-ss(0,1,a.k))*1.6;a.scale.setScalar(Math.max(.01,ss(0,.6,a.k)))}
   if(live)support(dt);
   for(const b of shots){W.copy(b.p);b.p.addScaledVector(b.v,dt);b.t+=dt;if(b.t>1.3)b.x=1;
-    if(!b.x)for(const f of foes)if(f.on&&near(b.p,b.v,f.g.position,f.v,dt)<5.5){b.x=1;f.hp-=b.w?1.6:9;if(!b.w)sfx.tick();part_sparks(b.p,V2.copy(b.v).normalize().negate(),5,f.v);if(f.hp<=0)splashFoe(f,!b.w);break}
+    if(!b.x&&!b.c)for(const f of prey())if(f.on&&near(b.p,b.v,f.g.position,f.v,dt)<5.5){b.x=1;if(f.net){hitNet(f,f.w==='f'?9:.7);sfx.tick();part_sparks(b.p,V2.copy(b.v).normalize().negate(),5,f.v);break}f.hp-=b.w?1.6:9;if(!b.w)sfx.tick();part_sparks(b.p,V2.copy(b.v).normalize().negate(),5,f.v);if(f.hp<=0)splashFoe(f,!b.w);break}
     const h=!b.x&&impact(W,b.p);if(h){b.x=1;blast(h)}}
   shots=shots.filter(b=>!b.x);
   for(const m of miss){m.t+=dt;const p=m.m.position;W.copy(p);
     if(m.t<DROP){m.v.y-=14*dt;p.addScaledVector(m.v,dt)}
-    else{if(!m.l){m.l=[];trails.push(m.l);if(trails.length>RN-10)trails.shift();m.m.fl.visible=true}
+    else{if(!m.l){m.l=[];trails.push(m.l);if(trails.length>RN-22)trails.shift();m.m.fl.visible=true}
       m.k+=(1-m.k)*(1-Math.exp(-7*dt));m.v.multiplyScalar(Math.exp(-5*dt));
-      if(m.foe){if(m.foe.on&&m.foe.id===m.fid){const T1=clamp(m.foe.g.position.distanceTo(p)/(P.sp+270),0,1.5);m.to.copy(m.foe.g.position).addScaledVector(m.foe.v,T1)}else m.foe=null}
+      if(m.foe){if(m.foe.on&&m.foe.id===m.fid){const T1=clamp(m.foe.g.position.distanceTo(p)/((m.o||P).sp+270),0,1.5);m.to.copy(m.foe.g.position).addScaledVector(m.foe.v,T1)}else m.foe=null}
       V.copy(m.to).sub(p);if(V.dot(m.d)>0||m.foe)m.d.lerp(V.normalize(),1-Math.exp(-7*dt)).normalize();
-      p.addScaledVector(m.d,lerp(m.sp,P.sp+270,m.k)*dt);q.setFromUnitVectors(FWD,m.d);m.m.quaternion.slerp(q,1-Math.exp(-14*dt));m.m.fl.scale.z=rnd(.75,1.05);trace(m.l,V.copy(p).addScaledVector(m.d,-2),1,16)}
-    V2.copy(p).sub(W).divideScalar(dt);const e=foes.find(f=>f.on&&near(p,V2,f.g.position,f.v,dt)<9),h=!e&&impact(W,p);if(e){m.x=1;splashFoe(e,m.mine)}else if(h){m.x=1;blast(h,true)}else if(m.t>4.5){m.x=1;explode(p,v3(0,1,0),900,V.copy(m.d).multiplyScalar(60).clone(),'air')}
+      p.addScaledVector(m.d,lerp(m.sp,(m.o||P).sp+270,m.k)*dt);q.setFromUnitVectors(FWD,m.d);m.m.quaternion.slerp(q,1-Math.exp(-14*dt));m.m.fl.scale.z=rnd(.75,1.05);trace(m.l,V.copy(p).addScaledVector(m.d,-2),1,16)}
+    V2.copy(p).sub(W).divideScalar(dt);const e=(m.o?m.foe?[m.foe]:[]:prey()).find(f=>f.on&&near(p,V2,f.g.position,f.v,dt)<9),h=!e&&impact(W,p);if(e){m.x=1;if(m.o)explode(p.clone(),v3(0,1,0),500,V.copy(m.d).multiplyScalar(60).clone(),'air').jet=true;else splashFoe(e,m.mine)}else if(h){m.x=1;blast(h,true)}else if(m.t>4.5){m.x=1;explode(p,v3(0,1,0),900,V.copy(m.d).multiplyScalar(60).clone(),'air')}
     if(m.x){scene.remove(m.m);spareM.push(m.m)}}
   miss=miss.filter(m=>!m.x);
 }
@@ -1244,19 +1257,100 @@ function camera(dt){
   sky.position.copy(cam.position);wu.s0.value=Math.round(P.s/1.3)*1.3;wu.u0.value=Math.round((P.x-mid(P.s))/1.4)*1.4;
 }
 const put=(el,p)=>{V.copy(p).project(cam);if(V.z>1||Math.abs(V.x)>1||Math.abs(V.y)>1)return false;el.style.transform=`translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px)`;return true};
-const pips=[...$('ms').children],marks=[...document.querySelectorAll('.foe')];
+const pips=[...$('ms').children],marks=[...document.querySelectorAll('.foe')];while(marks.length<5){const e=marks[0].cloneNode(true);marks[0].after(e);marks.push(e)}
 function hud(dt){
   cam.updateMatrixWorld();
   pips.forEach((e,i)=>e.classList.toggle('on',i<P.miss));
   $('spd').textContent=Math.round(P.sp*6.2);
   
-  marks.forEach((e,i)=>{const f=foes[i];e.hidden=!(state==='play'&&f.on&&put(e,f.g.position));if(e.hidden)return;const t=f===tgt;e.classList.toggle('go2',t);e.classList.toggle('lkd',t&&tgtT>=1);if(t)e.style.setProperty('--o',136*(1-tgtT))});
-  $('warn').hidden=!(state==='play'&&!back&&foes.some(f=>f.on&&f.a<-40&&f.a>-420));
+  const all=prey();marks.forEach((e,i)=>{const f=all[i];e.hidden=!(state==='play'&&f?.on&&put(e,f.g.position));if(e.hidden)return;const t=f===tgt;e.classList.toggle('go2',t);e.classList.toggle('lkd',t&&tgtT>=1);if(t)e.style.setProperty('--o',136*(1-tgtT))});
+  $('warn').hidden=!(state==='play'&&!back&&all.some(f=>f.on&&f.w!=='f'&&f.a<-40&&f.a>-420));
+  if(slots)for(const m of slots){m.tag.hidden=!(net&&m.id&&m.p.on&&put(m.tag,m.p.g.position));if(!m.tag.hidden)m.tag.textContent=callsign(m.id)+' '+Math.round(m.p.g.position.distanceTo(me.position)/10)*10+' m'}
+  const alone=net&&!mates().length,brief=performance.now()<noteT;$('note').hidden=!(brief||alone);if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
 }
+/* ---------- Online play ----------
+   Everyone flies their own jet and tells the others where it is about fifteen times a second; between messages the others carry it forward
+   along its path. You decide what your own shots hit, and each player keeps count of the damage to their own jet and to the enemy chasing them. */
+let net=null;const NAMES=['Falcon','Viper','Raven','Cobra','Hawk','Lynx','Comet','Orca','Talon','Blaze','Storm','Puma'],MATES=3;
+const callsign=id=>NAMES[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%NAMES.length],prey=()=>net?[...foes,...net.prey]:foes,duel=()=>net?.mode==='duel';
+const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+let slots=null;const selfT={g:me,v:vel,get on(){return state==='play'},id:0};
+/* three spare jets of each kind, made the first time you go online */
+function hangar(){if(slots)return slots;const clean=o=>{o.traverse(m=>{delete m.userData.pw;delete m.userData.at});return o};const copy=src=>{const g=clean(src.g.clone());mover(g);g.visible=false;scene.add(g);g.bits={};for(const b in src.g.bits){g.bits[b]={w:clean(src.g.bits[b].w.clone()),box:src.g.bits[b].box};mover(g.bits[b].w)}g.fl=src.fl.map(f=>g.children[src.g.children.indexOf(f)]);for(const f of g.fl)f.layers.disable(1);return g};
+  return slots=Array.from({length:MATES},(_,i)=>{const at=a=>a.map(m=>own.children[me.children.indexOf(m)]),own=copy({g:me,fl:me.flames}),dark=copy({g:foes[0].g,fl:foes[0].g.fl});at([shells[0]])[0].visible=false;
+    const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('hud').append(tag);
+    return{i,own,dark,flaps:at(flapsMe),rails:at(me.miss),tag,id:null,st:null,at:0,flap:0,gc:0,fgc:0,gone:0,
+      p:{w:'p',v:v3(0,0,0),on:false,id:0,a:0},f:{w:'f',g:dark,v:v3(0,0,0),on:false,id:0,a:0}}})}
+const hideMate=m=>{m.p.on=m.f.on=false;m.own.visible=m.dark.visible=false;m.tag.hidden=true;for(let k=0;k<4;k++)tipsL[10+m.i*4+k].length=0};
+let noteT=0;function note(t,s=4){$('note').textContent=t;noteT=performance.now()+s*1000}
+function mate(id){let m=slots.find(m=>m.id===id);if(m){m.gone=0;return m}m=slots.find(m=>!m.id);if(!m)return null;hideMate(m);Object.assign(m,{id,st:null,gone:0});m.p.g=duel()?m.dark:m.own;m.p.net=m.f.net=m;note(callsign(id)+' joined');return m}
+function dropMate(m){note(callsign(m.id)+' left');hideMate(m);m.id=null;m.st=null}
+const mates=()=>net&&slots?slots.filter(m=>m.id):[];
+const tell=m=>{if(net?.ws?.readyState===1)net.ws.send(JSON.stringify(m))};
+const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,arr=v=>[r2(v.x),r2(v.y),r2(v.z)],num=(v,a,b,d=0)=>{v=+v;return v>=a&&v<=b?v:d},vec3of=(a,o,m)=>{for(let i=0;i<3;i++)if(!Number.isFinite(a?.[i])||Math.abs(a[i])>m)return null;return o.set(a[0],a[1],a[2])};
+const gid=f=>f.id*2+foes.indexOf(f);
+/* open the connection; it is renewed by itself when the server closes it, which happens every few minutes */
+function connect(o){return new Promise((ok,no)=>{const n=net=net||{id:token(8),key:token(24),mode:o.mode,map:'valley',room:o.room||'',open:!o.room,ws:null,tries:0,prey:[],on:true};
+  const dial=()=>{if(!n.on)return;const u=new URL('/api/ws',location.href);u.protocol=u.protocol.replace('http','ws');u.search=new URLSearchParams({id:n.id,key:n.key,mode:n.mode,map:n.map,...(n.room?{room:n.room}:{}),...(n.open?{open:1}:{})});
+    const ws=n.ws=new WebSocket(u);let up=false;const slow=setTimeout(()=>ws.close(),9000);
+    ws.onmessage=e=>{if(net!==n||ws!==n.ws)return;let m;try{m=JSON.parse(e.data)}catch{return}
+      if(m.k==='hello'){clearTimeout(slow);up=true;n.tries=0;n.room=m.room;n.mode=m.mode;n.open=m.open;n.up=true;hangar();for(const x of slots)if(x.id&&!m.peers.includes(x.id)&&!x.gone)x.gone=performance.now();m.peers.slice(0,MATES).forEach(mate);ok(n);return}
+      if(up)hear(m)};
+    ws.onclose=e=>{clearTimeout(slow);if(!n.on||ws!==n.ws)return;const why={4002:'That game is full.',4000:'That code does not work.',4003:'Online play only works on the game’s own site.'}[e.code];
+      if(why||++n.tries>(n.up?7:3)){const was=n.up;hangUp();if(was)note('Connection lost. You are flying alone.',6);else no(new Error(why||'Could not connect. Try again in a moment.'));return}
+      setTimeout(dial,n.tries<2?120:Math.min(8000,400*2**n.tries))}};dial()})}
+function hangUp(){if(!net)return;const n=net;n.on=false;net=null;if(slots)for(const m of slots){hideMate(m);m.id=null;m.st=null}tgt=null;tgtT=0;try{n.ws?.close()}catch{}}
+/* a message from another player; nothing in it is trusted to be sensible */
+function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gone=performance.now();return}   /* they may only be renewing their connection */
+  if(typeof m.id!=='string'||m.id===net.id)return;const x=mate(m.id);if(!x||m.k==='join')return;const live=state==='play'||state==='dead';
+  if(m.k==='s'){if(!m.p){x.st=null;hideMate(x);return}const p=m.p;if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite)||Math.abs(p[0])>1e5||Math.abs(p[2])>1e8)return;
+    const fresh=!x.st;x.st=m;x.at=performance.now();if(fresh||!x.p.on)x.snap=true;return}
+  if(!live)return;
+  if(m.k==='m'){if(!x.p.on||miss.length>12)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
+    loose(x.p.g,num(m.r,0,3)|0,f,false,{d:d.normalize(),sp:num(m.sp,40,400,140)});return}
+  if(m.k==='hit'&&m.to===net.id){const d=num(m.d,0,100);
+    if(m.w==='p'&&duel()&&state==='play'&&clock>P.safe)struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone()},Math.min(d,12),m.id);
+    else if(m.w==='f'){const f=foes.find(f=>f.on&&gid(f)===m.i);if(f&&(f.hp-=d)<=0)splashFoe(f,m.id)}return}
+  if(m.k==='dead'){const o=m.w==='f'?x.f:x.p;if(m.by===net.id)P.kills++;if(!o.on)return;o.on=false;const v=vec3of(m.v,v3(0,0,0),500)||o.v.clone(),n=vec3of(m.n,v3(0,0,0),1.01)||v3(0,1,0),was=shake,near=clamp(120/o.g.position.distanceTo(me.position),.05,.6);
+    if(vec3of(m.p,V2,1e8)&&V2.distanceTo(o.g.position)<200)o.g.position.copy(V2);
+    if(m.c){const at=o.g.position.clone();o.g.visible=false;breakup(o.g,18,n,at,!!m.wet,o.g.quaternion.clone(),v)}else burst(o.g,v,n,1);
+    shake=calm?0:Math.max(was,near);if(tgt===o){tgt=null;tgtT=0}if(o.w==='p'){x.st=null;x.tag.hidden=true}}}
+const dirOf=(yaw,pitch,o)=>o.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+/* move the other jets: carry each one along its path and ease out the difference when a message comes in */
+function company(dt){if(!net)return;const now=performance.now();net.prey.length=0;
+  for(const m of slots){if(!m.id)continue;if(m.gone&&now-m.gone>5000){dropMate(m);continue}
+    const S=m.st,age=(now-m.at)/1000;if(!S||age>5){if(m.p.on)hideMate(m);continue}
+    const p=S.p,g=m.p.g,o=m.p,t=Math.min(age,1.5)+.05,snap=m.snap;m.snap=false;dirOf(p[3],p[4],o.v).multiplyScalar(p[6]);fa.set(p[0],p[1],-p[2]).addScaledVector(o.v,t);
+    const ease=(g,o,rx,ry,rz)=>{const d=g.position.distanceTo(fa);if(snap||!o.on||d>120){g.position.copy(fa);g.rotation.set(rx,ry,rz)}else{g.position.addScaledVector(o.v,dt).lerp(fa,1-Math.exp(-7*dt));const k=1-Math.exp(-10*dt);g.rotation.x+=(rx-g.rotation.x)*k;g.rotation.y+=(ry-g.rotation.y)*k;g.rotation.z+=(rz-g.rotation.z)*k}o.on=g.visible=true;o.a=-g.position.z-P.s};
+    ease(g,o,p[4],-p[3],-p[5]);o.id=1;net.prey.push(...(duel()?[o]:[]));
+    m.flap+=((S.f?1:0)-m.flap)*(1-Math.exp(-7*dt));if(!duel()){for(const q of m.flaps){q.visible=m.flap>.02;q.rotation.x=-.85*m.flap*q.userData.u}m.rails.forEach((r,i)=>r.visible=i<S.n)}
+    for(const l of g.fl)l.scale.set(S.b?1.5:1,S.b?1.5:1,(S.b?1.7:.6)*rnd(.8,1.15));
+    const load=S.b?1:ss(.3,.62,Math.abs(p[5]));streak(g,10+m.i*4,load);
+    if(S.h>.3&&Math.random()<dt*(16+34*S.h))soot(V.set(0,.2,8.2).applyEuler(g.rotation).add(g.position),o.v,.55+.5*S.h);
+    /* their guns: tracers to look at, the player who fires decides what they hit */
+    m.gc-=dt;if(S.g&&age<.4&&m.gc<=0){m.gc=.075;m.sd=-(m.sd||1);V.set(1.6*m.sd,-.2,-6).applyEuler(g.rotation).add(g.position);dirOf(p[3],p[4],V2);V2.x+=rnd(-.004,.004);V2.y+=rnd(-.004,.004);if(shots.length<90)shots.push({p:V.clone(),v:V2.clone().normalize().multiplyScalar(900),t:0,c:1});if(V.distanceTo(me.position)<500)sfx.wingGun()}
+    /* the enemy that is after them */
+    const e=S.e,f=m.f,d=m.dark;if(duel())continue;
+    if(!Array.isArray(e)||e.length!==11||!e.every(Number.isFinite)){if(f.on){f.on=d.visible=false}continue}
+    if(f.id!==e[9])f.on=false;f.id=e[9];f.v.set(e[6],e[7],e[8]);fa.set(e[0],e[1],-e[2]).addScaledVector(f.v,t);ease(d,f,e[4],-e[3],-e[5]);net.prey.push(f);
+    for(const l of d.fl)l.scale.set(1,1,.8*rnd(.8,1.15));streak(d,12+m.i*4,ss(.4,.9,Math.abs(e[5])));
+    m.fgc-=dt;if(e[10]&&age<.4&&m.fgc<=0){m.fgc=.085;V.set(0,-.1,-9).applyEuler(d.rotation).add(d.position);V2.copy(g.position).sub(V).normalize().add(ball().multiplyScalar(.06)).normalize();if(flak.length<80)flak.push({p:V.clone(),v:V2.clone().multiplyScalar(620+p[6]),t:0,c:1})}}}
+function streak(g,n,a){[-6.7,6.7].forEach((x,w)=>{V.set(x,.05,5.05).applyEuler(g.rotation).add(g.position);trace(tipsL[n+w],V,a,2.6)})}
+/* one of your shots or missiles found another player, or the enemy after them */
+const hitNet=(f,d)=>tell({k:'hit',to:f.net.id,w:f.w,i:f.id,d});
+let beat=0;setInterval(()=>{if(!net)return;beat++;if(state!=='play'){if(beat%12<1)tell({k:'s'});return}
+  const f=foes.find(f=>f.on&&!f.fresh),g=f?.g;tell({k:'s',p:[r2(P.x),r2(P.y),r2(P.s),r3(P.yaw),r3(P.pitch),r3(P.bank),r2(P.sp)],b:P.boost?1:0,f:P.flap>.3?1:0,g:inp.fire||keys.Space?1:0,n:P.miss,h:r2(P.hurt/NMIN),
+    e:f?[r2(g.position.x),r2(g.position.y),r2(-g.position.z),r3(f.yaw),r3(f.pitch),r3(f.bank),r2(f.v.x),r2(f.v.y),r2(f.v.z),gid(f),f.go==='hunt'&&f.rounds?1:0]:0})},66);
+/* where to take off: beside a team mate, or at a distance from a rival */
+const theirS=m=>m.st.p[2]+m.st.p[6]*Math.cos(m.st.p[3])*Math.min(1.5,(performance.now()-m.at)/1000);
+function gate(){const m=mates().find(m=>m.st);if(!m)return 0;const s=theirS(m);return Math.max(0,duel()?s+(s>600&&Math.random()<.5?-420:420):s-30)}
+/* a jet left far behind flies a little faster until it has caught up */
+function pull(){let d=1e9;for(const m of mates())if(m.p.on)d=Math.min(d,Math.abs(m.p.a)<300?0:m.p.a>0?m.p.a:1e9);return d>1e8?1:1+.3*ss(300,1200,d)}
+const adrift=()=>{const l=mates().filter(m=>m.st);return l.length>0&&l.every(m=>Math.abs(theirS(m)-P.s)>900)};
 function step(dt){clock+=dt;explosions(dt);
-  if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);enemies(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
+  if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);company(dt);enemies(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
   const live=state==='play';fly(dt);terrain(P.s);
-  if(live)walls(dt);wingmen(dt);if(live)enemies(dt);boom(dt);if(state!=='dead'){vapour();if(wreck.length){wreckage(dt);for(const b of wreck)if(b.p.z>-P.s+500){scene.remove(b.g);b.x=1}wreck=wreck.filter(b=>!b.x)}}
+  if(live)walls(dt);wingmen(dt);if(live){company(dt);enemies(dt)}boom(dt);if(state!=='dead'){vapour();if(wreck.length){wreckage(dt);for(const b of wreck)if(b.p.z>-P.s+500){scene.remove(b.g);b.x=1}wreck=wreck.filter(b=>!b.x)}}
   if(live){if(state==='play'){weapons(dt,true);wake(dt);pierce()}
     if(eng&&state==='play'){const n=AC.currentTime;eng.gain.setTargetAtTime(P.boost?.55:.28-.12*(P.flap||0),n,.15);engF.frequency.setTargetAtTime(P.boost?1500:650,n,.2);engO.frequency.setTargetAtTime(P.sp*.5,n,.2)}}
 }
@@ -1312,7 +1406,24 @@ state='menu';reset(0);
 if(saved?.s>=0){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
-self.valley={wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+/* ---------- Online screens ---------- */
+{let mode='team',busy=false;const site='https://valley-flight-two.vercel.app/',code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'',ok=/^[A-HJ-NP-Z2-9]{5}$/;
+  const pick=m=>{mode=m;for(const k of['team','duel'])$('m-'+k).setAttribute('aria-pressed',k===m);$('mt').textContent=m==='team'?'Fly side by side and fight off the enemy jets. You cannot hurt each other.':'Shoot each other down. No enemy jets, no wingmen.'};
+  const tellMe=(t,bad)=>{$('nm').textContent=t;$('nm').className=bad?'bad':''},lockUI=b=>{busy=b;for(const e of $('net').querySelectorAll('button,input'))if(e.id!=='nb')e.disabled=b};
+  const home=()=>{hangUp();lockUI(false);tellMe('');$('ask').hidden=false;$('inv2').hidden=true;state='menu';reset(0);show('menu')};
+  const join=async(o,then)=>{if(busy)return;audio();lockUI(true);tellMe('Connecting');try{await connect(o);if(!net)return;tellMe('');then()}catch(e){tellMe(e.message,true)}finally{lockUI(false)}};
+  const go=()=>{const t=performance.now(),wait=()=>{if(!net)return;if(mates().length&&!mates().some(m=>m.st)&&performance.now()-t<700)return setTimeout(wait,50);start()};wait()};
+  $('m-team').onclick=()=>pick('team');$('m-duel').onclick=()=>pick('duel');pick('team');
+  $('nf').onclick=()=>join({mode},go);
+  $('ni').onclick=()=>join({mode,room:Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')},()=>{$('ask').hidden=true;$('inv2').hidden=false;$('cd').textContent=net.room;$('cp').textContent='Copy link';$('ln').textContent=location.origin+'/?room='+net.room;$('nt').focus()});
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('ln').textContent);$('cp').textContent='Link copied'}catch{getSelection().selectAllChildren($('ln'));$('cp').textContent='Select and copy the link'}};
+  $('nt').onclick=go;$('nb').onclick=home;$('leave').onclick=$('leave2').onclick=home;
+  $('nj').onsubmit=e=>{e.preventDefault();const c=$('nc').value.trim().toUpperCase();if(!ok.test(c)){tellMe('A code has 5 letters or numbers.',true);return}join({mode,room:c},go)};
+  const away=!/^http/.test(location.protocol)||location.origin==='null'||/claude/.test(location.hostname);   /* this copy has no server of its own */
+  $('online').onclick=()=>{if(away){open(site,'_blank','noopener');return}show('net')};if(away)$('online').textContent='Play online on the site';
+  if(ok.test(code)&&!away){history.replaceState(null,'','/');$('nc').value=code;tellMe('A friend invited you. Press Join to fly with them.');if(state==='menu')show('net')}}
+
+self.valley={get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});

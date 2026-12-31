@@ -54,22 +54,8 @@ setInterval(async () => {
   } catch {}
 }, 6000).unref();
 
-/* find or make a room and put this player in it; one at a time across all copies, so a room is never overfilled */
-async function enter(me, want, mode, map) {
-  const [r] = await sql(`with lock as materialized (select pg_advisory_xact_lock(7421)),
-      live as materialized (select p.* from players p, lock where p.seen>now()-interval '${STALE} seconds'),
-      mine as (select * from live where id=$1),
-      rooms as (select room, min(mode) mode, min(map) map, bool_and(open) open, count(*) filter (where id<>$1) n, min(joined) t from live group by room),
-      pick as (select * from rooms where case when $3::text is not null then room=$3 else open and mode=$4 and map=$5 and n<${MAX} end order by n desc,t limit 1),
-      put as (insert into players(id,key,room,mode,map,open,inst,conn)
-        select $1,$2,coalesce((select room from pick),$3,$6),coalesce((select mode from pick),$4),coalesce((select map from pick),$5),coalesce((select open from pick),$3::text is null),$7,$8 from lock
-        where coalesce((select n from pick),0)<${MAX}
-        on conflict(id) do update set room=excluded.room,mode=excluded.mode,map=excluded.map,open=excluded.open,inst=excluded.inst,conn=excluded.conn,seen=now() where players.key=excluded.key
-        returning *)
-    select put.*, (select n from pick) n, (select coalesce(json_agg(json_build_object('id',id,'inst',inst)),'[]') from live where live.room=put.room and live.id<>$1) peers from put`,
-    [me.id, me.key, want || null, mode, map, newCode(), inst, me.conn]);
-  return r;
-}
+/* find or make a room and put this player in it. The database function does this one player at a time, so a room is never overfilled. */
+const enter = async (me, want, mode, map, open) => (await sql('select * from enter_room($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [me.id, me.key, want || null, mode, map, newCode(), open, inst, me.conn, MAX]))[0];
 
 const server = http.createServer((req, res) => {
   res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end('{"ok":true}');
@@ -109,7 +95,7 @@ wss.on('connection', async (ws, req) => {
   ws.on('close', () => { closed = true; if (room) leave(); });
 
   try {
-    const r = await enter(me, want, mode, map);
+    const r = await enter(me, want, mode, map, q.get('open') === '1');
     if (!r) { ws.close(4002, 'full'); closed = true; leave(); return; }
     if (closed) return leave();
     code = r.room; let rm = here.get(code);
