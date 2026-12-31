@@ -880,21 +880,31 @@ const flare=pass(flU,RAY+`uniform vec4 F[${FL}];uniform vec3 G[${FL}];void main(
    for(int i=0;i<${FL};i++){if(F[i].w<=0.)continue;vec3 d=F[i].xyz-p;float l=dot(d,d);L+=G[i]*vec3(1.,.8,.75)*F[i].w/(l+60.)*(.25+.75*max(0.,dot(n,d)/sqrt(l)));}
    L*=exp(-q.w*5e-4)*smoothstep(4.,22.,q.w);gl_FragColor=vec4(min(L,vec3(7.)),1.);}`,{transparent:true,blending:T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,extensions:{derivatives:true}});
 /* The cloud of a sonic boom: where the air rushes round the jet its pressure drops, and the damp in it turns to mist.
-   A cone-shaped shell, marched through in the jet's own space. */
-const coneU={...fxU,k:{value:0},grow:{value:0},tm:{value:0},lit:{value:1}},cones=[],coneM=new T.ShaderMaterial({uniforms:coneU,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,side:T.BackSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+   Made exactly like the clouds in the valley (same noise, same eaten-away edges, same light through it), about eight times
+   smaller, and shaped as a cone-shaped shell in the jet's own space. */
+const coneU={...fxU,SC:{value:SUNC},jit:cloudU.jit,k:{value:0},grow:{value:0},tm:{value:0},lit:{value:1},low1:{value:0}},cones=[],coneM=new T.ShaderMaterial({uniforms:coneU,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,side:T.BackSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   vertexShader:'varying vec3 P,C;varying mat3 M;void main(){P=position;C=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;M=mat3(modelMatrix);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform sampler2D tD;uniform mat4 iP_;uniform vec2 px;uniform vec3 SUN,SC;uniform float k,grow,tm,lit;varying vec3 P,C;varying mat3 M;
+  fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform sampler2D tD;uniform mat4 iP_;uniform vec2 px;uniform vec3 SUN,SC;uniform float k,grow,tm,lit,jit,low1;varying vec3 P,C;varying mat3 M;
    `+SKYFN+`
+   float hg(float c,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5);}
+   float glowT(float t){return exp(-t)*.78+exp(-t*.3)*.2+.02;}
+   /* how thick the cloud is here: billows that gather around the cone as k rises, streaming back past the jet */
+   float mist(vec3 p,bool fine){float f=(p.z+3.4-grow*3.)/(9.6-grow*2.),r=length(p.xy);if(f<-.3||f>1.35||r>12.)return 0.;
+     float R0=mix(1.3,7.4,pow(clamp(f,0.,1.),.85))*(1.+.3*grow),y=r-R0;if(y>1.9+1.5*max(f,0.)||y<-2.4-2.8*max(f,0.))return 0.;   /* surely clear air */
+     
+     vec3 o=p-vec3(0.,0.,tm*16.);float n=texture(tN,o/13.).r-.5,n2=texture(tN,o/31.).r-.5;f+=n2*.5+n*.22;float R=mix(1.3,7.4,pow(clamp(f,0.,1.),.85))*(1.+.3*grow)+n*2.6*clamp(f+.2,0.,1.),x=(r-R)/(r<R?1.5+1.5*f:1.1+1.1*f),e=1.-x*x;e=min(e,smoothstep(-.1,.3,f)*1.6-.6);e=min(e,(1.12-f)*5.-.4);if(e<=-.6)return 0.;
+     float d=n*2.9+n2*1.3+min(e*1.25,.8)-.36-(1.-k)*1.1;if(d<=0.)return 0.;
+     if(fine){vec3 w=texture(tN,o/5.6).gba;d-=(1.-dot(w,vec3(.5,.32,.18)))*.62*(1.-min(d*.8,.65));}return clamp(d*1.9,0.,1.);}
    void main(){vec3 d=normalize(P-C),o=C-vec3(0.,0.,2.5);float b=dot(o,d),h=b*b-dot(o,o)+169.;if(h<0.)discard;h=sqrt(h);float t0=max(0.,-b-h),t1=-b+h;
     vec2 uv=gl_FragCoord.xy*px;float dz=texture2D(tD,uv).r;vec4 e=iP_*vec4(uv*2.-1.,min(dz,.999999)*2.-1.,1.);if(dz<.99999)t1=min(t1,length(e.xyz/e.w));if(t1<=t0)discard;
-    vec3 S=SUN*M,U=vec3(0.,1.,0.)*M;float st=(t1-t0)/30.,t=t0+st*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),A=1.;vec3 L=vec3(0.),w=M*d,up=skyAt(vec3(0.,1.,.2)),lo=skyAt(vec3(.8,.35,.5))*.6;
-    float bk=pow(max(0.,dot(w,SUN)),5.);
-    for(int i=0;i<30;i++,t+=st){vec3 p=C+d*t;float f=(p.z+3.2-grow*3.)/(9.-grow*2.),r=length(p.xy);if(f<0.||f>1.12)continue;
-      vec2 e2=p.xy/max(r,.2);float n=texture(tN,vec3(e2*.42,p.z*.03-tm*1.1)).r,n2=texture(tN,vec3(e2*1.5,p.z*.05-tm*2.3)).g;f+=(n-.5)*.3+(n2-.5)*.08;
-      float R=mix(1.5,8.2,pow(clamp(f,0.,1.),.85))*(1.+.3*grow)+(n-.5)*1.6,th=.35+.95*f,s=(r-R)/th,a=exp(-s*s)*1.2+step(r,R)*.035*f;
-      a*=smoothstep(.02,.4,f)*(1.-smoothstep(.96,1.01,f))*smoothstep(.22,.55,n*.8+n2*.42)*mix(.6,1.3,f)*k;if(a<.003)continue;
-      a=1.-exp(-a*st*5.5);vec3 N=vec3(p.xy/max(r,.1),.35);float fo=smoothstep(.3,.72,n*.55+n2*.5),l=clamp(dot(N,S)*.5+.55,0.,1.)*mix(.45,1.15,fo);
-      vec3 q=SC*lit*(l*1.25+bk*.7)+mix(lo,up,dot(N,U)*.5+.5)*mix(.7,1.2,fo);L+=A*a*mix(q,vec3(dot(q,vec3(.3,.55,.15))),.55);A*=1.-a;if(A<.05)break;}
+    vec3 S=SUN*M,U=vec3(0.,1.,0.)*M,w=M*d,L=vec3(0.);float st=(t1-t0)/40.,n=fract(52.9829189*fract(dot(gl_FragCoord.xy+jit*5.588238,vec2(.06711056,.00583715)))),t,A=1.,c=dot(w,SUN);
+    float ph=hg(c,.82)*.34+hg(c,.15)*.6+.03;vec3 top=skyAt(vec3(0.,1.,.2))*.8+skyAt(vec3(w.x,.45,w.z))*.2,low=skyAt(vec3(-w.x,.4,-w.z))*.42;
+    {float a=(-5.5-C.z)/d.z,b=(10.5-C.z)/d.z;if(abs(d.z)>.001){t0=max(t0,min(a,b));t1=min(t1,max(a,b));}if(t1<=t0)discard;st=min(1.1,(t1-t0)/(low1>.5?10.:24.));t=t0+st*n;}
+    /* long steps through clear air, short ones inside the cloud */
+    float ds=st;for(int i=0;i<44;i++){if(t>t1)break;vec3 p=C+d*t;float r=mist(p,true);if(r<=.003){t+=ds=st;continue;}if(ds==st){ds=st*(low1>.5?1.:.5);t-=st-ds;p=C+d*t;r=mist(p,true);}
+      float dt=ds;t+=ds;if(r<=.003)continue;
+      float od=0.,q=.6;vec3 l=p;for(int m=0;m<3;m++){l+=S*q;od+=mist(l,false)*.8*q;q*=1.9;if(low1>.5)break;}
+      float a=exp(-r*1.15*dt),up=clamp(dot(p,U)/9.*.5+.5,0.,1.);L+=A*(1.-a)*(SC*lit*ph*2.3*glowT(od*1.15)+mix(low,top,up)*(.5+.5*exp(-od*.4)));A*=a;if(A<.04)break;}
     gl_FragColor=vec4(L,1.-A);}`});
 for(let i=0;i<3;i++){const m=new T.Mesh(new T.BoxGeometry(26,26,26).translate(0,0,2.5),coneM);m.frustumCulled=false;m.renderOrder=-1;m.visible=false;fxS.add(m);cones.push(m)}
 let fxBig=false,boomT=9;
@@ -906,12 +916,12 @@ function gather(){const e=cam.position;let cover=0;fxBig=false;for(const x of bl
   for(let i=0;i<FL;i++){const x=l[i],F=flU.F.value[i];if(!x){F.w=0;continue}F.set(x.lc.x+x.n.x*x.R*.25,x.lc.y+x.n.y*x.R*.25,x.lc.z+x.n.z*x.R*.25,Math.min(x.lit*.55,x.R*x.R*26));flU.G.value[i].set(1,Math.exp(.55*(-2573/x.hue)),Math.exp(.55*(-7355/x.hue)))}
   const[A,B,C]=fA.map(a=>a.array);gas.forEach((g,i)=>{const k=g.t/g.life,j=i*4,x=g.x;A[j]=g.p.x;A[j+1]=g.p.y;A[j+2]=g.p.z;A[j+3]=g.r;B[j]=g.T;B[j+1]=g.a*Math.min(1,(4.2*g.r0/g.r)**2)*(1-ss(.35,1,k))*Math.min(1,g.t*30+.4)*(x?x.vis:1);B[j+2]=g.sd;B[j+3]=g.t;
     const gl=x?.lit>5?Math.min(4.5,x.lit*.3/(g.p.distanceToSquared(x.lc)+x.R*x.R*.3)):0;C[j]=g.m[0];C[j+1]=g.m[1];C[j+2]=g.m[2];C[j+3]=Math.floor(gl*50)+Math.min(.99,g.s*.99)});
-  fxG.instanceCount=gas.length;for(const a of fA)a.needsUpdate=true;fxBig=cover>3;
+  fxG.instanceCount=gas.length;for(const a of fA)a.needsUpdate=true;fxBig=cover>3||coneU.k.value>.01;
   /* the shock bends light: one ring for the finish */
   const w=finish.u.sh.value;w.w=0;if(!calm&&boomT<.4){V.copy(me.position).project(cam);w.set(V.x*.5+.5,V.y*.5+.5,.1+boomT*2.6,.011*(1-boomT/.4))}else if(!calm){const x=blasts.at(-1);if(x&&x.t<.5&&x.vis>.5){V.copy(x.p).project(cam);const d=e.distanceTo(x.p);if(V.z<1&&d>x.sh*1.05)w.set(V.x*.5+.5,V.y*.5+.5,x.sh/Math.sqrt(d*d-x.sh*x.sh)*cam.projectionMatrix.elements[5]*.5,Math.min(.011,x.pp*.012)*(1-x.t/.5))}}}
 function fxDraw(c,shot,to,half){if(!gas.length&&coneU.k.value<.01)return;lap(half===null?'Reflection: explosions':'Explosions and fire');const ac=R.autoClear;R.autoClear=false;
   if(flU.F.value[0].w>0){flU.tD.value=shot.depthTexture;flU.iP.value.copy(c.projectionMatrix).invert();flU.cW.value.copy(c.matrixWorld);flU.eye.value.copy(c.position);flare.to(to)}
-  const rt=half?fxRT:to;fxU.tD.value=shot.depthTexture;fxU.iP_.value.copy(c.projectionMatrix).invert();fxU.px.value.set(1/rt.width,1/rt.height);R.setRenderTarget(rt);if(half){R.setClearColor(0,0);R.clear()}R.render(fxS,c);if(half)fxPut.to(to);R.autoClear=ac}
+  const rt=half?fxRT:to;fxU.tD.value=shot.depthTexture;fxU.iP_.value.copy(c.projectionMatrix).invert();fxU.px.value.set(1/rt.width,1/rt.height);R.setRenderTarget(rt);coneU.low1.value=half===null?1:0;if(half){R.setClearColor(0,0);R.clear()}R.render(fxS,c);if(half)fxPut.to(to);R.autoClear=ac}
 
 /* ---------- Sound ---------- */
 let AC,out,eng,engF,engO,muted=store.get('vs-mute')==='1',nb;
