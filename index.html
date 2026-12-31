@@ -35,9 +35,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 #bl{left:20px;bottom:18px;width:min(230px,42vw)}#br{right:20px;bottom:18px;text-align:right}
 #ms{display:flex;gap:6px;margin-top:6px}
 #ms i{width:9px;height:26px;border-radius:5px 5px 1px 1px;background:#2a1a3399}#ms i.on{background:#fff}
-#ret svg{filter:drop-shadow(0 0 2px #1a1420) drop-shadow(0 0 3px #1a1420b0)}
 #aim{left:0;top:0;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ffffffc0;box-shadow:0 0 3px #1a1420}
-#ret{left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px}
 #warn{left:50%;top:76px;transform:translateX(-50%);font-weight:700;font-size:20px;background:#c8200fd9;padding:6px 14px;border-radius:4px;text-shadow:none;white-space:nowrap}
 .foe{left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;text-align:center;font-size:15px}.foe svg{display:block;stroke:#ff5a45;filter:drop-shadow(0 0 2px #1a1420)}.foe .lk{opacity:0}.foe b{visibility:hidden;color:#fff}
 .foe.go2 .lk{opacity:.95;stroke-dasharray:136;stroke-dashoffset:var(--o)}.foe.lkd svg{stroke:#fff}.foe.lkd b{visibility:visible}
@@ -61,7 +59,6 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
   <div id="br"><span class="big" id="spd">0</span> km/h</div>
   <div id="aim" hidden></div><div id="warn" role="status" hidden>Enemy behind you</div>
   <div class="foe" hidden><svg viewBox="0 0 64 64" fill="none" stroke-width="3"><path d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"/><path class="lk" d="M32 8 56 32 32 56 8 32Z"/></svg><b>Locked</b></div><div class="foe" hidden><svg viewBox="0 0 64 64" fill="none" stroke-width="3"><path d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"/><path class="lk" d="M32 8 56 32 32 56 8 32Z"/></svg><b>Locked</b></div>
-  <div id="ret"><svg viewBox="0 0 56 56" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="28" cy="28" r="15"/><path d="M28 4v11M28 41v11M4 28h11M41 28h11"/></svg></div>
 </div>
 <div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button><button id="bk">Look back</button></div>
 <div class="screen" id="menu">
@@ -933,7 +930,7 @@ const kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=0){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:mid(s),y:70,s,s0:s,yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,kills:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
   clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x,P.y+6,-P.s+20);camL.set(P.x,P.y,-P.s-40)}
-const show=id=>{for(const k of['menu','paused','over'])$(k).hidden=k!==id;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play');document.body.style.cursor=state==='play'?'crosshair':''};
+const show=id=>{for(const k of['menu','paused','over'])$(k).hidden=k!==id;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
 function start(){audio();release();state='play';reset(0);show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
 function resume(){audio();release();state='play';show();document.activeElement?.blur();lock()}
@@ -1245,7 +1242,7 @@ function hud(dt){
   cam.updateMatrixWorld();
   pips.forEach((e,i)=>e.classList.toggle('on',i<P.miss));
   $('spd').textContent=Math.round(P.sp*6.2);
-  W.copy(me.position).addScaledVector(dir,320);$('ret').hidden=state!=='play'||back||!put($('ret'),W);
+  
   marks.forEach((e,i)=>{const f=foes[i];e.hidden=!(state==='play'&&f.on&&put(e,f.g.position));if(e.hidden)return;const t=f===tgt;e.classList.toggle('go2',t);e.classList.toggle('lkd',t&&tgtT>=1);if(t)e.style.setProperty('--o',136*(1-tgtT))});
   $('warn').hidden=!(state==='play'&&!back&&foes.some(f=>f.on&&f.a<-40&&f.a>-420));
   $('aim').hidden=!(state==='play'&&inp.mode==='mouse'&&locked()&&!back);if(!$('aim').hidden)$('aim').style.transform=`translate(${innerWidth/2+mp.x}px,${innerHeight/2+mp.y}px)`;
