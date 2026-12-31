@@ -1461,23 +1461,40 @@ function step(dt){clock+=dt;explosions(dt);
    The game runs as usual and is drawn once per frame. Thirty times a second the finished picture is copied to a small canvas on the graphics card
    and handed to the browser's video encoder, which works on its own thread. If it falls behind, a picture is left out of the film; the game never waits. */
 let rec=null,film=null,saver=null;const FPS=30,MAXREC=60;
+/* ---------- Sound for the recording ----------
+   Taps what you hear, on the audio thread, and encodes it as Opus. Its clock starts with the first picture, so the two stay together. */
+let tapNode=null,ear=null;
+async function tap(){if(tapNode)return tapNode;const lim=AC.createDynamicsCompressor(),lvl=AC.createGain();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=14;lim.attack.value=.002;lim.release.value=.15;lvl.gain.value=.75;out.connect(lim).connect(lvl);let n;
+  const how={channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers'};
+  try{const u=URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(8192);this.n=0}process([i]){const l=i[0],r=i[1]||l;if(!this.n)this.t=currentTime;if(l){this.b.set(l,this.n);this.b.set(r,4096+this.n)}else{this.b.fill(0,this.n,this.n+128);this.b.fill(0,4096+this.n,4224+this.n)}this.n+=128;if(this.n>=4096){this.port.postMessage([this.t,this.b],[this.b.buffer]);this.b=new Float32Array(8192);this.n=0}return true}})`],{type:'text/javascript'}));
+    await AC.audioWorklet.addModule(u);URL.revokeObjectURL(u);n=new AudioWorkletNode(AC,'tap',{numberOfInputs:1,numberOfOutputs:1,...how});n.port.onmessage=e=>ear?.snd?.(...e.data)}
+  catch{n=AC.createScriptProcessor(4096,2,2);n.onaudioprocess=e=>{const b=new Float32Array(8192);b.set(e.inputBuffer.getChannelData(0));b.set(e.inputBuffer.getChannelData(1),4096);ear?.snd?.(e.playbackTime-8192/AC.sampleRate,b)}}   /* where worklets are not allowed */
+  lvl.connect(n);n.connect(AC.destination);return tapNode=n}
+async function sound(me){if(!AC||!self.AudioEncoder||!self.AudioData)return;const sampleRate=AC.sampleRate,c={codec:'opus',sampleRate,numberOfChannels:2,bitrate:128000,opus:{frameDuration:60000}};
+  try{if(!(await AudioEncoder.isConfigSupported(c)).supported)return;await tap();
+    const enc=new AudioEncoder({output:(c,m)=>{if(m?.decoderConfig?.description&&!me.head){const d=m.decoderConfig.description;me.head=new Uint8Array(ArrayBuffer.isView(d)?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):d.slice(0))}const d=new Uint8Array(c.byteLength);c.copyTo(d);me.aud.push({d,key:true,a:1,t:Math.round(c.timestamp/1000)})},error:()=>{me.snd=null}});enc.configure(c);me.aenc=enc;
+    let sent=0;const put=(data,n=data.length/2)=>{const a=new AudioData({format:'f32-planar',sampleRate,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(sent*1e6),data});sent+=n/sampleRate;enc.encode(a);a.close()};
+    me.snd=(t,data)=>{if(me.a0===undefined)return;const n=data.length/2,cut=Math.max(0,Math.ceil((me.a0-t)*sampleRate));if(cut>=n)return;if(cut){const d=new Float32Array(2*(n-cut));d.set(data.subarray(cut,n));d.set(data.subarray(n+cut),n-cut);data=d;t+=cut/sampleRate}
+      const gap=Math.min(t-me.a0+me.skew,MAXREC)-sent;if(gap>.03)put(new Float32Array(2*Math.round(gap*sampleRate)));put(data)}}catch{me.snd=null}}
 async function startRec(){if(rec||!saver||state!=='play')return;let cfg;
   for(const[codec,hw,max]of[['vp09.00.41.08','prefer-hardware',1920],['vp8','no-preference',1280],['vp09.00.41.08','no-preference',1280]]){const k=Math.min(1,max/Math.max(cv.width,cv.height)),width=Math.round(cv.width*k/2)*2,height=Math.round(cv.height*k/2)*2,c={codec,width,height,framerate:FPS,bitrate:Math.round(Math.min(2e7,width*height*FPS*.3)),latencyMode:'realtime',hardwareAcceleration:hw};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch{}}
-  if(!cfg||state!=='play'||rec)return;const{width:w,height:h}=cfg,me={w,h,n:0,t:0,next:0,key:-9,sec:-1,asp:innerWidth/innerHeight,out:[],codec:cfg.codec==='vp8'?'V_VP8':'V_VP9'};
+  if(!cfg||state!=='play'||rec)return;const{width:w,height:h}=cfg,me={w,h,n:0,t:0,next:0,key:-9,sec:-1,aud:[],asp:innerWidth/innerHeight,out:[],codec:cfg.codec==='vp8'?'V_VP8':'V_VP9'};
   me.c=new OffscreenCanvas(w,h);me.g=me.c.getContext('2d',{alpha:false,desynchronized:true});
-  me.enc=new VideoEncoder({output:c=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);me.out.push({d,key:c.type==='key',t:Math.round(c.timestamp/1000)})},error:()=>{me.bad=true}});me.enc.configure(cfg);rec=me;film=null;recUI()}
-async function stopRec(){const me=rec;if(!me)return;rec=null;recUI();try{await me.enc.flush();me.enc.close()}catch{}if(me.out.length)film={blob:webm(me),s:me.out.at(-1).t/1000+1/FPS};recUI()}
+  me.enc=new VideoEncoder({output:c=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);me.out.push({d,key:c.type==='key',t:Math.round(c.timestamp/1000)})},error:()=>{me.bad=true}});me.enc.configure(cfg);await sound(me);if(rec||state!=='play'){me.enc.close();me.aenc?.close();return}rec=ear=me;film=null;recUI()}
+async function stopRec(){const me=rec;if(!me)return;rec=null;recUI();try{await me.enc.flush();me.enc.close()}catch{}try{if(me.aenc){await new Promise(r=>setTimeout(r,140));if(ear===me)ear=null;await me.aenc.flush();me.aenc.close()}}catch{}if(me.out.length)film={blob:webm(me),s:me.out.at(-1).t/1000+1/FPS};recUI()}
 function recUI(){$('rec').hidden=!saver;$('rec').textContent=rec?'Stop recording':'Record video';$('save').hidden=!film;if(film)$('save').textContent=`Save video (${film.s.toFixed(0)} s)`;$('rl').hidden=!rec}
 /* the smallest WebM container that players accept */
-function webm({w,h,out,codec}){const num=v=>{const a=[];do{a.unshift(v%256);v=Math.floor(v/256)}while(v);return a},id=v=>num(v);
+function webm({w,h,out,codec,aud,head:opus}){const end=out.at(-1).t+1000/FPS;aud=opus?aud.filter(a=>a.t<end):[];const all=[...out,...aud].sort((a,b)=>a.t-b.t||(a.a||0)-(b.a||0));const num=v=>{const a=[];do{a.unshift(v%256);v=Math.floor(v/256)}while(v);return a},id=v=>num(v);
   const el=(i,...c)=>{const b=c.map(x=>x instanceof Uint8Array?x:typeof x==='string'?new TextEncoder().encode(x):typeof x==='number'?new Uint8Array(num(x)):x),n=b.reduce((a,x)=>a+x.length,0),z=[1,0,0,0,0,0,0,0];for(let k=7,v=n;v;k--){z[k]=v%256;v=Math.floor(v/256)}const r=new Uint8Array(id(i).length+8+n);r.set(id(i));r.set(z,id(i).length);let o=id(i).length+8;for(const x of b){r.set(x,o);o+=x.length}return r};
-  const f8=v=>{const b=new Uint8Array(8);new DataView(b.buffer).setFloat64(0,v);return b},head=el(0x1A45DFA3,el(0x4286,1),el(0x42F7,1),el(0x42F2,4),el(0x42F3,8),el(0x4282,'webm'),el(0x4287,2),el(0x4285,2));
-  const info=el(0x1549A966,el(0x2AD7B1,1000000),el(0x4489,f8(out.at(-1).t+1000/FPS)),el(0x4D80,'valley'),el(0x5741,'valley')),tracks=el(0x1654AE6B,el(0xAE,el(0xD7,1),el(0x73C5,1),el(0x83,1),el(0x86,codec),el(0xE0,el(0xB0,w),el(0xBA,h))));
-  const cl=[];let cur=null;for(const f of out){if(f.key||!cur){cur={t:f.t,b:[]};cl.push(cur)}const q=new Uint8Array(4+f.d.length),dt=f.t-cur.t;q.set([0x81,dt>>8&255,dt&255,f.key?0x80:0]);q.set(f.d,4);cur.b.push(el(0xA3,q))}
+  const f8=v=>{const b=new Uint8Array(8);new DataView(b.buffer).setFloat64(0,v);return b},f4=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setFloat32(0,v);return b},head=el(0x1A45DFA3,el(0x4286,1),el(0x42F7,1),el(0x42F2,4),el(0x42F3,8),el(0x4282,'webm'),el(0x4287,2),el(0x4285,2));
+  const info=el(0x1549A966,el(0x2AD7B1,1000000),el(0x4489,f8(end)),el(0x4D80,'valley'),el(0x5741,'valley')),tracks=el(0x1654AE6B,el(0xAE,el(0xD7,1),el(0x73C5,1),el(0x83,1),el(0x86,codec),el(0xE0,el(0xB0,w),el(0xBA,h))),
+    ...(aud.length?[el(0xAE,el(0xD7,2),el(0x73C5,2),el(0x83,2),el(0x86,'A_OPUS'),el(0x63A2,opus),el(0x56AA,Math.round((opus[10]+opus[11]*256)/48000*1e9)),el(0x56BB,80000000),el(0xE1,el(0xB5,f4(48000)),el(0x9F,2)))]:[]));
+  const cl=[];let cur=null;for(const f of all){if(f.key&&!f.a||!cur){cur={t:f.t,b:[]};cl.push(cur)}const q=new Uint8Array(4+f.d.length),dt=f.t-cur.t;q.set([f.a?0x82:0x81,dt>>8&255,dt&255,f.key?0x80:0]);q.set(f.d,4);cur.b.push(el(0xA3,q))}
   /* an index of the key frames, so the film can be scrubbed */
   const cs=cl.map(c=>el(0x1F43B675,el(0xE7,c.t),...c.b)),cues=at=>{let o=at;return el(0x1C53BB6B,...cl.map((c,i)=>{const p=new Uint8Array(8);new DataView(p.buffer).setBigUint64(0,BigInt(o));o+=cs[i].length;return el(0xBB,el(0xB3,c.t),el(0xB7,el(0xF7,1),el(0xF1,p)))}))},n=cues(0).length;
   return new Blob([head,el(0x18538067,info,tracks,cues(info.length+tracks.length+n),...cs)],{type:'video/webm'})}
-function recFrame(dt){const m=rec;m.t+=dt;if(m.bad||m.t>=MAXREC){stopRec();return}
+function recFrame(dt){const m=rec;const w=performance.now()/1000,a=AC?.currentTime??0;if(m.a0===undefined){m.a0=a;m.w0=w;m.skew=0}else{m.t+=dt;const d=w-m.w0-(a-m.a0);if(d-m.skew>.06)m.skew=d}   /* if the computer was too busy to make sound for a moment, that moment is silent and the rest stays in time */
+  if(m.bad||m.t>=MAXREC){stopRec();return}
   if(m.t<m.next)return;m.next=Math.max(m.next+1/FPS,m.t);if(m.enc.encodeQueueSize>2)return;
   m.g.drawImage(cv,0,0,m.w,m.h);const f=new VideoFrame(m.c,{timestamp:Math.round(m.t*1e6)}),key=m.t-m.key>=2;if(key)m.key=m.t;m.enc.encode(f,{keyFrame:key});f.close();m.n++;
   if((m.t|0)!==m.sec){m.sec=m.t|0;$('rl').textContent=`Recording ${m.sec} s`}}
@@ -1503,7 +1520,7 @@ function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000||.016;las
      (the screen itself is slower, or the processor is the limit), go back up and leave it alone. */
   if(raw>0&&raw<.1&&!prof?.wait&&++held>12&&(late+=raw,held>=90)){const m=late/78;held=late=0;   /* average of 78 frames, after 12 to settle */
     if(tried&&m>tried.m*.95){dpr=tried.dpr;settled=true;tried=null;size()}else{tried=null;if(!settled&&m>.0178&&dpr>.6){tried={dpr,m};dpr=Math.max(.6,dpr*.88);size()}}}
-  const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);if(rec)recFrame(Math.min(raw,.25));if(prof)tally(raw,c1-c0)}
+  const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);if(rec)recFrame(raw);if(prof)tally(raw,c1-c0)}
 
 state='menu';reset();
 if(saved?.s>=0&&!ARENA){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
