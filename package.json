@@ -1,5 +1,8 @@
 {
   "name": "valley-flight",
   "private": true,
-  "dependencies": { "ws": "^8.18.0" }
+  "dependencies": {
+    "pg": "^8.23.1",
+    "ws": "^8.18.0"
+  }
 }
