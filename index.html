@@ -62,7 +62,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 <div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button><button id="bk">Look back</button><button id="bs">Flaps</button></div>
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
-  <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you and open fire: turn hard to throw off their aim, or open your flaps to slow down so they shoot past. When one is in front, keep it ahead of you until the marker says Locked, then fire a missile. Your wingmen shoot too, and launch a missile whenever you do.</p>
+  <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you and open fire: keep turning, climbing and diving to throw off their aim, or open your flaps to slow down so they shoot past. When one is in front, keep it ahead of you until the marker says Locked, then fire a missile. Your wingmen shoot too, and launch a missile whenever you do.</p>
   <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button class="ghost" id="inv">Up arrow: nose up</button></div>
 </div>
@@ -1000,13 +1000,13 @@ function wreckage(dt){
 /* ---------- Enemies ----------
    They slide in behind you, fire bursts at where you are heading, then fly over the top of you and weave through the valley ahead, where your
    missiles can lock on. Each is placed by how far along the valley it is from you (a), and how far from the centre line (u). */
-const foes=[],trk=[];let flak=[],foeT=5,wave=0,tgt=null,tgtT=0,beep=0;
+const foes=[],trk=[];let flak=[],shaken=0,foeT=5,wave=0,tgt=null,tgtT=0,beep=0;
 {const g=jet(0x2c313b,0x1b1e25,0xd01420);for(let i=0;i<2;i++){const c=i?g.clone():g;mover(c);c.fl=i?g.flames.map(f=>c.children[g.children.indexOf(f)]):g.flames;for(const f of c.fl){f.layers.disable(1);f.scale.set(1.1,1.1,.9)}
   if(i){c.bits={};for(const b in g.bits)c.bits[b]={w:g.bits[b].w.clone(),box:g.bits[b].box}}for(const b in c.bits)mover(c.bits[b].w);c.visible=false;scene.add(c);foes.push({g:c,on:false,id:0,v:v3(0,0,0),sd:i?1:-1})}}
 const NMIN=22,aimV=v3(0,0,-140),fa=v3(0,0,0),fb=v3(0,0,0);   /* NMIN: hits that bring you down */
 /* closest approach during this step of a point moving at v and a target moving at w */
 function near(p,v,o,w,dt){fa.copy(p).sub(o);fb.copy(v).sub(w).multiplyScalar(dt);const l=fb.lengthSq(),t=l?clamp(fa.dot(fb)/l,0,1):0;return fa.addScaledVector(fb,-t).length()}
-function clearFoes(){for(const f of foes){f.on=false;f.g.visible=false}flak=[];trk.length=0;foeT=5;wave=0;tgt=null;tgtT=0;aimV.set(0,0,-140)}
+function clearFoes(){for(const f of foes){f.on=false;f.g.visible=false}flak=[];shaken=0;trk.length=0;foeT=5;wave=0;tgt=null;tgtT=0;aimV.set(0,0,-140)}
 function spawnFoe(f,late=0){f.on=true;f.id++;f.hp=100;f.go='in';f.t=0;f.a=-430-late*130;f.u=P.x-mid(P.s)+f.sd*14;f.y=P.y+16;f.yaw=P.yaw;f.pitch=f.bank=f.vap=0;f.ph=rnd(0,6);f.gun=.8+late*.9;f.rounds=0;f.stay=rnd(15,19);f.g.visible=false;f.fresh=true;const n=6+foes.indexOf(f)*2;tipsL[n].length=tipsL[n+1].length=0}
 /* where you were when you passed this point */
 function track(s,o){let i=trk.length-1;while(i>0&&trk[i].s>s)i--;const a=trk[i],b=trk[i+1];if(!a)return o.set(P.x,P.y,0);if(!b)return o.set(a.x,a.y,0);const k=clamp((s-a.s)/Math.max(.01,b.s-a.s),0,1);return o.set(lerp(a.x,b.x,k),lerp(a.y,b.y,k),0)}
@@ -1015,6 +1015,8 @@ function splashFoe(f,mine){f.on=false;if(mine)P.kills++;else P.wk++;burst(f.g,f.
 function enemies(dt){
   const live=state==='play';if(live){const l=trk[trk.length-1];if(!l||P.s-l.s>6){trk.push({s:P.s,x:P.x,y:P.y});if(trk.length>130)trk.shift()}
     vel.copy(dir).multiplyScalar(P.sp).add(kick);aimV.lerp(vel,1-Math.exp(-1.6*dt));   /* their aim lags behind your turns */
+    /* evading shakes them off: hard turns, climbs and dives quickly spoil their aim, and it takes a few seconds of steady flight to settle again */
+    const dodge=ss(.3,.8,Math.hypot(inp.x,inp.y));shaken=dodge>shaken?Math.min(dodge,shaken+1.4*dt):Math.max(dodge,shaken-.33*dt);
     /* the next attack starts as soon as the last enemy is shot down or turns to leave; every other one is a pair */
     if(!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(2,4);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1])spawnFoe(free[1],1)}}}
   for(const f of foes){if(!f.on)continue;const g=f.g;f.t+=dt;
@@ -1039,7 +1041,7 @@ function enemies(dt){
     /* bursts of six, led on where you were heading a moment ago */
     if(live&&f.go==='hunt'){f.gun-=dt;if(f.gun<=0){if(!f.rounds){f.rounds=6;f.miss=ball().multiplyScalar(Math.random()<.4?.03:.1)} /* some bursts are well aimed, most go wide */
         f.rounds--;f.gun=f.rounds?.085:rnd(1.2,1.9)*(foes[0].on&&foes[1].on?2:1);
-        V.set(.5*(f.rounds%2?1:-1),-.1,-9).applyEuler(g.rotation).add(g.position);const d=V.distanceTo(me.position),t=d/620;V2.copy(me.position).addScaledVector(aimV,t).sub(V).normalize();V2.add(f.miss);V2.x+=rnd(-.045,.045);V2.y+=rnd(-.045,.045);V2.z+=rnd(-.045,.045);V2.normalize();
+        V.set(.5*(f.rounds%2?1:-1),-.1,-9).applyEuler(g.rotation).add(g.position);const d=V.distanceTo(me.position),t=d/620;V2.copy(me.position).addScaledVector(aimV,t).sub(V).normalize();const wide=1+1.1*shaken,sp=.045*wide;V2.addScaledVector(f.miss,wide);V2.x+=rnd(-sp,sp);V2.y+=rnd(-sp,sp);V2.z+=rnd(-sp,sp);V2.normalize();
         if(flak.length<80)flak.push({p:V.clone(),v:V2.clone().multiplyScalar(620+P.sp),t:0});part(V,f.v.clone(),1.1,.06,0xffc070);sfx.foeGun(clamp(140/d,.3,1))}}}
   /* their rounds in the air */
   for(const b of flak){W.copy(b.p);b.p.addScaledVector(b.v,dt);b.t+=dt;if(b.t>1.1){b.x=1;continue}
@@ -1310,7 +1312,7 @@ state='menu';reset(0);
 if(saved?.s>=0){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
-self.valley={wings,get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
