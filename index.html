@@ -35,7 +35,6 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 #bl{left:20px;bottom:18px;width:min(230px,42vw)}#br{right:20px;bottom:18px;text-align:right}
 #ms{display:flex;gap:6px;margin-top:6px}
 #ms i{width:9px;height:26px;border-radius:5px 5px 1px 1px;background:#2a1a3399}#ms i.on{background:#fff}
-#aim{left:0;top:0;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ffffffc0;box-shadow:0 0 3px #1a1420}
 #warn{left:50%;top:76px;transform:translateX(-50%);font-weight:700;font-size:20px;background:#c8200fd9;padding:6px 14px;border-radius:4px;text-shadow:none;white-space:nowrap}
 .foe{left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;text-align:center;font-size:15px}.foe svg{display:block;stroke:#ff5a45;filter:drop-shadow(0 0 2px #1a1420)}.foe .lk{opacity:0}.foe b{visibility:hidden;color:#fff}
 .foe.go2 .lk{opacity:.95;stroke-dasharray:136;stroke-dashoffset:var(--o)}.foe.lkd svg{stroke:#fff}.foe.lkd b{visibility:visible}
@@ -57,7 +56,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
   <div id="tr"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="pause">Pause</button></div>
   <div id="bl">Missiles<div id="ms"><i></i><i></i><i></i><i></i></div></div>
   <div id="br"><span class="big" id="spd">0</span> km/h</div>
-  <div id="aim" hidden></div><div id="warn" role="status" hidden>Enemy behind you</div>
+  <div id="warn" role="status" hidden>Enemy behind you</div>
   <div class="foe" hidden><svg viewBox="0 0 64 64" fill="none" stroke-width="3"><path d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"/><path class="lk" d="M32 8 56 32 32 56 8 32Z"/></svg><b>Locked</b></div><div class="foe" hidden><svg viewBox="0 0 64 64" fill="none" stroke-width="3"><path d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"/><path class="lk" d="M32 8 56 32 32 56 8 32Z"/></svg><b>Locked</b></div>
 </div>
 <div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button><button id="bk">Look back</button></div>
@@ -910,7 +909,7 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='touch')goTouch()},true);
 cv.addEventListener('pointerdown',e=>{if(state!=='play')return;
   if(e.pointerType==='touch'){if(stickId===null&&e.clientX<innerWidth*.6){stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;const s=$('stick');s.hidden=false;s.style.left=sx0+'px';s.style.top=sy0+'px';s.firstChild.style.transform=''}return}
   lock();if(e.button===2)launch();else inp.fire=true;if(inp.mode!=='mouse'){inp.mode='mouse'}mouse(e)});
-/* While you fly the mouse is locked to the game. Its movements push a small dot around the middle of the screen, and the jet steers towards the dot. */
+/* While you fly the mouse is locked to the game. Its movements push an unseen point around the middle of the screen, and the jet steers towards it. */
 const mp={x:0,y:0},locked=()=>document.pointerLockElement===cv;let freed=0;
 function lock(){if(touch||locked())return;mp.x=mp.y=0;try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}}   /* if the browser refuses, steering follows the pointer as before; the next click tries again */
 const unlock=()=>{if(locked())document.exitPointerLock()};
@@ -1245,7 +1244,6 @@ function hud(dt){
   
   marks.forEach((e,i)=>{const f=foes[i];e.hidden=!(state==='play'&&f.on&&put(e,f.g.position));if(e.hidden)return;const t=f===tgt;e.classList.toggle('go2',t);e.classList.toggle('lkd',t&&tgtT>=1);if(t)e.style.setProperty('--o',136*(1-tgtT))});
   $('warn').hidden=!(state==='play'&&!back&&foes.some(f=>f.on&&f.a<-40&&f.a>-420));
-  $('aim').hidden=!(state==='play'&&inp.mode==='mouse'&&locked()&&!back);if(!$('aim').hidden)$('aim').style.transform=`translate(${innerWidth/2+mp.x}px,${innerHeight/2+mp.y}px)`;
 }
 function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);enemies(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
