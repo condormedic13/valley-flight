@@ -1460,7 +1460,7 @@ function step(dt){clock+=dt;explosions(dt);
 /* ---------- Recording ----------
    The game runs as usual and is drawn once per frame. Thirty times a second the finished picture is copied to a small canvas on the graphics card
    and handed to the browser's video encoder, which works on its own thread. If it falls behind, a picture is left out of the film; the game never waits. */
-let rec=null,film=null,saver=null;const FPS=30,MAXREC=60;
+let rec=null,film=null,saver=null;const FPS=60,MAXREC=60;
 /* ---------- Sound for the recording ----------
    Taps what you hear, on the audio thread, and encodes it as Opus. Its clock starts with the first picture, so the two stay together. */
 let tapNode=null,ear=null;
@@ -1477,10 +1477,10 @@ async function sound(me){if(!AC||!self.AudioEncoder||!self.AudioData)return;cons
     me.snd=(t,data)=>{if(me.a0===undefined)return;const n=data.length/2,cut=Math.max(0,Math.ceil((me.a0-t)*sampleRate));if(cut>=n)return;if(cut){const d=new Float32Array(2*(n-cut));d.set(data.subarray(cut,n));d.set(data.subarray(n+cut),n-cut);data=d;t+=cut/sampleRate}
       const gap=Math.min(t-me.a0+me.skew,MAXREC)-sent;if(gap>.03)put(new Float32Array(2*Math.round(gap*sampleRate)));put(data)}}catch{me.snd=null}}
 async function startRec(){if(rec||!saver||state!=='play')return;let cfg;
-  for(const[codec,hw,max]of[['vp09.00.41.08','prefer-hardware',1920],['vp8','no-preference',1280],['vp09.00.41.08','no-preference',1280]]){const k=Math.min(1,max/Math.max(cv.width,cv.height)),width=Math.round(cv.width*k/2)*2,height=Math.round(cv.height*k/2)*2,c={codec,width,height,framerate:FPS,bitrate:Math.round(Math.min(2e7,width*height*FPS*.3)),latencyMode:'realtime',hardwareAcceleration:hw};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch{}}
-  if(!cfg||state!=='play'||rec)return;const{width:w,height:h}=cfg,me={w,h,n:0,t:0,next:0,key:-9,sec:-1,aud:[],asp:innerWidth/innerHeight,out:[],codec:cfg.codec==='vp8'?'V_VP8':'V_VP9'};
+  for(const[codec,hw,max]of[['vp09.00.41.08','prefer-hardware',1920],['vp8','no-preference',1280],['vp09.00.41.08','no-preference',1280]]){const k=Math.min(1,max/Math.max(cv.width,cv.height)),width=Math.round(cv.width*k/2)*2,height=Math.round(cv.height*k/2)*2,c={codec,width,height,framerate:FPS,bitrate:Math.round(Math.min(2e7,width*height*10)),latencyMode:'realtime',hardwareAcceleration:hw};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch{}}
+  if(!cfg||state!=='play'||rec)return;const{width:w,height:h}=cfg,me={w,h,n:0,t:0,next:0,key:-9,sec:-1,aud:[],fps:FPS,seen:0,lost:0,asp:innerWidth/innerHeight,out:[],codec:cfg.codec==='vp8'?'V_VP8':'V_VP9'};
   me.c=new OffscreenCanvas(w,h);me.g=me.c.getContext('2d',{alpha:false,desynchronized:true});
-  me.enc=new VideoEncoder({output:c=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);me.out.push({d,key:c.type==='key',t:Math.round(c.timestamp/1000)})},error:()=>{me.bad=true}});me.enc.configure(cfg);await sound(me);if(rec||state!=='play'){me.enc.close();me.aenc?.close();return}rec=ear=me;film=null;recUI()}
+  me.enc=new VideoEncoder({output:c=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);me.out.push({d,key:c.type==='key',t:Math.round(c.timestamp/1000)})},error:()=>{me.bad=true}});me.enc.configure(cfg);await sound(me);if(rec||state!=='play'){me.enc.close();me.aenc?.close();return}rec=ear=me;settled=false;tried=null;held=late=0;film=null;recUI()}
 async function stopRec(){const me=rec;if(!me)return;rec=null;recUI();try{await me.enc.flush();me.enc.close()}catch{}try{if(me.aenc){await new Promise(r=>setTimeout(r,140));if(ear===me)ear=null;await me.aenc.flush();me.aenc.close()}}catch{}if(me.out.length)film={blob:webm(me),s:me.out.at(-1).t/1000+1/FPS};recUI()}
 function recUI(){$('rec').hidden=!saver;$('rec').textContent=rec?'Stop recording':'Record video';$('save').hidden=!film;if(film)$('save').textContent=`Save video (${film.s.toFixed(0)} s)`;$('rl').hidden=!rec}
 /* the smallest WebM container that players accept */
@@ -1495,7 +1495,9 @@ function webm({w,h,out,codec,aud,head:opus}){const end=out.at(-1).t+1000/FPS;aud
   return new Blob([head,el(0x18538067,info,tracks,cues(info.length+tracks.length+n),...cs)],{type:'video/webm'})}
 function recFrame(dt){const m=rec;const w=performance.now()/1000,a=AC?.currentTime??0;if(m.a0===undefined){m.a0=a;m.w0=w;m.skew=0}else{m.t+=dt;const d=w-m.w0-(a-m.a0);if(d-m.skew>.06)m.skew=d}   /* if the computer was too busy to make sound for a moment, that moment is silent and the rest stays in time */
   if(m.bad||m.t>=MAXREC){stopRec();return}
-  if(m.t<m.next)return;m.next=Math.max(m.next+1/FPS,m.t);if(m.enc.encodeQueueSize>2)return;
+  /* 60 pictures a second, evenly spaced. If this device cannot keep that up, an even 30 looks better than an uneven 60. */
+  if(m.fps>30&&m.t>1){if(++m.seen>=90){if(m.lost>6)m.fps=30;m.seen=m.lost=0}}
+  if(m.t<m.next-Math.min(dt,1/m.fps)/2)return;m.next=Math.max(m.next+1/m.fps,m.t);if(m.enc.encodeQueueSize>4){m.lost++;return}
   m.g.drawImage(cv,0,0,m.w,m.h);const f=new VideoFrame(m.c,{timestamp:Math.round(m.t*1e6)}),key=m.t-m.key>=2;if(key)m.key=m.t;m.enc.encode(f,{keyFrame:key});f.close();m.n++;
   if((m.t|0)!==m.sec){m.sec=m.t|0;$('rl').textContent=`Recording ${m.sec} s`}}
 $('rec').onclick=()=>{if(rec){stopRec();return}resume();startRec()};
