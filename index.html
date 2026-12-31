@@ -1000,7 +1000,7 @@ function reset(s=ARENA?1300:0,at=null){shots=[];parts=[];for(const m of miss){sc
   P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,kills:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
   clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;shotNow=null;way=null;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
 const show=id=>{for(const k of['menu','net','paused','over'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('mm').hidden=!!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
-function start(){audio();release();state='play';if(ARENA){const at=field();reset(at.s,at);if(at.y){P.y=clamp(at.y,groundAt(P.x,P.s)+40,CEIL);place()}}else reset(net?gate():0);if(!ARENA&&net&&!duel()&&mates().length){P.x+=(mates().length%2?1:-1)*24;place();camP.x=camL.x=P.x}P.safe=clock+3;show();document.activeElement?.blur();lock()}
+function start(){audio();release();state='play';if(ARENA){const at=field();reset(at.s,at);if(at.y){P.y=clamp(at.y,groundAt(P.x,P.s)+40,CEIL);place()}}else reset(net?gate():0);if(!ARENA&&net&&!duel()){const m=mates().find(m=>m.st);if(m){const p=m.st.p,n=mates().length%2?1:-1;P.x=p[0]+Math.sin(p[3])*(P.s-p[2])+24*n;P.yaw=clamp(p[3],-1.2,1.2);P.y=clamp(p[1],Math.max(groundAt(P.x,P.s),groundAt(P.x,P.s+150))+40,CEIL);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}}P.safe=clock+3;show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
 function resume(){if(net&&adrift())return start();audio();release();state='play';show();document.activeElement?.blur();lock()}
 const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
@@ -1252,6 +1252,15 @@ function autopilot(){const hunted=foes.some(f=>f.on&&f.go==='hunt')||mates().som
     const w=wrapPi(Math.atan2(way.x-P.x,way.s-P.s)-P.yaw),y=Math.max(way.y,top+70);return[clamp(w*1.5,-.8,.8)*(1-.45*dodge)+dodge*.75*Math.sin(clock*1.25),clamp(clamp((y-P.y)/220,-.42,.45)/.85+dodge*.4*Math.sin(clock*.9),-1,1)*(P.y<top+35?0:1)+(P.y<top+35?.9:0)]}
   const s=P.s+125,u=30*Math.sin(clock*.21)+12*Math.sin(clock*.53)+dodge*18*Math.sin(clock*1.1),w=Math.atan2(mid(s)+u-P.x,125)-P.yaw,y=Math.max(80+34*Math.sin(clock*.17)+14*Math.sin(clock*.41)+dodge*16*Math.sin(clock*.95),top+28);return[clamp(w*3.1,-1,1),clamp((y-P.y)/45-P.pitch*1.2,-1,1)]}
 function setPilot(on,quiet){if(pilot===on)return;pilot=on;way=null;$('ap').textContent=on?'Autopilot: on':'Autopilot: off';$('ap').setAttribute('aria-pressed',on);if(!quiet)note(on?'Autopilot on. Steer or press G to take over':'You have control',3)}
+/* Team up: friends stay within a couple of hundred metres. The pull is towards the friend who is furthest away, and grows with the distance; every player feels it, so both sides close the gap. */
+let tie=0;const tV=v3(0,0,0);
+function tether(){let f=null,far=0;if(net&&!duel())for(const m of mates())if(m.p.on){const d=m.p.g.position.distanceTo(me.position);if(d>far){far=d;f=m.p}}
+  if(!f){tie=0;return 1}
+  tie=ss(110,230,far);tV.copy(f.g.position).sub(me.position);const along=tV.dot(dir)/Math.max(far,1);
+  tV.addScaledVector(f.v,1.3);                                  /* aim where the friend is going, so you end up flying side by side */
+  return 1+tie*(along>0?.6*along:.4*along)}
+/* is there room to come round towards them? never steer or sink into rock */
+function clear(yaw){let top=0;for(const d of[60,140,240])top=Math.max(top,groundAt(P.x+Math.sin(yaw)*d,P.s+Math.cos(yaw)*d));return top+25<P.y}
 function fly(dt){
   const auto=state!=='play';let ix,iy;
   if(auto&&ARENA){ix=.45;iy=clamp((170-P.y)/40,-.5,.5)}
@@ -1262,7 +1271,7 @@ function fly(dt){
   const k=1-Math.exp(-3*dt);inp.x+=(ix-inp.x)*k;inp.y+=(iy-inp.y)*k;
   const slow=!auto&&!!(inp.brake||keys.KeyQ),wantB=!auto&&!slow&&(inp.boost||keys.ShiftLeft||keys.ShiftRight),boost=wantB&&P.fuel>0&&!P.dry;
   if(P.fuel<=0)P.dry=true;if(!wantB)P.dry=false;P.fuel=clamp(P.fuel+(boost?-dt/3.5:dt/7),0,1);
-  const base=140*(net&&!auto?pull():1);P.sp+=((boost?base*1.65:slow?72:base)-P.sp)*(1-Math.exp(-(slow?2.6:1.8)*dt));P.boost=boost;
+  const base=140*(auto||!net?1:duel()?pull():tether());P.sp+=((boost?base*1.65:slow?72:base)-P.sp)*(1-Math.exp(-(slow?2.6:1.8)*dt));P.boost=boost;
   /* flaps: the wings open up to slow you down */
   P.flap=(P.flap||0)+((slow?1:0)-(P.flap||0))*(1-Math.exp(-7*dt));for(const p of panels){p.visible=P.flap>.02;p.rotation.x=-.85*P.flap*p.userData.u}
   /* steering turns the nose; let go and the jet holds its heading. Only turning right round, back up the valley, is not possible. */
@@ -1271,7 +1280,11 @@ function fly(dt){
     P.yaw=wrapPi(P.yaw+turn*dt)}
   else if(auto){const ty=bend(P.s)+inp.x*.38;turn=(ty-P.yaw)*2.4;P.yaw+=(ty-P.yaw)*(1-Math.exp(-2.4*dt))}
   else{turn=inp.x*TURN;if(turn*P.yaw>0)turn*=clamp((1.25-Math.abs(P.yaw))/.25,0,1);const u=P.x-mid(P.s),e=ss(560,760,Math.abs(u));if(e>0){const back=bend(P.s)-Math.sign(u)*.45-P.yaw;if(back*u<0)turn=lerp(turn,clamp(back*1.8,-.7,.7),e)}P.yaw+=turn*dt}
-  let tp=inp.y*(ARENA?.85:.32);if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
+  if(!auto&&net&&!duel()&&tie>0){const to=ARENA?Math.atan2(tV.x,-tV.z):clamp(Math.atan2(tV.x,Math.max(120,Math.abs(tV.z))),-.95,.95),off=wrapPi(to-P.yaw);
+    if(clear(P.yaw+clamp(off,-.6,.6)))P.yaw=wrapPi(P.yaw+(clamp(off*2.2,-1,1)-turn)*tie*dt);else if(ARENA)P.yaw=wrapPi(P.yaw)}
+  let tp=inp.y*(ARENA?.85:.32);
+  if(!auto&&net&&!duel()&&tie>0){const h=clamp(Math.atan2(tV.y,Math.hypot(tV.x,tV.z)+60)*1.4,ARENA?-.7:-.32,ARENA?.85:.32);if(h>tp||clear(P.yaw))tp=lerp(tp,h,tie)}
+if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
   P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:inp.x*.95,-1.35,1.35)-P.bank)*(1-Math.exp(-3.5*dt));
   dir.set(Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));
   P.x+=(dir.x*P.sp+kick.x)*dt;P.y=Math.min(CEIL,P.y+(dir.y*P.sp+kick.y)*dt);const ds=-(dir.z*P.sp+kick.z)*dt;P.s+=ds;P.dist+=ARENA?P.sp*dt:ds;kick.multiplyScalar(Math.exp(-3*dt));place();
@@ -1434,7 +1447,7 @@ function hud(dt){
   const all=prey();marks.forEach((e,i)=>{const f=all[i];e.hidden=!(state==='play'&&f?.on&&put(e,f.g.position));if(e.hidden)return;const t=f===tgt;e.classList.toggle('go2',t);e.classList.toggle('lkd',t&&tgtT>=1);if(t)e.style.setProperty('--o',136*(1-tgtT))});
   $('warn').hidden=!(state==='play'&&!back&&all.some(f=>f.on&&f.w!=='f'&&f.a<-40&&f.a>-420));
   if(slots)for(const m of slots){m.tag.hidden=!(net&&m.id&&m.p.on&&put(m.tag,m.p.g.position));if(!m.tag.hidden)m.tag.textContent=callsign(m.id)+' '+Math.round(m.p.g.position.distanceTo(me.position)/10)*10+' m'}
-  const alone=net&&!mates().length,brief=performance.now()<noteT;const rim=ARENA&&P.out>.2;$('note').hidden=!(brief||alone||rim);if(rim){$('note').textContent='Edge of the arena, turning back';return}if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
+  const alone=net&&!mates().length,brief=performance.now()<noteT;const rim=ARENA&&P.out>.2,led=net&&tie>.6;$('note').hidden=!(brief||alone||rim||led);if(rim){$('note').textContent='Edge of the arena, turning back';return}if(led&&!brief){$('note').textContent='Staying with your friends';return}if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
 }
 /* ---------- Online play ----------
    Everyone flies their own jet and tells the others where it is about fifteen times a second; between messages the others carry it forward
@@ -1517,7 +1530,7 @@ function field(){const m=net&&mates().find(m=>m.st),p=m?.st.p;if(p&&!duel()&&Mat
 function gate(){const m=mates().find(m=>m.st);if(!m)return 0;const s=theirS(m);return Math.max(0,duel()?s+(s>600&&Math.random()<.5?-420:420):s-30)}
 /* a jet left far behind flies a little faster until it has caught up */
 function pull(){if(ARENA)return 1;let d=1e9;for(const m of mates())if(m.p.on)d=Math.min(d,Math.abs(m.p.a)<300?0:m.p.a>0?m.p.a:1e9);return d>1e8?1:1+.3*ss(300,1200,d)}
-const adrift=()=>{if(ARENA)return false;const l=mates().filter(m=>m.st);return l.length>0&&l.every(m=>Math.abs(theirS(m)-P.s)>900)};
+const adrift=()=>{if(ARENA&&duel())return false;const l=mates().filter(m=>m.st);return l.length>0&&l.every(m=>duel()?Math.abs(theirS(m)-P.s)>900:Math.hypot(m.st.p[0]-P.x,m.st.p[1]-P.y,theirS(m)-P.s)>700)};
 function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);company(dt);enemies(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
   const live=state==='play';fly(dt);terrain(P.s);
