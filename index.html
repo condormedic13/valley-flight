@@ -695,14 +695,17 @@ const [skinA,skinB]=(()=>{const mk=()=>{const c=document.createElement('canvas')
     b[o]=clamp(.5+(H(x+1,y)-H(x-1,y))/255*.42,0,1)*255;b[o+1]=clamp(.5+(H(x,y+1)-H(x,y-1))/255*.42,0,1)*255;
     b[o+2]=clamp(lerp(lerp(.4+(n1-.5)*.18+(run-.5)*.12,.24+n3*.16,wear),.92,Math.max(soot,ln*.6)),0,1)*255;b[o+3]=255}
   return[tex(a,SW,SHH,T.ClampToEdgeWrapping),tex(b,SW,SHH,T.ClampToEdgeWrapping)]})();
-const jetSun={value:1},jetMat=surface(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,envMapIntensity:2.3}),{skinA:{value:skinA},skinB:{value:skinB},jetSun},
+/* bullet holes in your wings: x, z, radius, and a number that shapes the torn edge */
+const HOLES=Array.from({length:10},()=>new T.Vector4(0,0,0,0)),jetSun={value:1},paintJob=holes=>surface(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,envMapIntensity:2.3}),{skinA:{value:skinA},skinB:{value:skinB},jetSun,HO:{value:HOLES}},
  'attribute vec2 skin;varying vec3 vO,vON;varying vec2 vSk;\n','vO=position;vON=normal;vSk=skin;',
- 'uniform sampler2D skinA,skinB;uniform float jetSun;uniform mat3 normalMatrix;varying vec3 vO,vON;varying vec2 vSk;\n',`
+ (holes?'uniform vec4 HO[10];\n':'')+'uniform sampler2D skinA,skinB;uniform float jetSun;uniform mat3 normalMatrix;varying vec3 vO,vON;varying vec2 vSk;\n',`
  bool up=vSk.x<.5;vec2 uv=vec2((vO.z+9.2)*${PXM}./${SW}.,(up?abs(vO.x)*${PXM}.:600.+(vO.y+1.3)*${PXM}.)/${SHH}.);
  vec4 A=texture2D(skinA,uv),B=texture2D(skinB,uv);float metal=max(A.g,vSk.y),soot=max(A.b,vSk.y*smoothstep(7.,8.1,vO.z)*.6);
  vec3 paint=vColor*A.r*(1.-.6*A.a);diffuseColor.rgb=mix(.3,1.,smoothstep(-.35,-.1,dot(normalize(normalMatrix*vON),normalize(vViewPosition))))*mix(mix(paint,vec3(.62,.6,.58)*mix(.8,1.,A.r),metal),vec3(.018,.016,.015),soot*.9);
  sRough=mix(B.b,max(B.b,.34),vSk.y);sMetal=metal*(1.-soot*.85)*(1.-A.a*.6);occ=1.-.5*A.a;sunVis=jetSun;
- vec3 n=normalize(vON)*(gl_FrontFacing?1.:-1.);vec2 d=(B.rg-.5)*2.;n-=vec3(0.,0.,1.)*d.x+(up?vec3(sign(vO.x),0.,0.):vec3(0.,1.,0.))*d.y;sNormal=normalMatrix*n;`);
+ ${holes?`if(abs(vO.x)>1.2&&abs(vO.y-.05)<.3)for(int i=0;i<10;i++){vec4 h=HO[i];if(h.z<=0.)continue;vec2 q=vO.xz-h.xy;float l=length(q);if(l>h.z*2.6)continue;float a=atan(q.y,q.x),e=h.z*(1.+.24*sin(a*3.+h.w)+.2*sin(a*7.+h.w*2.3)+.1*sin(a*13.+h.w*4.1));
+   if(l<e)discard;float t=(l-e)/h.z,bare=1.-smoothstep(.12,.3,t),burnt=(1.-smoothstep(.25,1.3,t))*.75;diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.02,.018,.017),burnt),vec3(.55,.54,.53),bare*.8);sMetal=mix(sMetal,.9,bare);sRough=mix(sRough,.4,bare);}`:''}
+ vec3 n=normalize(vON)*(gl_FrontFacing?1.:-1.);vec2 d=(B.rg-.5)*2.;n-=vec3(0.,0.,1.)*d.x+(up?vec3(sign(vO.x),0.,0.):vec3(0.,1.,0.))*d.y;sNormal=normalMatrix*n;`),jetMat=paintJob(false),myMat=paintJob(true);myMat.customProgramCacheKey=()=>'holes';
 const glass=new T.MeshStandardMaterial({color:0x16263c,roughness:.08,metalness:.35,envMapIntensity:1.6,side:T.DoubleSide}),steel=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.35,envMapIntensity:1.5,side:T.DoubleSide});
 /* bake every painted part into one mesh, tagged with its colour and which half of the sheet it uses */
 /* four missiles hang under the wings, [x, y, z]; the last in the list goes first */
@@ -745,7 +748,7 @@ function jet(body,dark,acc){
     h.computeBoundingBox();const q=new T.Mesh(h,jetMat),w=new T.Group();q.castShadow=q.receiveShadow=true;w.add(q);if(b==='nose0'){const c=new T.Mesh(G.can,glass);c.castShadow=true;w.add(c)}g.bits[b]={w,box:h.boundingBox}}
   g.miss=hang();g.add(...g.miss);g.loose=hang();g.loose.forEach((m,i)=>{let best,e=1e9;for(const b in g.bits)if(b.startsWith(HANG[i][0]>0?'wingR':'wingL')){const d=g.bits[b].box.distanceToPoint(m.position);if(d<e){e=d;best=b}}g.bits[best].w.add(m)});
   g.rotation.order='YXZ';return g}
-const me=jet(0xd3d6de,0x8d92a3,0xff4b2e);scene.add(me);mover(me);for(const b in me.bits)mover(me.bits[b].w);for(const f of me.flames){f.layers.disable(1)}
+const me=jet(0xd3d6de,0x8d92a3,0xff4b2e);me.traverse(o=>{if(o.material===jetMat)o.material=myMat});for(const b in me.bits)me.bits[b].w.traverse(o=>{if(o.material===jetMat)o.material=myMat});scene.add(me);mover(me);for(const b in me.bits)mover(me.bits[b].w);for(const f of me.flames){f.layers.disable(1)}
 
 /* ---------- Bullets, missiles, particles ---------- */
 const inst=(g,m,n)=>{const i=new T.InstancedMesh(g,m,n);i.frustumCulled=false;i.count=0;scene.add(i);return i};
@@ -828,7 +831,7 @@ function explosions(dt){
   gas=gas.filter(g=>g.t<g.life);
   for(const x of blasts)if(x.n1)x.sum.divideScalar(x.n1);else x.sum=null;
   /* rock */
-  for(const k of[...rocks,...scraps]){k.t+=dt;if(k.e>.5)continue;k.v.y-=9.81*dt;const l=k.v.length();k.v.multiplyScalar(1/(1+.0032/k.z*l*dt));k.p.addScaledVector(k.v,dt);const wl=k.w.length();if(wl>.01)k.q.premultiply(xq.setFromAxisAngle(xd.copy(k.w).divideScalar(wl),wl*dt)).normalize();
+  for(const k of[...rocks,...scraps]){k.t+=dt;if(k.e>.5)continue;k.v.y-=9.81*dt;const l=k.v.length();k.v.multiplyScalar(1/(1+(k.dr??.0032/k.z)*l*dt));k.p.addScaledVector(k.v,dt);const wl=k.w.length();if(wl>.01)k.q.premultiply(xq.setFromAxisAngle(xd.copy(k.w).divideScalar(wl),wl*dt)).normalize();
     if(k.tr>0){k.tr-=dt;k.e2=(k.e2||0)+dt;if(k.e2>.055){k.e2=0;parcel({p:k.p.clone(),v:k.v.clone().multiplyScalar(.25),r:.8+k.z*.4,T:AT,fall:1.5,life:rnd(1.6,3),m:DUST,s:jetSun.value,a:.6})}}
     const g=solidAt(k.p.x,-k.p.z);if(k.p.y<g+k.z*.4||(g<=0&&k.p.y<0)){if(g<=0){splash(k.p,.25+k.z*.12);k.t=k.life;continue}normalAt(k.p.x,-k.p.z,xn);k.p.y=g+k.z*.4;const vn=k.v.dot(xn);if(vn<0){k.v.addScaledVector(xn,-1.32*vn).multiplyScalar(.72);k.w.crossVectors(xn,k.v).divideScalar(k.z)}if(k.v.length()<1.5)k.e+=dt*4}}
   rocks=rocks.filter(k=>k.t<k.life);scraps=scraps.filter(k=>k.t<k.life);
@@ -916,7 +919,7 @@ function audio(){if(AC){AC.resume?.();return}try{AC=new(self.AudioContext||self.
 const sfx={
   ns(t,f,g,ty='lowpass',f2=f){if(!AC)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),a=AC.createGain(),n=AC.currentTime;s.buffer=nb;b.type=ty;b.frequency.setValueAtTime(f,n);b.frequency.exponentialRampToValueAtTime(f2,n+t);a.gain.setValueAtTime(g,n);a.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(b).connect(a).connect(out);s.start(n,Math.random());s.stop(n+t)},
   tone(f,t,g=.12,f2=f){if(!AC)return;const o=AC.createOscillator(),a=AC.createGain(),n=AC.currentTime;o.type='square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+t);a.gain.setValueAtTime(g,n);a.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(a).connect(out);o.start(n);o.stop(n+t)},
-  gun(){this.ns(.07,1800,.35,'bandpass',500)},blast(p,cr,d){const g=clamp(Math.sqrt(p)*2.2,.12,1.3),n=1/(1+d/260);this.ns(.12+.1*n,300+4200*n,g*n,'lowpass',200);this.ns(.45*cr**.6+d/500,160+700*n,g,'lowpass',38);this.ns(1.6+d/300,90+160*n,g*.6,'lowpass',30)},tick(){this.ns(.05,2600,.35,'bandpass',1500)},foeGun(g){this.ns(.09,900,.4*g,'bandpass',260)},struck(){this.ns(.12,700,.9,'lowpass',180);this.ns(.05,3800,.4,'bandpass',2000)},wingGun(){this.ns(.06,1500,.13,'bandpass',450)},miss(){this.ns(.8,3000,.5,'bandpass',400)},hit(){this.ns(.25,500,1);this.tone(160,.2,.2,60)},boom(){const c=k=>{this.ns(.1,6500,1.3*k,'lowpass',500);this.ns(.55,420,1.2*k,'lowpass',45)};c(1);setTimeout(c,120,.85);setTimeout(()=>this.ns(1.9,240,.6,'lowpass',32),160);setTimeout(()=>this.ns(1.4,500,.2,'lowpass',60),800)},   /* two cracks, the rumble, and an echo off the valley walls */
+  gun(){this.ns(.07,1800,.35,'bandpass',500)},blast(p,cr,d){const g=clamp(Math.sqrt(p)*2.2,.12,1.3),n=1/(1+d/260);this.ns(.12+.1*n,300+4200*n,g*n,'lowpass',200);this.ns(.45*cr**.6+d/500,160+700*n,g,'lowpass',38);this.ns(1.6+d/300,90+160*n,g*.6,'lowpass',30)},tick(){this.ns(.05,2600,.35,'bandpass',1500)},foeGun(g){this.ns(.09,900,.4*g,'bandpass',260)},struck(){this.ns(.12,700,.9,'lowpass',180);this.ns(.05,3800,.4,'bandpass',2000)},rip(){this.ns(.16,2600,.55,'bandpass',900);this.ns(.3,5200,.22,'highpass',2200)},wingGun(){this.ns(.06,1500,.13,'bandpass',450)},miss(){this.ns(.8,3000,.5,'bandpass',400)},hit(){this.ns(.25,500,1);this.tone(160,.2,.2,60)},boom(){const c=k=>{this.ns(.1,6500,1.3*k,'lowpass',500);this.ns(.55,420,1.2*k,'lowpass',45)};c(1);setTimeout(c,120,.85);setTimeout(()=>this.ns(1.9,240,.6,'lowpass',32),160);setTimeout(()=>this.ns(1.4,500,.2,'lowpass',60),800)},   /* two cracks, the rumble, and an echo off the valley walls */
   scrape(){this.ns(.16,2600,.5,'bandpass',1400)},splash(k){this.ns(.7*k,2400,.7,'lowpass',300)}};
 
 /* ---------- Input ---------- */
@@ -957,7 +960,7 @@ let state='menu',P,shake=0,deadT=0;
 const camO=v3(0,7.5,26),kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=ARENA?1300:0,at=null){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,kills:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
-  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
+  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
 const show=id=>{for(const k of['menu','net','paused','over'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
 function start(){audio();release();state='play';if(ARENA){const at=field();reset(at.s,at);if(at.y){P.y=clamp(at.y,groundAt(P.x,P.s)+40,CEIL);place()}}else reset(net?gate():0);if(!ARENA&&net&&!duel()&&mates().length){P.x+=(mates().length%2?1:-1)*24;place();camP.x=camL.x=P.x}P.safe=clock+3;show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
@@ -1095,7 +1098,7 @@ function enemies(dt){
         if(flak.length<80)flak.push({p:V.clone(),v:V2.clone().multiplyScalar(620+P.sp),t:0});part(V,f.v.clone(),1.1,.06,0xffc070);sfx.foeGun(clamp(140/d,.3,1))}}}
   /* their rounds in the air */
   for(const b of flak){W.copy(b.p);b.p.addScaledVector(b.v,dt);b.t+=dt;if(b.t>1.1){b.x=1;continue}
-    if(!b.c&&state==='play'&&near(b.p,b.v,me.position,vel,dt)<3.2){b.x=1;struck(b);continue}
+    if(!b.c&&state==='play'&&near(b.p,b.v,me.position,vel,dt)<3.2){b.x=1;b.l=fa.clone().applyQuaternion(q.copy(me.quaternion).invert());struck(b);continue}
     const h=impact(W,b.p);if(h){b.x=1;blast(h)}}
   flak=flak.filter(b=>!b.x);
   if(state!=='play'){tgt=null;tgtT=0;return}
@@ -1110,7 +1113,17 @@ function enemies(dt){
 }
 /* dark smoke streaming from a damaged jet */
 function soot(p,v,k){parcel({p:p.clone(),v:v.clone().multiplyScalar(.8).add(ball().multiplyScalar(1.6)),r:rnd(.45,.8)*k,T:650,fu:.02,life:rnd(.75,1.05),m:SOOT,s:jetSun.value,a:.8})}
-function struck(b,d=1,by){P.hurt+=d;P.hitT=clock;if(!calm)shake=Math.max(shake,.45);sfx.struck();for(let i=0;i<9;i++)part(b.p,ball().multiplyScalar(16).addScaledVector(vel,rnd(.7,.95)),rnd(.05,.13),rnd(.15,.35),i%3?0xffb545:0xfff3cf,0,20);
+/* where a round went through, in the jet's own axes: a wing gives way from its second hit on. Bits tear off, more flutter away in the next second, and the hole stays */
+let torn=[[0,0],[]];
+function wingHit(l,d){const sd=l.x<0?-1:1,k=sd<0?0:1;let x=clamp(1.5+(Math.abs(l.x)-.9)*1.9,1.5,5.9);
+  for(const h of[2.7,4.4])if(Math.abs(x-h)<.6)x=h+(x<h?-.6:.6);   /* not where a missile hangs */
+  const le=.93*x-2.7,z=Math.random()<.45?4.45:lerp(le+.5,4.2,Math.random());torn[0][k]+=d>4?3:1;const at=v3(x*sd,.12,z);if(torn[0][k]<2)return at;
+  const h=HOLES.slice(k*5,k*5+5).find(h=>!h.z);if(h)h.set(x*sd,z,rnd(.24,.42)+(d>4?.15:0),rnd(0,99));
+  shed(at,d>4?22:rnd(11,16)|0,1);torn[1].push({at,t:.9});sfx.rip();return at}
+function shed(at,n,k){for(let i=0;i<n;i++){V.copy(at);V.x+=rnd(-.4,.4);V.z+=rnd(-.4,.4);V.applyEuler(me.rotation).add(me.position);
+    const c=v3(Math.sign(at.x)*rnd(-1,5),rnd(2,9)*k,rnd(2,12)).applyEuler(me.rotation).addScaledVector(ball(),3);scrap(V,c.add(vel),.13+.3*Math.random()**1.7);const q=scraps[scraps.length-1];q.dr=rnd(.00025,.0011);q.life=rnd(3,5);q.tin=[[.66,.68,.73],[.66,.68,.73],[.42,.44,.48],[.5,.5,.5],[.05,.05,.05]][Math.random()*5|0]}}
+function flutter(dt){for(const w of torn[1]){w.t-=dt;if(Math.random()<dt*12)shed(w.at,1,.5)}torn[1]=torn[1].filter(w=>w.t>0)}
+function struck(b,d=1,by){if(b.l&&Math.abs(b.l.x)>.9)b.p.copy(wingHit(b.l,d)).applyEuler(me.rotation).add(me.position);P.hurt+=d;P.hitT=clock;if(!calm)shake=Math.max(shake,.45);sfx.struck();for(let i=0;i<9;i++)part(b.p,ball().multiplyScalar(16).addScaledVector(vel,rnd(.7,.95)),rnd(.05,.13),rnd(.15,.35),i%3?0xffb545:0xfff3cf,0,20);
   if(P.hurt>=NMIN){lose('Shot down');tell({k:'dead',w:'p',p:arr(me.position),v:arr(vel),by});burst(me,vel.clone(),v3(0,.4,-.6),1);fallT=.001}}
 function place(){me.position.set(P.x,P.y,-P.s);me.rotation.set(P.pitch,-P.yaw,-P.bank)}
 function launch(){if(state!=='play')return;if(P.miss<1){sfx.tone(200,.1);return}P.miss--;
@@ -1352,7 +1365,7 @@ function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gon
   if(m.k==='m'){if(!x.p.on||miss.length>12)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
     loose(x.p.g,num(m.r,0,3)|0,f,false,{d:d.normalize(),sp:num(m.sp,40,400,140)});return}
   if(m.k==='hit'&&m.to===net.id){const d=num(m.d,0,100);
-    if(m.w==='p'&&duel()&&state==='play'&&clock>P.safe)struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone()},Math.min(d,12),m.id);
+    if(m.w==='p'&&duel()&&state==='play'&&clock>P.safe)struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone(),l:v3(rnd(-3.2,3.2),0,0)},Math.min(d,12),m.id);
     else if(m.w==='f'){const f=foes.find(f=>f.on&&gid(f)===m.i);if(f&&(f.hp-=d)<=0)splashFoe(f,m.id)}return}
   if(m.k==='dead'){const o=m.w==='f'?x.f:x.p;if(m.by===net.id)P.kills++;if(!o.on)return;o.on=false;const v=vec3of(m.v,v3(0,0,0),500)||o.v.clone(),n=vec3of(m.n,v3(0,0,0),1.01)||v3(0,1,0),was=shake,near=clamp(120/o.g.position.distanceTo(me.position),.05,.6);
     if(vec3of(m.p,V2,1e8)&&V2.distanceTo(o.g.position)<200)o.g.position.copy(V2);
@@ -1396,7 +1409,7 @@ const adrift=()=>{if(ARENA)return false;const l=mates().filter(m=>m.st);return l
 function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);company(dt);enemies(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
   const live=state==='play';fly(dt);terrain(P.s);
-  if(live)walls(dt);wingmen(dt);if(live){company(dt);enemies(dt)}boom(dt);if(state!=='dead'){vapour();if(wreck.length){wreckage(dt);for(const b of wreck)if(ARENA?b.p.distanceTo(me.position)>1100:b.p.z>-P.s+500){scene.remove(b.g);b.x=1}wreck=wreck.filter(b=>!b.x)}}
+  if(live){walls(dt);flutter(dt)}wingmen(dt);if(live){company(dt);enemies(dt)}boom(dt);if(state!=='dead'){vapour();if(wreck.length){wreckage(dt);for(const b of wreck)if(ARENA?b.p.distanceTo(me.position)>1100:b.p.z>-P.s+500){scene.remove(b.g);b.x=1}wreck=wreck.filter(b=>!b.x)}}
   if(live){if(state==='play'){weapons(dt,true);wake(dt);pierce()}
     if(eng&&state==='play'){const n=AC.currentTime;eng.gain.setTargetAtTime(P.boost?.55:.28-.12*(P.flap||0),n,.15);engF.frequency.setTargetAtTime(P.boost?1500:650,n,.2);engO.frequency.setTargetAtTime(P.sp*.5,n,.2)}}
 }
@@ -1471,7 +1484,7 @@ if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams
   $('online').onclick=()=>{if(away){open(site,'_blank','noopener');return}show('net')};if(away)$('online').textContent='Play online on the site';
   if(ok.test(code)&&!away){history.replaceState(null,'','/');$('nc').value=code;tellMe('A friend invited you. Press Join to fly with them.');if(state==='menu')show('net')}}
 
-self.valley={ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
