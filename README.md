@@ -7,6 +7,13 @@ A browser jet game: fly a fighter through a flooded mountain valley, dodge enemy
 
 To run it locally, serve this folder with any web server and open it in a browser.
 
+## Maps
+
+- **Valley**: the flooded valley (`terrain.png`).
+- **Arena**: an open field ringed by mountains, 5.6 km on a side, with a 1,500 m ceiling (`arena.png`).
+
+Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `tools/make-terrain.js`; add `arena` to build the second.
+
 ## Online play
 
 `api/ws.mjs` passes messages between up to four players in a room. It runs as a Vercel Function and needs `DATABASE_URL`, a Postgres database

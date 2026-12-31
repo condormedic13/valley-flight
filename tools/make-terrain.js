@@ -1,9 +1,11 @@
 // Builds terrain.png, the one heightmap the game loads. Run: node tools/make-terrain.js
 // The map is in valley space: x = offset u from the centre line, y = distance s along the valley.
 // It wraps along s, so the valley never ends. 16-bit grey PNG, metres = value / 20 - 20.
+// `node tools/make-terrain.js arena` builds arena.png instead: an open field ringed by mountains, 5.6 km on a side.
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
-const LEN = 2 * Math.PI * 2880, NS = 4608, C = LEN / NS, NU = 512, N = NS * NU; // C = 3.93 m per cell
-const DROPS = 3e6, MAX_SLOPE = 1.3;                                             // 52 degrees
+const ARENA = process.argv[2] === 'arena';
+const LEN = ARENA ? 5600 : 2 * Math.PI * 2880, NS = ARENA ? 1024 : 4608, C = LEN / NS, NU = ARENA ? 1024 : 512, N = NS * NU; // C = 3.93 m per cell, 5.47 in the arena
+const DROPS = ARENA ? 1.5e6 : 3e6, MAX_SLOPE = 1.3;                                             // 52 degrees
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v) };
 let seed = 20261; const rand = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
@@ -28,10 +30,21 @@ function ridged(u, s, size, k, oct) { // each octave is strongest on the ridges 
 
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4 };
 
+/* the arena: rolling grassland with a few low hills, then a ring of mountains whose inner edge wanders in and out */
+function arena(n, u, v) { const s = v + LEN / 2, d = Math.hypot(u, v), a = Math.atan2(u, v);
+  const hill = ss(-.08, .42, fbm(u, s, 900, 11, 3)), fl = 18 + 16 * fbm(u, s, 1400, 5, 2) + 75 * hill * ss(250, 700, d) + 2 * noise(u, s, 90, 9);
+  FL[n] = Math.max(6, fl); const edge = d - 2050 - 130 * Math.sin(a * 3 + 1) - 80 * Math.sin(a * 7) - 110 * fbm(u, s, 500, 14, 2); T0[n] = edge; if (edge <= 0) { H[n] = FL[n]; return }
+  const wu = u + 95 * fbm(u, s, 420, 20, 3), ws = s + 95 * fbm(u, s, 420, 30, 3), qu = wu + 38 * fbm(wu, ws, 150, 40, 2), qs = ws + 38 * fbm(wu, ws, 150, 50, 2);
+  const r = ridged(qu, qs, 700, 70, 6), spur = ridged(qu * .8, qs * .8, 250, 90, 3), tall = ss(-.4, .45, noise(u, s, 1300, 201));
+  /* foothills first, then the wall; much lower towards the sun, which would otherwise leave half the field in shade */
+  const k = 1 - .74 * ss(-.1, .8, Math.cos(a + .1745)), climb = edge * edge / (edge + 150) * (.7 + .6 * spur);
+  H[n] = FL[n] + k * (smin(climb, 200 + 90 * tall, 70) + (60 + 240 * tall) * r * ss(30, 420, edge)) }
+
 /* 1. ridged noise with domain warping */
 const U = i => (i - NU / 2) * C, H = new Float32Array(N), FL = new Float32Array(N), T0 = new Float32Array(N);
 for (let j = 0; j < NS; j++) { const s = j * C, hw = half(s), rv = river(s);
   for (let i = 0; i < NU; i++) { const u = U(i), n = j * NU + i, side = u < 0 ? 200 : 300;
+    if (ARENA) { arena(n, u, s - LEN / 2); continue }
     const fl = lerp(-6, 5 + 2.5 * noise(u, s, 45, 5), ss(13, 30, Math.abs(u - rv))); FL[n] = fl;
     const edge = Math.abs(u) - hw; T0[n] = edge; if (edge <= 0) { H[n] = fl; continue }
     const wu = u + 95 * fbm(u, s, 420, 20, 3), ws = s + 95 * fbm(u, s, 420, 30, 3);           // warp once,
@@ -112,5 +125,5 @@ function png(w, h, bytes, px) { // px: big-endian samples; Paeth filter on every
   const st = w * bytes, out = Buffer.alloc((st + 1) * h); for (let y = 0; y < h; y++) { out[y * (st + 1)] = 4; for (let x = 0; x < st; x++) { const a = x >= bytes ? px[y * st + x - bytes] : 0, b = y ? px[y * st - st + x] : 0, c = y && x >= bytes ? px[y * st - st + x - bytes] : 0, p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); out[y * (st + 1) + 1 + x] = px[y * st + x] - (pa <= pb && pa <= pc ? a : pb <= pc ? b : c) } }
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = bytes * 8; return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(out, { level: 9 })), chunk('IEND', Buffer.alloc(0))]) }
 const px = Buffer.alloc(N * 2); for (let i = 0; i < N; i++) px.writeUInt16BE(clamp(Math.round((H[i] + 20) * 20), 0, 65535), i * 2);
-const file = path.join(__dirname, '..', 'terrain.png'); fs.writeFileSync(file, png(NU, NS, 2, px)); log(`saved terrain.png, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB`);
-if (process.argv[2]) { const w = 1100, o = Buffer.alloc(w * NU); for (let j = 0; j < w; j++) for (let i = 0; i < NU; i++) { const n = (j + 300) * NU + i, gu = (H[j * 0 + n + (i < NU - 1 ? 1 : 0)] - H[n - (i ? 1 : 0)]) / (2 * C), gs = (H[n + NU] - H[n - NU]) / (2 * C); o[i * w + j] = clamp(255 * (.62 - .42 * gu - .42 * gs) / Math.sqrt(1 + gu * gu * .6 + gs * gs * .6), 0, 255) } fs.writeFileSync(process.argv[2], png(w, NU, 1, o)) }
+const file = path.join(__dirname, '..', ARENA ? 'arena.png' : 'terrain.png'); fs.writeFileSync(file, png(NU, NS, 2, px)); log(`saved ${path.basename(file)}, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB`);
+if (process.argv[2] && !ARENA) { const w = 1100, o = Buffer.alloc(w * NU); for (let j = 0; j < w; j++) for (let i = 0; i < NU; i++) { const n = (j + 300) * NU + i, gu = (H[j * 0 + n + (i < NU - 1 ? 1 : 0)] - H[n - (i ? 1 : 0)]) / (2 * C), gs = (H[n + NU] - H[n - NU]) / (2 * C); o[i * w + j] = clamp(255 * (.62 - .42 * gu - .42 * gs) / Math.sqrt(1 + gu * gu * .6 + gs * gs * .6), 0, 255) } fs.writeFileSync(process.argv[2], png(w, NU, 1, o)) }
