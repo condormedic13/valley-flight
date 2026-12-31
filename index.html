@@ -1004,13 +1004,13 @@ function wreckage(dt){
 /* ---------- Enemies ----------
    They slide in behind you, fire bursts at where you are heading, then fly over the top of you and weave through the valley ahead, where your
    missiles can lock on. Each is placed by how far along the valley it is from you (a), and how far from the centre line (u). */
-const foes=[],trk=[];let flak=[],foeT=11,wave=0,tgt=null,tgtT=0,beep=0;
+const foes=[],trk=[];let flak=[],foeT=5,wave=0,tgt=null,tgtT=0,beep=0;
 {const g=jet(0x2c313b,0x1b1e25,0xd01420);for(let i=0;i<2;i++){const c=i?g.clone():g;mover(c);c.fl=i?g.flames.map(f=>c.children[g.children.indexOf(f)]):g.flames;for(const f of c.fl){f.layers.disable(1);f.scale.set(1.1,1.1,.9)}
   if(i){c.bits={};for(const b in g.bits)c.bits[b]={w:g.bits[b].w.clone(),box:g.bits[b].box}}for(const b in c.bits)mover(c.bits[b].w);c.visible=false;scene.add(c);foes.push({g:c,on:false,id:0,v:v3(0,0,0),sd:i?1:-1})}}
 const NMIN=22,aimV=v3(0,0,-140),fa=v3(0,0,0),fb=v3(0,0,0);   /* NMIN: hits that bring you down */
 /* closest approach during this step of a point moving at v and a target moving at w */
 function near(p,v,o,w,dt){fa.copy(p).sub(o);fb.copy(v).sub(w).multiplyScalar(dt);const l=fb.lengthSq(),t=l?clamp(fa.dot(fb)/l,0,1):0;return fa.addScaledVector(fb,-t).length()}
-function clearFoes(){for(const f of foes){f.on=false;f.g.visible=false}flak=[];trk.length=0;foeT=11;wave=0;tgt=null;tgtT=0;aimV.set(0,0,-140)}
+function clearFoes(){for(const f of foes){f.on=false;f.g.visible=false}flak=[];trk.length=0;foeT=5;wave=0;tgt=null;tgtT=0;aimV.set(0,0,-140)}
 function spawnFoe(f,late=0){f.on=true;f.id++;f.hp=100;f.go='in';f.t=0;f.a=-430-late*130;f.u=P.x-mid(P.s)+f.sd*14;f.y=P.y+16;f.yaw=P.yaw;f.pitch=f.bank=f.vap=0;f.ph=rnd(0,6);f.gun=.8+late*.9;f.rounds=0;f.stay=rnd(15,19);f.g.visible=false;f.fresh=true;const n=6+foes.indexOf(f)*2;tipsL[n].length=tipsL[n+1].length=0}
 /* where you were when you passed this point */
 function track(s,o){let i=trk.length-1;while(i>0&&trk[i].s>s)i--;const a=trk[i],b=trk[i+1];if(!a)return o.set(P.x,P.y,0);if(!b)return o.set(a.x,a.y,0);const k=clamp((s-a.s)/Math.max(.01,b.s-a.s),0,1);return o.set(lerp(a.x,b.x,k),lerp(a.y,b.y,k),0)}
@@ -1019,7 +1019,8 @@ function splashFoe(f,mine){f.on=false;if(mine)P.kills++;else P.wk++;burst(f.g,f.
 function enemies(dt){
   const live=state==='play';if(live){const l=trk[trk.length-1];if(!l||P.s-l.s>6){trk.push({s:P.s,x:P.x,y:P.y});if(trk.length>130)trk.shift()}
     vel.copy(dir).multiplyScalar(P.sp).add(kick);aimV.lerp(vel,1-Math.exp(-1.6*dt));   /* their aim lags behind your turns */
-    if(!foes.some(f=>f.on)&&(foeT-=dt)<=0){foeT=rnd(7,10);wave++;spawnFoe(foes[wave%2]);if(wave>2&&wave%2)spawnFoe(foes[(wave+1)%2],1)}}
+    /* the next attack starts as soon as the last enemy is shot down or turns to leave; every other one is a pair */
+    if(!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(2,4);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1])spawnFoe(free[1],1)}}}
   for(const f of foes){if(!f.on)continue;const g=f.g;f.t+=dt;
     if(!live&&f.go!=='out'){f.go='out';f.t=0}
     /* how far ahead or behind it wants to be */
@@ -1028,7 +1029,7 @@ function enemies(dt){
     else if(f.go==='hunt'){goal=-80+10*Math.sin(clock*.7+f.ph);if(f.t>8&&!f.rounds){f.go='pass';f.t=0}}
     else if(f.go==='pass'){goal=140;if(f.a>95){f.go='front';f.t=0}}
     else if(f.go==='front'){goal=125+30*Math.sin(clock*.33+f.ph);hi=f.a<60?300:225;if(f.t>f.stay){f.go='out';f.t=0}}
-    else{goal=f.a+400;hi=310;if(f.a>1500||f.t>12){f.on=false;g.visible=false;continue}}
+    else{goal=f.a+400;hi=310;if(f.a>900||f.t>9){f.on=false;g.visible=false;continue}}
     const want=clamp((goal-f.a)*(f.go==='front'?.5:.8),lo-P.sp,hi-P.sp);f.da=lerp(f.fresh?want:f.da,want,1-Math.exp(-1.6*dt));f.a+=f.da*dt;
     const s=P.s+f.a,w=ss(-30,100,f.a);track(s,fa);
     /* over the top as it passes, so it clears you and the wingmen */
