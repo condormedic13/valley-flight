@@ -1315,20 +1315,20 @@ function draw(dt){drawVapour();
   jetSun.value+=(sunSeen(P.x,P.y,P.s)-jetSun.value)*Math.min(1,dt*8);aimSun(V.set(P.x+Math.sin(P.yaw)*200,P.y*.6,-P.s-Math.cos(P.yaw)*200));
 }
 /* ---------- Film camera ----------
-   A string of shots, each a few seconds, chosen at random and dropped if the ground gets in the way. */
-let shotNow=null,shotWas='';const eyeAt=v3(0,0,0),seeAt=v3(0,0,0),SHOTS={
+   A new angle every three seconds, never the same one twice in a row, and sooner if the ground gets in the way. */
+const SHOT=3;let shotNow=null,shotWas='';const eyeAt=v3(0,0,0),seeAt=v3(0,0,0),SHOTS={
   /* standing still beside the flight path while the jet goes by, on a long lens */
-  pass:{len:9,w:3,set(o){const d=rnd(230,330)*P.sp/140,s=P.s+Math.cos(P.yaw)*d,x=ARENA?P.x+Math.sin(P.yaw)*d:mid(s)+clamp(P.x-mid(P.s),-45,45);o.p.set(x+Math.cos(P.yaw)*o.sd*rnd(24,42),P.y+rnd(-22,8),-s+Math.sin(P.yaw)*o.sd*30);o.p.y=Math.max(o.p.y,groundAt(o.p.x,-o.p.z)+4)},
-    at(o){eyeAt.copy(o.p);seeAt.copy(me.position)},fov:()=>clamp(2*Math.atan(15/cam.position.distanceTo(me.position))*57.3,8,58),end:o=>o.t>1&&V.copy(me.position).sub(o.p).dot(dir)>170},
+  pass:{w:3,set(o){const d=rnd(230,330)*P.sp/140,s=P.s+Math.cos(P.yaw)*d,x=ARENA?P.x+Math.sin(P.yaw)*d:mid(s)+clamp(P.x-mid(P.s),-45,45);o.p.set(x+Math.cos(P.yaw)*o.sd*rnd(24,42),P.y+rnd(-22,8),-s+Math.sin(P.yaw)*o.sd*30);o.p.y=Math.max(o.p.y,groundAt(o.p.x,-o.p.z)+4)},
+    at(o){eyeAt.copy(o.p);seeAt.copy(me.position)},fov:()=>clamp(2*Math.atan(15/cam.position.distanceTo(me.position))*57.3,8,58)},
   /* close in off the wingtip */
-  wing:{len:6,w:2,at(o){rel(o.sd*(13+o.t*.2),3.2-o.t*.2,13-o.t*1.7);aimAt(-1,.2)},fov:()=>55},
+  wing:{w:2,at(o){rel(o.sd*(13+o.t*.2),3.2-o.t*.2,13-o.t*1.7);aimAt(-1,.2)},fov:()=>55},
   /* in front, looking back at the jet and whatever is behind it */
-  nose:{len:6,w:2,at(o){rel(o.sd*(8-o.t*2.2),2.2+o.t*.25,-25+o.t*.5);aimAt(0,.4)},fov:()=>44},
-  orbit:{len:8,w:2,at(o){const a=o.a+o.t*.3*o.sd;rel(Math.sin(a)*35,7+3*Math.sin(o.t*.4),Math.cos(a)*35);aimAt(0,0)},fov:()=>42},
+  nose:{w:2,at(o){rel(o.sd*(8-o.t*2.2),2.2+o.t*.25,-25+o.t*.5);aimAt(0,.4)},fov:()=>44},
+  orbit:{w:2,at(o){const a=o.a+o.t*.3*o.sd;rel(Math.sin(a)*35,7+3*Math.sin(o.t*.4),Math.cos(a)*35);aimAt(0,0)},fov:()=>42},
   /* down behind the engines, wide */
-  low:{len:5,w:1.5,at(o){rel(o.sd*(5-o.t*.8),-2.6+o.t*.5,19-o.t*.4);aimAt(-16,1.6)},fov:()=>74},
+  low:{w:1.5,at(o){rel(o.sd*(5-o.t*.8),-2.6+o.t*.5,19-o.t*.4);aimAt(-16,1.6)},fov:()=>74},
   /* high above, coming down */
-  crane:{len:7,w:1.5,at(o){rel(o.sd*(14-o.t*2),30-o.t*3.2,34-o.t);aimAt(-10,0)},fov:()=>50}};
+  crane:{w:1.5,at(o){rel(o.sd*(14-o.t*2),30-o.t*3.2,34-o.t);aimAt(-10,0)},fov:()=>50}};
 /* the jet's heading, eased, so close shots stay level and calm while it rolls about in front of the lens */
 let fYaw=0;const rel=(x,y,z)=>{const c=Math.cos(fYaw),n=Math.sin(fYaw);eyeAt.set(P.x+c*x-n*z,P.y+y,-P.s+n*x+c*z)},aimAt=(z,y)=>seeAt.set(P.x-Math.sin(fYaw)*z,P.y+y,-P.s+Math.cos(fYaw)*z);
 /* can the jet be seen from there, and is there ground in the way? */
@@ -1336,7 +1336,7 @@ const inView=p=>{if(p.y<groundAt(p.x,-p.z)+1.8)return false;for(let i=1;i<8;i++)
 function nextShot(){const chased=foes.some(f=>f.on&&f.go==='hunt'&&f.a>-160);let o;for(let n=0;n<14;n++){let k='orbit';if(n<12){const l=Object.keys(SHOTS).filter(k=>k!==shotWas),w=k=>SHOTS[k].w*(chased&&k==='nose'?4:1);let q=Math.random()*l.reduce((a,k)=>a+w(k),0);k=l.find(k=>(q-=w(k))<0)||l[0]}
     o={k,t:0,bad:0,sd:Math.random()<.5?-1:1,a:rnd(0,6.28),p:v3(0,0,0)};fYaw=P.yaw;SHOTS[k].set?.(o);SHOTS[k].at(o);if(inView(eyeAt))break}
   shotWas=o.k;return o}
-function filming(dt){let o=shotNow,cut=false;if(o){const S=SHOTS[o.k];o.t+=dt;o.bad=o.see?0:o.bad+dt;if(o.t>S.len||S.end?.(o)||o.bad>.25)o=null}
+function filming(dt){let o=shotNow,cut=false;if(o){o.t+=dt;o.bad=o.see?0:o.bad+dt;if(o.t>SHOT-.001||o.bad>.25)o=null}
   if(!o){o=shotNow=nextShot();cut=true}
   fYaw=wrapPi(fYaw+wrapPi(P.yaw-fYaw)*(1-Math.exp(-3.5*dt)));SHOTS[o.k].at(o);o.see=inView(eyeAt);eyeAt.y=Math.max(eyeAt.y,groundAt(eyeAt.x,-eyeAt.z)+2);
   cam.position.copy(eyeAt);camP.copy(eyeAt);camL.copy(seeAt);cam.up.set(0,1,0);cam.lookAt(seeAt);
