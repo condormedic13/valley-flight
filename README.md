@@ -4,13 +4,14 @@ A browser jet game: fly a fighter through a flooded mountain valley, dodge enemy
 
 - `index.html` is the whole game (three.js loads from a CDN).
 - `terrain.png` is the saved heightmap. To make a new one, edit and run `node tools/make-terrain.js`.
+- `terrain-crags.png` and `arena-crags.png` are what the game loads: the same maps with cliffs, ledges and jagged ridges carved in. After changing a heightmap, run `node tools/make-crags.js terrain` or `node tools/make-crags.js arena`.
 
 To run it locally, serve this folder with any web server and open it in a browser.
 
 ## Maps
 
-- **Valley**: the flooded valley (`terrain.png`).
-- **Arena**: an open field ringed by mountains, 5.6 km on a side, with a 1,500 m ceiling (`arena.png`).
+- **Valley**: the flooded valley (`terrain-crags.png`).
+- **Arena**: an open field ringed by mountains, 5.6 km on a side, with a 1,500 m ceiling (`arena-crags.png`).
 
 Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `tools/make-terrain.js`; add `arena` to build the second.
 

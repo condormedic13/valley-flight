@@ -105,7 +105,7 @@ const mid=ARENA?()=>0:s=>140*Math.sin(s/620)+60*Math.sin(s/270+1.3)+220*Math.sin
 const bend=ARENA?()=>0:s=>Math.atan(140/620*Math.cos(s/620)+60/270*Math.cos(s/270+1.3)+220/1700*Math.cos(s/1700+.5));
 const half=s=>118+20*Math.sin(s/480);
 /* coarse grid, finest along the shores */
-const CL=400;const ROWS=25,NCH=14,ST=CL/ROWS,U=[0,40,72,90,99,108,117,126,135,144,153,163,174,188,205,220,236,252,269,287,306,326,348,372,398,427,460,498,542,594,656,730,820,990];if(ARENA){U.length=0;for(let u=0;u<=2800;u+=28)U.push(u)}
+const CL=400;const ROWS=ARENA?25:40,NCH=14,ST=CL/ROWS,U=[0,40,72,90,99,108,117,126,135,144,153,163,174,188,205,220,236,252,269,287,306,326,348,372,398,427,460,498,542,594,656,730,820,990];if(ARENA){U.length=0;for(let u=0;u<=2800;u+=24)U.push(u)}else for(let i=U.length-1;i>0;i--)if(U[i]>150&&U[i]<=656)U.splice(i,0,(U[i]+U[i-1])/2);
 const COLS=[...U.slice(1).reverse().map(u=>-u),...U],NC=COLS.length,colU=k=>COLS[k];
 /* damage: craters listed per terrain chunk they touch; a = depth dug, r = radius */
 const scars=new Map();
@@ -118,11 +118,11 @@ function height(u,s){const h=rawHeight(u,s),l=scars.get(Math.floor(s/CL));if(!l)
   let d=0;for(const c of l){const q=((u-c.u)**2+(s-c.s)**2)/(c.r*c.r);if(q<1)d=Math.max(d,c.a*(1-q))}
   return d?Math.max(Math.min(h,3),h-d):h}
 const burnt=(u,s)=>{const l=scars.get(Math.floor(s/CL));let b=0;if(l)for(const c of l){const q=((u-c.u)**2+(s-c.s)**2)/(c.r*c.r*2.4);if(q<1)b=Math.max(b,Math.min(1,c.a/9)*(1-q*q))}return b};
-/* ---------- The terrain is one eroded heightmap, made once by tools/make-terrain.js and only read here.
+/* ---------- The terrain is one eroded heightmap, made once by tools/make-terrain.js and tools/make-crags.js, and only read here.
    16-bit grey PNG: x = u, y = s (wraps), metres = value / 20 - 20 ---------- */
 let MAP,NU,NS,CELL;const FLOOD=12;
 async function loadMap(tell){
-  const r=await fetch(ARENA?'arena.png':'terrain.png');if(!r.ok)throw Error(r.status);
+  const r=await fetch(ARENA?'arena-crags.png':'terrain-crags.png');if(!r.ok)throw Error(r.status);
   const rd=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;tell(got)}
   const f=new Uint8Array(await new Blob(parts).arrayBuffer()),dv=new DataView(f.buffer),idat=[];
   for(let p=8;p<f.length;){const n=dv.getUint32(p),t=String.fromCharCode(...f.subarray(p+4,p+8));if(t==='IHDR'){NU=dv.getUint32(p+8);NS=dv.getUint32(p+12)}if(t==='IDAT')idat.push(f.subarray(p+8,p+8+n));p+=n+12}
@@ -199,9 +199,10 @@ const crack=(x,y,per,k)=>{const i=Math.floor(x),j=Math.floor(y);let a=9,b=9;for(
 function tex(d,w,h,wrap=T.RepeatWrapping){const t=new T.DataTexture(d,w,h);t.wrapS=t.wrapT=wrap;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t}
 function relief(n,f,k){const h=new Float32Array(n*n),d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++)h[y*n+x]=f(x/n,y/n);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=h[y*n+x],l=h[y*n+(x+n-1)%n],q=h[y*n+(x+1)%n],u=h[((y+n-1)%n)*n+x],v=h[((y+1)%n)*n+x],o=(y*n+x)*4;d[o]=a*255;d[o+1]=clamp(.5+(a-(l+q+u+v)/4)*9,0,1)*255;d[o+2]=clamp(.5+(q-l)*k,0,1)*255;d[o+3]=clamp(.5+(v-u)*k,0,1)*255}return tex(d,n,n)}
-const rockTex=relief(512,(x,y)=>{let v=0,a=.5,p=5;const wx=x+.05*pn(x*4,y*4,4,9),wy=y+.05*pn(x*4,y*4,4,10);for(let o=0;o<6;o++,p*=2,a*=.52)v+=a*(1-Math.abs(2*pn((wx%1)*p,(wy%1)*p,p,o)-1));
-  const slab=pn((wx%1)*7,(wy%1)*7,7,11)*.6+pn((wx%1)*19,(wy%1)*19,19,12)*.4,step=Math.floor(slab*6)/6+ss(.7,1,slab*6%1)/6;
-  return clamp(v*.72+step*.42-.1-.07*(1-ss(0,.07,crack((wx%1)*13,(wy%1)*13,13,13)))*ss(.4,.6,pn(x*3,y*3,3,14)),0,1)},3);
+/* broken stone: every cell is a tilted flat face, and the lowest face wins, so faces meet in sharp edges */
+const chips=(x,y,per,k)=>{const i=Math.floor(x),j=Math.floor(y);let m=9;for(let p=-1;p<2;p++)for(let q=-1;q<2;q++){const X=(i+p+per)%per+k*97,Y=(j+q+per)%per,u=x-i-p-hash(X,Y),v=y-j-q-hash(X,Y+500),a=hash(X,Y+900)*6.283,z=.62*Math.hypot(u,v)+.55*(u*Math.cos(a)+v*Math.sin(a))+.5*hash(X,Y+1300);if(z<m)m=z}return m};
+const rockTex=relief(512,(x,y)=>{const wx=(x+.035*pn(x*5,y*5,5,9)+1)%1,wy=(y+.035*pn(x*5,y*5,5,10)+1)%1;let v=0,a=.5,p=6;for(let o=0;o<4;o++,p=p*2+1,a*=.53)v+=a*chips(wx*p,wy*p,p,o+20);
+  let r=0;a=.5;p=16;for(let o=0;o<4;o++,p*=2,a*=.55)r+=a*(1-Math.abs(2*pn(wx*p,wy*p,p,o)-1));return clamp(v*1.9+r*.3-.2,0,1)},5);
 const ROCKMEAN=[0,1].map(k=>{const d=rockTex.image.data;let a=0;for(let i=k;i<d.length;i+=4)a+=d[i];return(a/(d.length/4)/255).toFixed(4)}).join(',');
 const soilTex=relief(256,(x,y)=>clamp(.45*pn(x*6,y*6,6,20)+.3*pn(x*40,y*40,40,21)+.35*pn(x*110,y*110,110,22),0,1),1.6);
 /* rock layers: 128 m of beds of uneven thickness; R tone, G hardness (hard beds stand proud), B slope of G */
@@ -210,7 +211,7 @@ const bedTex=(()=>{const n=512,d=new Uint8Array(n*4),e=[];for(let y=0,k=0;y<n;k+
 /* the heightmap again, as slopes (RG) and how sunken each spot is, near (B) and wide (A) */
 const slopeTex=(()=>{const st=R.capabilities.maxTextureSize<NS?2:1,n=NS/st,d=new Uint8Array(NU*n*4),wr=j=>((j%NS)+NS)%NS*NU,at=(i,j)=>MAP[wr(j)+clamp(i,0,NU-1)];
   for(let q=0,o=0;q<n;q++){const j=q*st,J=wr(j),U=wr(j+1),D=wr(j-1);for(let i=0;i<NU;i++,o+=4){const h=MAP[J+i];
-    d[o]=clamp(.5+(MAP[J+Math.min(i+1,NU-1)]-MAP[J+Math.max(i-1,0)])/(2*CELL)/3.2,0,1)*255;d[o+1]=clamp(.5+(MAP[U+i]-MAP[D+i])/(2*CELL)/3.2,0,1)*255;
+    d[o]=clamp(.5+(MAP[J+Math.min(i+1,NU-1)]-MAP[J+Math.max(i-1,0)])/(2*CELL)/5,0,1)*255;d[o+1]=clamp(.5+(MAP[U+i]-MAP[D+i])/(2*CELL)/5,0,1)*255;
     d[o+2]=clamp(.5+((at(i-3,j)+at(i+3,j)+at(i,j-3)+at(i,j+3))/4-h)/16,0,1)*255;d[o+3]=clamp(.5+((at(i-16,j)+at(i+16,j)+at(i,j-16)+at(i,j+16))/4-h)/90,0,1)*255}}
   return tex(d,NU,n)})();
 /* how much of the sun a point sees past the mountains, 0..1 with a soft edge */
@@ -362,7 +363,7 @@ const water=new T.Mesh(ribbon(),new T.ShaderMaterial({uniforms:wu,lights:true,tr
   void main(){
     float s=s0+position.z,a=position.x+u0;vR=vec2(a,s);
     vec4 worldPosition=vec4(mid(s)+a,0.,-s,1.);
-    float bed=texture2D(tBedH,vec2(a/${BSPAN}.+.5,(s/16.+.5)/${BH}.)).r,fade=1.-smoothstep(300.,900.,abs(position.z));fade*=1.-smoothstep(60.,220.,abs(position.x));
+    float bed=texture2D(tBedH,vec2(a/${BSPAN}.+.5,(s/${ST}.+.5)/${BH}.)).r,fade=1.-smoothstep(300.,900.,abs(position.z));fade*=1.-smoothstep(60.,220.,abs(position.x));
     vH=(texture2D(tA,worldPosition.xz/173.).r+texture2D(tB,worldPosition.xz/31.).r)*mix(.12,1.,smoothstep(.2,4.,-bed))*fade;
     worldPosition.y=vH;vW=worldPosition.xyz;vS=skyAt(vec3(.3,1.,.6))+skyAt(vec3(0.,.35,1.));
     vec3 transformedNormal=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
@@ -376,7 +377,7 @@ const water=new T.Mesh(ribbon(),new T.ShaderMaterial({uniforms:wu,lights:true,tr
   #include <shadowmask_pars_fragment>
   ${SKYFN}${SUNFN}uniform vec3 SC;uniform sampler2D tA,tB,tBedH,tWake,tFoam,tMir;uniform mat4 mMat;uniform float t;uniform vec3 SUN;varying vec3 vW,vS;varying vec2 vR;varying float vH;
   void main(){
-    vec4 bed=texture2D(tBedH,vec2(vR.x/${BSPAN}.+.5,(vR.y/16.+.5)/${BH}.));
+    vec4 bed=texture2D(tBedH,vec2(vR.x/${BSPAN}.+.5,(vR.y/${ST}.+.5)/${BH}.));
     float depth=max(0.,vH-bed.r),open=smoothstep(.2,3.5,-bed.r),lit=sunAt(vW+vec3(0.,1.,0.),7.);if(lit>0.)lit*=getShadowMask();
     vec4 A=texture2D(tA,vW.xz/173.),B=texture2D(tB,vW.xz/31.);
     vec2 slope=(A.yz+B.yz)*mix(.4,1.,open);
@@ -512,16 +513,21 @@ const terMat=surface(new T.MeshStandardMaterial({vertexColors:true,envMapIntensi
    if(w.y>0.){a=textureLod(tRock,p.xz,l);g+=k*w.y*vec3(a.b-.5,0.,a.a-.5);o+=a.rg*w.y;}
    if(w.z>0.){a=textureLod(tRock,p.xy,l);g+=k*w.z*vec3(a.b-.5,a.a-.5,0.);o+=a.rg*w.z;}return o;}
  `,`
- vec4 mp=texture2D(tSlope,vMU);vec2 hg=(mp.rg-.5)*3.2;float burn=vAx.z,y=vL.y;
- vec3 F=normalize(vF),M=normalize(vec3(-hg.x,1.,hg.y-hg.x*vAx.x)),N=normalize(mix(M,F,max(.3,burn)));
- vec3 w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;w=max(w-.05,0.);w/=w.x+w.y+w.z;   /* a side that counts for under 5% is not looked up */
- vec3 X=dFdx(vL),Y=dFdy(vL);float pa=length(X),pb=length(Y),pm=max(pow(min(pa,pb),.6)*pow(max(pa,pb),.4),1e-4),near=1.-smoothstep(.16,.32,pm/6.25),lod=log2(pm*5.12);   /* pm: metres per pixel. near: 0 where a whole 6 m rock pattern is only a few pixels */
- vec3 g=vec3(0.);vec2 r1=vec2(${ROCKMEAN}),r2=tri(vL/25.,lod+2.,w,1.,g),r3=tri(vL/100.,lod,w,.8,g);if(near>0.)r1=mix(r1,tri(vL/6.25,lod+4.,w,.8*near,g),near);   /* rock in three sizes: 6, 25 and 100 m */
- float rh=r3.x*.4+r2.x*.35+r1.x*.25,flatness=min(M.y,F.y);
+ vec4 mp=texture2D(tSlope,vMU);vec2 hg=(mp.rg-.5)*5.;float burn=vAx.z,y=vL.y;
+ vec3 F=normalize(vF),M=normalize(vec3(-hg.x,1.,hg.y-hg.x*vAx.x)),N=normalize(mix(M,F,max(.1,burn)));
+ vec3 w=N*N;w*=w*w;w/=w.x+w.y+w.z;w=max(w-.1,0.);w/=w.x+w.y+w.z;   /* a side that counts for under 10% is not looked up */
+ vec3 X=dFdx(vL),Y=dFdy(vL);float pa=length(X),pb=length(Y),pm=max(pow(min(pa,pb),.6)*pow(max(pa,pb),.4),1e-4),near=cameraPosition.y<0.?0.:1.-smoothstep(.1,.2,pm/6.25),lod=log2(pm*5.12);   /* pm: metres per pixel. near: 0 where a whole 6 m rock pattern is only a few pixels, and in the reflection */
+ vec3 g=vec3(0.);vec2 r1=vec2(${ROCKMEAN}),r2=tri(vL/25.,lod+2.,w,2.5,g),r3=tri(vL/100.,lod,w,2.3,g);if(near>0.)r1=mix(r1,tri(vL/6.25,lod+4.,w,1.7*near,g),near);   /* rock in three sizes: 6, 25 and 100 m */
+ float rh=r3.x*.4+r2.x*.35+r1.x*.25,flatness=mix(M.y,min(M.y,F.y),.35);
  vec4 soil=texture2D(tSoil,vL.xz/8.),soil2=texture2D(tSoil,vL.xz/50.);
  /* layered strata: beds follow height, gently folded, and show on steep faces */
  vec4 bed=texture2D(tBed,vec2(.5,(y+8.*sin(vL.z*.015708+vL.x*.007)+2.2*sin(vL.z*.047124-vL.x*.017)+(r1.x-.5)*1.6+vAx.w*40.)/128.));float face=1.-smoothstep(.72,.93,N.y);
- vec3 rock=vColor*mix(.5,1.35,rh)*mix(.8,1.12,r1.y);rock*=mix(vec3(1.),mix(vec3(.55,.5,.52),vec3(1.4,1.3,1.16),bed.r),.85*face);
+ vec3 rock=vColor*mix(.5,1.35,rh)*mix(.8,1.12,r1.y);rock*=mix(vec3(1.),mix(vec3(.62,.58,.6),vec3(1.32,1.24,1.12),bed.r),face*mix(.25,.8,smoothstep(.3,.7,r3.x+(soil2.r-.5)*.6)));
+ rock=mix(vec3(dot(rock,vec3(.36,.44,.2))),rock,.72);   /* stone is greyer than sand */
+ float cut=(r3.y-.5)*1.3+(r2.y-.5)*1.3+(r1.y-.5)*.8;rock*=clamp(1.+cut*1.5,.3,1.7);   /* dark cracks, bright broken edges, at every size */
+ rock*=mix(1.,mix(.72,1.2,soil2.r)*mix(.86,1.12,soil.r),face);   /* water stains running down the cliffs */
+ float hollow=smoothstep(.36,.66,mp.b);rock*=mix(1.16,.8,hollow);   /* worn edges are pale, clefts are dark */
+ float scree=smoothstep(.60,.72,M.y)*(1.-smoothstep(.84,.92,M.y))*smoothstep(.47,.56,mp.a+(r2.x-.5)*.08);rock=mix(rock,mix(vColor,vec3(.3,.28,.26),.55)*mix(.5,1.35,r1.x)*mix(.8,1.15,soil.r),scree*.8);   /* broken stone gathered below the cliffs */
  g+=(vec3(0.,1.,0.)-N*N.y)*(bed.b-.5)*1.1*face;
  vec3 base=rock;sRough=mix(.95,.74,rh);
  /* grass: only on gentle ground, thinning out with height */
@@ -530,7 +536,7 @@ const terMat=surface(new T.MeshStandardMaterial({vertexColors:true,envMapIntensi
  vec3 green=mix(vec3(.085,.135,.035),vec3(.24,.215,.075),smoothstep(.25,.75,soil2.r+(r3.x-.5)*.5))*mix(.55,1.4,soil.r);
  base=mix(base,green,grass);sRough=mix(sRough,.94,grass);g=mix(g,vec3(soil.b-.5,0.,soil.a-.5)*1.1,grass);
  /* snow: high up, and nothing steeper than 40 degrees */
- float snow=smoothstep(.766,.83,flatness)*smoothstep(0.,34.,y-(168.+vAx.w*70.)+(r3.x-.5)*50.)*(1.-burn);
+ float snow=smoothstep(.766,.815,M.y-max(0.,.5-r2.x)*.12)*smoothstep(0.,30.,y-(150.+vAx.w*70.)+(r3.x-.5)*60.+(mp.b-.5)*90.)*(1.-burn);
  base=mix(base,vec3(.86,.89,.94)*mix(.92,1.04,soil.r),snow);sRough=mix(sRough,.52,snow);g=mix(g,vec3(soil2.b-.5,0.,soil2.a-.5)*.35,snow);
  /* waterline: dark, wet, shiny stone */
  float wet=1.-smoothstep(2.,4.2,y+(r2.x-.5)*2.);base=mix(base,vec3(dot(base,vec3(.33)))*vec3(.13,.145,.165),wet);sRough=mix(sRough,.3,wet);g*=1.-.4*wet;glare=1.-.86*wet;   /* rough stone hides most of its own glare from the low sun */
@@ -606,6 +612,8 @@ if(ARENA){const g=new T.BufferGeometry(),E=[];for(let v=2770,d=60;v<9000;v+=d,d*
   const n=L.length,p=[],no=[],c=[],m=[],x=[],ix=[],inn=v=>Math.abs(v)<2771;for(const z of L)for(const u of L){const H=(a,b)=>rawHeight(a,b+2800),h=H(u,z),k=inn(u)&&inn(z);V.set(H(u-30,z)-H(u+30,z),60,H(u,z+30)-H(u,z-30)).normalize();p.push(u,h-(k?14:0),-z);no.push(V.x,V.y,V.z);const w=noise(z/600,41)*4,q=Math.min(3,Math.floor(w));tc.copy(ROCKS[q]).lerp(ROCKS[q+1],ss(.3,.7,w-q));c.push(tc.r,tc.g,tc.b);const[fu,fz]=beyond(u,z);m.push((fu/CELL+NU/2+.5)/NU,((fz+2800)/CELL+.5)/NS);x.push(0,1,0,noise(z/480,53))}
   for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){if(inn(L[i])&&inn(L[i+1])&&inn(L[j])&&inn(L[j+1]))continue;const a=j*n+i;ix.push(a,a+1,a+n,a+1,a+n+1,a+n)}
   for(const[k,a,z]of[['position',p,3],['normal',no,3],['color',c,3],['mapUV',m,2],['aux',x,4]])g.setAttribute(k,new T.Float32BufferAttribute(a,z));g.setIndex(ix);const f=new T.Mesh(g,terMat);f.position.z=-2800;f.frustumCulled=false;scene.add(f);self.farLand=f}
+/* a stretch is drawn from the water outwards, so the rock behind is already hidden and costs nothing */
+const OUTWARD=[...Array(NC-1).keys()].sort((a,b)=>Math.abs(a+1-NC/2)-Math.abs(b+1-NC/2));
 function build(c,n){
   c.n=n;c.dirty=false;const A=c.A,s0=n*CL,st=ST,PX=c.X,PY=c.Y,g=c.m.geometry.attributes,P=g.position.array,N=g.normal.array,K=g.color.array,MU=g.mapUV.array,AX=g.aux.array;
   c.m.position.z=-s0;
@@ -623,7 +631,7 @@ function build(c,n){
     if(ay<-3.6&&PY[b]<-3.6&&PY[d]<-3.6)b=d=a;   /* too deep to be seen: not drawn */
     for(const i of[a,b,d]){P[o]=PX[i];P[o+1]=PY[i];P[o+2]=-(i/NC|0)*st;if(ARENA){soft(i);N[o]=V.x;N[o+1]=V.y;N[o+2]=V.z}else{N[o]=nx;N[o+1]=ny;N[o+2]=nz}const e=i*9,t=o/3;K[o]=A[e];K[o+1]=A[e+1];K[o+2]=A[e+2];MU[t*2]=A[e+3];MU[t*2+1]=A[e+4];for(let q=0;q<4;q++)AX[t*4+q]=A[e+5+q];o+=3}
   };
-  for(let r=0;r<ROWS;r++)for(let k=0;k<NC-1;k++){const a=r*NC+k,b=a+1,d=a+NC,e=d+1;if((r+k)&1){tri(a,b,d);tri(b,e,d)}else{tri(a,b,e);tri(a,e,d)}}
+  for(let r=0;r<ROWS;r++)for(const k of OUTWARD){const a=r*NC+k,b=a+1,d=a+NC,e=d+1;if((r+k)&1){tri(a,b,d);tri(b,e,d)}else{tri(a,b,e);tri(a,e,d)}}
   for(const k in g)g[k].needsUpdate=true;
   {let a=1e9,b=-1e9,y=0;for(let i=0;i<PX.length;i++){a=Math.min(a,PX[i]);b=Math.max(b,PX[i]);y=Math.max(y,PY[i])}y+=16;const q=c.m.geometry.boundingSphere;q.center.set((a+b)/2,y/2,-CL/2);q.radius=Math.hypot((b-a)/2,y/2+8,CL/2)+12}   /* the whole stretch, tree tops included */
   const hf=T.DataUtils.toHalfFloat;if(!ARENA)for(let r=0;r<ROWS;r++){const s=s0+r*st,x0=mid(s)-BSPAN/2,j=r*NC;let k=0,o=((n*ROWS+r)%BH+BH)%BH*BW*4;for(let i=0;i<BW;i++,o+=4){const x=x0+(i+.5)/BW*BSPAN;while(k<NC-2&&PX[j+k+1]<x)k++;const f=clamp((x-PX[j+k])/(PX[j+k+1]-PX[j+k]),0,1);
