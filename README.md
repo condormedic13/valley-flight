@@ -11,7 +11,7 @@ To run it locally, serve this folder with any web server and open it in a browse
 ## Maps
 
 - **Valley**: the flooded valley (`terrain-crags.png`).
-- **Arena**: an open field ringed by mountains, 5.6 km on a side, with a 1,500 m ceiling (`arena-crags.png`).
+- **Arena**: an open field ringed by mountains, 5.6 km on a side, with a 4,000 m ceiling (2,500 m in the valley) (`arena-crags.png`).
 
 Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `tools/make-terrain.js`; add `arena` to build the second.
 

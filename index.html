@@ -34,7 +34,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 .duo #hud{left:50%}.duo #rl{display:none}.duo.tall #hud{left:0;top:50%}.duo.tall #film{width:100%;height:50%}
 .big{font-weight:700;font-size:clamp(28px,5vw,42px);line-height:1}
 #rl{left:20px;top:16px;font-weight:700;background:#e23a1f;padding:4px 10px;border-radius:4px}.touch #rl{top:80px}
-#ft{left:110px;top:16px;width:270px;padding:10px 12px;border-radius:4px;background:#1a1424d9;color:#fff;font-size:13px;line-height:1.5;text-shadow:none;font-variant-numeric:tabular-nums}#ft div{display:flex;justify-content:space-between;gap:12px}#ft b{font-weight:600}#ft .tt{font-weight:700;font-size:15px}.touch #ft{left:20px;top:120px}
+#ft{left:110px;top:72px;width:270px;padding:10px 12px;border-radius:4px;background:#1a1424d9;color:#fff;font-size:13px;line-height:1.5;text-shadow:none;font-variant-numeric:tabular-nums}#ft div{display:flex;justify-content:space-between;gap:12px}#ft b{font-weight:600}#ft .tt{font-weight:700;font-size:15px}.touch #ft{left:20px;top:120px}
 #tr{right:20px;top:16px;display:flex;gap:8px;pointer-events:auto}
 #tr button{min-height:44px;padding:0 14px;font-size:15px}
 #bl{left:20px;bottom:18px;width:min(230px,42vw)}#br{right:20px;bottom:18px;text-align:right}#hgt{right:20px;bottom:66px;font-weight:700}
@@ -97,7 +97,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 /* ---------- Valley shape. s = distance flown (world z = -s), u = offset from the valley's centre line ---------- */
 const MAPS=['valley','arena'],asked=new URLSearchParams(location.search).get('map'),MAPNAME=MAPS.includes(asked)?asked:store.get('vf-map')==='arena'?'arena':'valley',ARENA=MAPNAME==='arena';store.set('vf-map',MAPNAME);
 /* The arena is a second heightmap, 5.6 km on a side, read by the same code: no bends, no water, and you can turn all the way round. Its middle is at x = 0, s = 2800. */
-const CEIL=ARENA?1500:200,AC0=2800,EDGE=2250;
+const CEIL=ARENA?4000:2500,AC0=2800,EDGE=2250;
 const hash=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
 function noise(x,y){const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);
   return lerp(lerp(hash(i,j),hash(i+1,j),f),lerp(hash(i,j+1),hash(i+1,j+1),f),g)}
@@ -290,9 +290,9 @@ function aimClouds(c){const i0=ARENA?0:Math.floor((P.s-620)/CGAP)-(state==='menu
 const CLOUDFN=(near,far,lit,was)=>`precision highp sampler3D;uniform sampler3D tN;uniform vec4 CL[${NCL}],HA[${NCL}],HM[${NCL}],HB[${NCL}];uniform float now,jit;
   float hg(float c,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5);}
   /* broken layer above the peaks */
-  float layer(vec3 p,bool fine){float h=(p.y-${LAYLO}.)/${LAYHI-LAYLO}.;if(h<0.||h>1.)return 0.;p.xz+=now*vec2(5.,3.);
+  float lift=0.;float layer(vec3 p,bool fine){float h=(p.y-${LAYLO}.)/${LAYHI-LAYLO}.;if(h<0.||h>1.)return 0.;p.xz+=now*vec2(5.,3.);
     float cov=texture(tN,vec3(p.xz/7300.,.31)).r,b=texture(tN,p/vec3(1650.,1150.,1650.)).r,k=smoothstep(0.,.12,h)*smoothstep(1.,.3,h);
-    float d=b*.75+cov*.55-.74-(1.-k)*.42;if(d<=0.)return 0.;
+    float d=b*.75+cov*.55-.74-(1.-k)*.42+lift;if(d<=0.)return 0.;
     if(fine){vec3 w=texture(tN,p/410.).gba;d-=(1.-dot(w,vec3(.6,.28,.12)))*.2*(1.-min(d*2.,.8));}return clamp(d*4.5,0.,1.);}
   /* how much of the cloud the jet has pushed aside here: 0 in the hole, above 1 where it is piled up around it */
   vec2 seg(vec3 p,vec4 a,vec4 b){vec3 d=b.xyz-a.xyz;float f=clamp(dot(p-a.xyz,d)/max(dot(d,d),.01),0.,1.);return vec2(length(p-a.xyz-d*f),mix(a.w,b.w,f));}
@@ -306,20 +306,20 @@ const CLOUDFN=(near,far,lit,was)=>`precision highp sampler3D;uniform sampler3D t
   float glowT(float t){return exp(-t)*.78+exp(-t*.3)*.2+.02;}
   /* returns light and what is still visible behind */
   vec4 clouds(vec3 eye,vec3 d,float D,float t0){
-    float c=dot(d,SUN),n=fract(52.9829189*fract(dot(gl_FragCoord.xy+jit*5.588238,vec2(.06711056,.00583715)))),T=1.;vec3 L=vec3(0.);
+    float c=dot(d,SUN),n=fract(52.9829189*fract(dot(gl_FragCoord.xy+jit*5.588238,vec2(.06711056,.00583715)))),T=1.,over=smoothstep(${LAYLO}.,${LAYHI+250}.,eye.y);vec3 L=vec3(0.);   /* over: looking down on the layer through thin clear air; the low clouds are then hidden under it */
     float rim=hg(c,.82)*.34,ph=rim+hg(c,.15)*.6+.03;vec3 top=skyAt(vec3(0.,1.,.2))*.8+skyAt(vec3(d.x,.45,d.z))*.2,low=skyAt(vec3(-d.x,.4,-d.z))*.42;
     for(int i=0;i<${NCL};i++){vec4 k=CL[i];vec3 s=k.w*vec3(1.5,.85,1.5),o=(eye-k.xyz)/s,v=d/s;float A=dot(v,v),B=dot(o,v),C=dot(o,o)-1.,q=B*B-A*C;if(q<=0.)continue;q=sqrt(q);
-      float a=max(t0,(-B-q)/A),b=min(D,(-B+q)/A);if(b<=a||T<.02)continue;float h=(b-a)/${near}.,hz=exp(-a*2.6e-4);vec3 S=vec3(0.);float T0=T;
-      for(int j=0;j<${near};j++){vec3 p=eye+d*(a+h*(float(j)+n));float r=puff(p,i,true);if(r<=.003)continue;
+      float a=max(t0,(-B-q)/A),b=min(D,(-B+q)/A);if(b<=a||T<.02||over>.99)continue;float h=(b-a)/${near}.,hz=exp(-a*2.6e-4);vec3 S=vec3(0.);float T0=T;
+      for(int j=0;j<${near};j++){vec3 p=eye+d*(a+h*(float(j)+n));float r=puff(p,i,true)*(1.-over);if(r<=.003)continue;
         float od=0.,st=k.w*${(.09*(1.55**was-1)/(1.55**lit-1)).toFixed(5)};vec3 l=p;for(int m=0;m<${lit};m++){l+=SUN*st;od+=puff(l,i,m<2)*st;st*=1.55;}
         float e=exp(-r*.085*h),up=clamp((p.y-k.y)/(k.w*.8)*.5+.5,0.,1.);S+=T*(1.-e)*(SC*ph*2.3*glowT(od*.085)*sunAt(p,12.)+mix(low,top,up)*(.5+.5*exp(-od*.03)));T*=e;if(T<.02)break;}
       L+=mix(skyAt(d)*(T0-T),S,hz);}
-    ${ARENA?`float dy=abs(d.y)<.01?(d.y<0.?-.01:.01):d.y,A0=(${LAYLO}.-eye.y)/dy,B0=(${LAYHI}.-eye.y)/dy;
-    if(T>.02){float a=max(t0,min(A0,B0)),b=min(min(D,11000.),max(A0,B0));if(b>a){b=min(b,a+(a>t0?1500.:900.));`:`if(d.y>.012&&T>.02){float a=max(t0,(${LAYLO}.-eye.y)/d.y),b=min(min(D,11000.),(${LAYHI}.-eye.y)/d.y);if(b>a){b=min(b,a+2600.);`}float h=(b-a)/${far}.,hz=exp(-a*1.7e-4)*(1.-smoothstep(5500.,10500.,a));vec3 S=vec3(0.);float T0=T;
+    float dy=abs(d.y)<.01?(d.y<0.?-.01:.01):d.y,A0=(${LAYLO}.-eye.y)/dy,B0=(${LAYHI}.-eye.y)/dy;
+    lift=over*.17;if(T>.02){float a=max(t0,min(A0,B0)),b=min(min(D,11000.),max(A0,B0));if(b>a){b=min(b,a+(a>t0?${ARENA?1500:2600}.:900.));float h=(b-a)/${far}.,hz=exp(-a*mix(1.7e-4,.7e-4,over))*(1.-smoothstep(5500.,10500.,a));vec3 S=vec3(0.);float T0=T;
       for(int j=0;j<${far};j++){vec3 p=eye+d*(a+h*(float(j)+n));float r=layer(p,true);if(r<=.003)continue;
         float od=0.,st=${(26*(1.7**was-1)/(1.7**lit-1)).toFixed(3)};vec3 l=p;for(int m=0;m<${lit};m++){l+=SUN*st;od+=layer(l,m<1)*st;st*=1.7;}
         float e=exp(-r*.016*h),up=clamp((p.y-${LAYLO}.)/${LAYHI-LAYLO}.,0.,1.);S+=T*(1.-e)*(SC*ph*3.*glowT(od*.016)+mix(low,top,up));T*=e;if(T<.02)break;}
-      float g=T0-T;L+=S*hz+skyAt(d)*g*(1.-hz);}}
+      float g=T0-T;L+=S*hz*(1.+.9*over)+skyAt(d)*g*(1.-hz);}}
     return vec4(L,T);}
 `;
 function air(shot,steps,tone){
@@ -411,11 +411,11 @@ const eq=new T.Vector4(),eC=new T.Vector4(),eP=new T.Plane(),UP=new T.Vector3(0,
    lap(name) says which effect is drawn from here on. Off unless the frame-time list is open. Uses the graphics card's own timer
    where the browser has one; otherwise it waits for the card to finish at every lap, which is slower but still fair. */
 const gl=R.getContext(),tq=gl.getExtension('EXT_disjoint_timer_query_webgl2');let prof=null;
-function stopwatch(wait){const p={cur:null,q:null,t0:0,open:[],sum:{},n:0,wait:wait||!tq},fb=gl.createFramebuffer(),tx=gl.createTexture(),px=new Uint8Array(4),old=gl.getParameter(gl.TEXTURE_BINDING_2D),was=gl.getParameter(gl.FRAMEBUFFER_BINDING);
+function stopwatch(wait){const p={cur:null,q:null,t0:0,open:[],sum:{},n:0,m:0,on:true,hit:false,wait:wait||!tq},fb=gl.createFramebuffer(),tx=gl.createTexture(),px=new Uint8Array(4),old=gl.getParameter(gl.TEXTURE_BINDING_2D),was=gl.getParameter(gl.FRAMEBUFFER_BINDING);
   gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindTexture(gl.TEXTURE_2D,old);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);gl.bindFramebuffer(gl.FRAMEBUFFER,was);
   const sync=()=>{const b=gl.getParameter(gl.FRAMEBUFFER_BINDING);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,b)};
   p.add=(k,ms)=>{p.sum[k]=(p.sum[k]||0)+ms};
-  p.lap=k=>{if(p.wait){sync();const t=performance.now();if(p.cur)p.add(p.cur,t-p.t0);p.t0=t}else{if(p.q){gl.endQuery(tq.TIME_ELAPSED_EXT);p.open.push([p.cur,p.q]);p.q=null}if(k){p.q=gl.createQuery();gl.beginQuery(tq.TIME_ELAPSED_EXT,p.q)}}p.cur=k};
+  p.lap=k=>{if(p.wait&&!p.on)return;if(p.wait){sync();const t=performance.now();if(p.cur)p.add(p.cur,t-p.t0);p.t0=t}else{if(p.q){gl.endQuery(tq.TIME_ELAPSED_EXT);p.open.push([p.cur,p.q]);p.q=null}if(k){p.q=gl.createQuery();gl.beginQuery(tq.TIME_ELAPSED_EXT,p.q)}}p.cur=k};
   p.read=()=>{if(p.open.length&&gl.getParameter(tq.GPU_DISJOINT_EXT)){for(const[,q]of p.open)gl.deleteQuery(q);p.open=[];return}while(p.open.length&&gl.getQueryParameter(p.open[0][1],gl.QUERY_RESULT_AVAILABLE)){const[k,q]=p.open.shift();p.add(k,gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6);gl.deleteQuery(q)}};
   return p}
 const lap=k=>{if(prof)prof.lap(k)};
@@ -483,7 +483,9 @@ function develop(src,to,place){let t=src;lap('Bloom');blooms.forEach(([d],i)=>{d
 function paint(dt=0){if(!duo){picture(dt,null);moved();return}
   picture(dt,filmRT);const W=cv.width,H=cv.height,w=filmRT.width,h=filmRT.height,tall=HH<innerHeight,a=tall?W:W>>1,b=tall?H>>1:H;lap('Split screen');
   if(rec){onto.u.o.value.set(0,0,1,1);area(0,H-h,w,h);onto.to(null);recFrame(duoRaw,w,h)}
-  showFilm(a,b);flip();trade();view.samples=2;fit(Math.ceil(HW*dpr*duoQ),Math.ceil(HH*dpr*duoQ));picture(0,null,()=>area(tall?0:W-a,0,a,b));area();trade();full();flip();moved()}
+  showFilm(a,b);const half=duoL>=HALF,again=half&&paneOK&&(paneOdd=!paneOdd);
+  if(!again){flip();trade();view.samples=2;const p=Math.ceil(HW*dpr*duoQ),q=Math.ceil(HH*dpr*duoQ);fit(p,q);if(half){pane.setSize(p,q);picture(0,pane);paneOK=true}else picture(0,null,()=>area(tall?0:W-a,0,a,b));area();trade();full();flip()}
+  if(half){lap('Split screen');onto.u.t.value=pane.texture;onto.u.o.value.set(0,0,1,1);area(tall?0:W-a,0,a,b);onto.to(null);onto.u.t.value=filmRT.texture;area();lap(null)}moved()}
 /* with the film camera on, leave out what the black bars cover, all but a strip that blur and lens effects reach into */
 let trim=true,banded;
 function band(){banded||=[...viewAir.rts,hdr,velRT,smear,fxRT];const b=trim?Math.max(0,finish.u.bar.value*Math.max(0,.5-cam.aspect/4.78)-.03):0;for(const t of banded){t.scissorTest=b>0;const y=Math.floor(t.height*b);t.scissor.set(0,y,t.width,t.height-2*y)}const e=b?b+2/hdr.height:0;down.u.lim.value.set(e,1-e)}
@@ -1086,7 +1088,7 @@ function onNose(f){fa.copy(me.position).sub(f.g.position);const d=fa.length();re
 function chase(f,dt){const g=f.g;fb.copy(g.position);if(f.fresh){f.yaw=P.yaw;f.pitch=0;f.fresh=false;f.wy=rnd(0,6)}
   const rx=Math.cos(P.yaw),rz=Math.sin(P.yaw),sd=f.sd*11,behind=f.go==='in'||f.go==='hunt';let rate=.8,sp=P.sp+f.da;
   if(f.go==='front'){ /* its own weaving course, turning back before it gets too far away */
-    const d=fb.distanceTo(me.position);rate=d>420?.62:.4;const t=d>420?1:0,a=f.yaw+.9*Math.sin(clock*.42+f.ph);fa.set(fb.x+Math.sin(a)*200,130+90*Math.sin(clock*.21+f.ph),fb.z-Math.cos(a)*200);if(t){V.copy(me.position).addScaledVector(dir,260);fa.lerp(V,.8)}sp=clamp(P.sp+f.da,105,165)}
+    const d=fb.distanceTo(me.position);rate=d>420?.62:.4;const t=d>420?1:0,a=f.yaw+.9*Math.sin(clock*.42+f.ph);fa.set(fb.x+Math.sin(a)*200,130+90*Math.sin(clock*.21+f.ph)+Math.max(0,P.y-400),fb.z-Math.cos(a)*200);if(t){V.copy(me.position).addScaledVector(dir,260);fa.lerp(V,.8)}sp=clamp(P.sp+f.da,105,165)}
   else if(f.go==='out'){V.copy(fb).sub(me.position).setY(0).normalize();fa.copy(fb).addScaledVector(V,300);fa.y+=150;sp=300}
   else{const over=f.go==='pass'?17:6;fa.copy(me.position).addScaledVector(dir,behind?-80+150:170);fa.x+=rx*sd;fa.z+=rz*sd;fa.y+=over+(foes[0].on&&foes[1].on?f.sd*9:0);if(f.go==='pass')rate=1.2}
   /* stay in the field, and off the ground */
@@ -1119,7 +1121,7 @@ function enemies(dt){
     if(ARENA)chase(f,dt);else{
     const s=P.s+f.a,w=ss(-30,100,f.a);track(s,fa);
     /* over the top as it passes, so it clears you and the wingmen */
-    const over=Math.exp(-((f.a/75)**2))*17,tu=lerp(fa.x-mid(Math.min(s,P.s))+f.sd*11,26*Math.sin(clock*.62+f.ph)+f.sd*10+.45*(P.x-mid(P.s)),w),ty=lerp(fa.y+6,(f.go==='out'?190:70)+20*Math.sin(clock*.45+f.ph*2)+.25*(P.y-70),w)+over+(foes[0].on&&foes[1].on?f.sd*9+9:0),k=1-Math.exp(-(f.a<0?4:1.9)*dt);
+    const over=Math.exp(-((f.a/75)**2))*17,tu=lerp(fa.x-mid(Math.min(s,P.s))+f.sd*11,26*Math.sin(clock*.62+f.ph)+f.sd*10+.45*(P.x-mid(P.s)),w),ty=lerp(fa.y+6,(f.go==='out'?190:70)+20*Math.sin(clock*.45+f.ph*2)+.25*(P.y-70)+.75*Math.max(0,P.y-250),w)+over+(foes[0].on&&foes[1].on?f.sd*9+9:0),k=1-Math.exp(-(f.a<0?4:1.9)*dt);
     f.u+=(tu-f.u)*k;f.y+=(ty-f.y)*k;let floor=0;for(const d of[0,45,100])floor=Math.max(floor,groundAt(mid(s+d)+f.u,s+d));if(f.y<floor+13)f.y+=(floor+13-f.y)*(1-Math.exp(-9*dt));
     fb.set(mid(s)+f.u,f.y,-s);
     if(f.fresh){f.v.copy(dir).multiplyScalar(P.sp);f.fresh=false}else if(dt>0){const o=f.yaw;fa.copy(fb).sub(g.position).divideScalar(dt);f.v.lerp(fa,1-Math.exp(-9*dt));const e=1-Math.exp(-7*dt),h=Math.hypot(f.v.x,f.v.z);f.yaw+=(Math.atan2(f.v.x,-f.v.z)-f.yaw)*e;f.pitch+=(clamp(Math.atan2(f.v.y,h),-.6,.6)-f.pitch)*e;f.bank+=(clamp((f.yaw-o)/dt*2.6,-1.25,1.25)-f.bank)*(1-Math.exp(-4*dt))}
@@ -1268,7 +1270,7 @@ function fly(dt){
       if(e>0){const home=wrapPi(Math.atan2(-ox,-oz)-P.yaw);if(Math.abs(home)>.9){P.out=e;turn=lerp(turn,Math.sign(home)*.95,e)}}}
     P.yaw=wrapPi(P.yaw+turn*dt)}
   else if(auto){const ty=bend(P.s)+inp.x*.38;turn=(ty-P.yaw)*2.4;P.yaw+=(ty-P.yaw)*(1-Math.exp(-2.4*dt))}
-  else{turn=inp.x*TURN;if(turn*P.yaw>0)turn*=clamp((1.25-Math.abs(P.yaw))/.25,0,1);P.yaw+=turn*dt}
+  else{turn=inp.x*TURN;if(turn*P.yaw>0)turn*=clamp((1.25-Math.abs(P.yaw))/.25,0,1);const u=P.x-mid(P.s),e=ss(560,760,Math.abs(u));if(e>0){const back=bend(P.s)-Math.sign(u)*.45-P.yaw;if(back*u<0)turn=lerp(turn,clamp(back*1.8,-.7,.7),e)}P.yaw+=turn*dt}
   let tp=inp.y*(ARENA?.85:.32);if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
   P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:inp.x*.95,-1.35,1.35)-P.bank)*(1-Math.exp(-3.5*dt));
   dir.set(Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));
@@ -1356,16 +1358,18 @@ function area(x,y,w,h){const q=x!==undefined,e=.01;if(q)for(const k of['setViewp
 /* the film fills its half of the screen: the middle of the picture, without the black bars. The video keeps the whole picture. */
 function showFilm(w,h){const a=cam.aspect,b=a>1.2?Math.max(0,.5-a/4.78)+.004:0,W=cv.width,H=cv.height,k=Math.max(w/W,h/(H*(1-2*b))),x=w/(W*k),y=h/(H*k);onto.u.o.value.set((1-x)/2,(1-y)/2,x,y);area(0,H-h,w,h);onto.to(null)}
 /* How sharp each half is, from best to fastest: [normal half, film]. A screen shows whole frames only, so being a little late
-   already halves the frame rate, and one small step may change nothing you can measure. So keep stepping until the frame rate
-   is back to what it was before the split. If even the last step does not help, drawing is not the limit but making the video
-   is: put most of the sharpness back and film every second frame. What worked is kept for the next recording. */
-const LEVELS=[[.75,1],[.55,.88],[.45,.76],[.38,.65],[.36,.55]];
-function level(l){duoL=l;duoQ=LEVELS[l][0]*Math.min(1,1.2/dpr);full()}
-function catchUp(m){if(m<Math.max(.0178,base*1.07))return;if(rec&&rec.slow)return;if(duoL<LEVELS.length-1)level(duoL+1);else if(rec){rec.slow=true;rec.fps=30;level(1)}}
+   already halves the frame rate, and one small step may change nothing you can measure. So keep stepping, in bigger strides the
+   later the frames are. From HALF on, the normal half is drawn every second frame. If the last step is still too slow, film
+   every second frame; and if all that gained nothing, drawing was not the limit, so put most of the sharpness back.
+   What worked is kept for the next recording. */
+const LEVELS=[[.75,1],[.55,.88],[.45,.72],[.36,.56],[.3,.45]],HALF=2,pane=new T.WebGLRenderTarget(4,4,{depthBuffer:false});let late0=null,paneOdd=false,paneOK=false;
+function level(l){duoL=l;duoQ=LEVELS[l][0]*Math.min(1,1.2/dpr);paneOK=false;full()}
+function catchUp(m){if(m<Math.max(.0178,Math.min(base*1.07,.0215))||rec&&rec.slow)return;late0||={l:duoL,m};const top=LEVELS.length-1;
+  if(duoL<top)level(Math.min(top,duoL+(m>.06?3:m>.036?2:1)));else if(rec){rec.slow=true;rec.fps=30;if(late0.l<2&&m>late0.m*.8)level(1)}}
 function setDuo(on){const tall=innerWidth<innerHeight;HW=on&&!tall?innerWidth/2:innerWidth;HH=on&&tall?innerHeight/2:innerHeight;
   if(on){alt.aspect=HW/HH;document.body.classList.toggle('tall',tall)}
-  if(duo===on)return;duo=on;document.body.classList.toggle('duo',on);$('film').hidden=!on;$('hud').style.width=$('hud').style.height='';held=late=0;tried=null;
-  if(on){settled=false;level(duoL);const p=alt.pairs;p[3][1].set(P.x-dir.x*28,P.y+7.5-dir.y*11,-P.s-dir.z*28);p[4][1].set(P.x+dir.x*70,P.y+3,-P.s+dir.z*70);p[5][1].set(-dir.x*28,7.5,-dir.z*28);alt.fov=66;alt.cut=true;alt.bar=0}
+  if(duo===on)return;duo=on;document.body.classList.toggle('duo',on);$('film').hidden=!on;$('hud').style.width=$('hud').style.height='';fresh();
+  if(on){late0=null;level(duoL);const p=alt.pairs;p[3][1].set(P.x-dir.x*28,P.y+7.5-dir.y*11,-P.s-dir.z*28);p[4][1].set(P.x+dir.x*70,P.y+3,-P.s+dir.z*70);p[5][1].set(-dir.x*28,7.5,-dir.z*28);alt.fov=66;alt.cut=true;alt.bar=0}
   else{back=false;trade();for(const t of allRT)t.dispose();trade();kept.clear();full()}}
 /* ---------- Film camera ----------
    A new angle every three seconds, never the same one twice in a row, and sooner if the ground gets in the way. */
@@ -1425,7 +1429,7 @@ const pips=[...$('ms').children],marks=[...document.querySelectorAll('.foe')];wh
 function hud(dt){
   cam.updateMatrixWorld();
   pips.forEach((e,i)=>e.classList.toggle('on',i<P.miss));
-  $('spd').textContent=Math.round(P.sp*6.2);if(ARENA){$('hgt').hidden=false;$('ht').textContent=Math.max(0,Math.round((P.y-groundAt(P.x,P.s))/10)*10)}
+  $('spd').textContent=Math.round(P.sp*6.2);if(ARENA||P.y>200||!$('hgt').hidden){$('hgt').hidden=!ARENA&&P.y<180;$('ht').textContent=Math.max(0,Math.round((P.y-groundAt(P.x,P.s))/10)*10)}
   
   const all=prey();marks.forEach((e,i)=>{const f=all[i];e.hidden=!(state==='play'&&f?.on&&put(e,f.g.position));if(e.hidden)return;const t=f===tgt;e.classList.toggle('go2',t);e.classList.toggle('lkd',t&&tgtT>=1);if(t)e.style.setProperty('--o',136*(1-tgtT))});
   $('warn').hidden=!(state==='play'&&!back&&all.some(f=>f.on&&f.w!=='f'&&f.a<-40&&f.a>-420));
@@ -1524,7 +1528,7 @@ function step(dt){clock+=dt;explosions(dt);
 /* ---------- Recording ----------
    The game runs as usual and is drawn once per frame. Thirty times a second the finished picture is copied to a small canvas on the graphics card
    and handed to the browser's video encoder, which works on its own thread. If it falls behind, a picture is left out of the film; the game never waits. */
-let rec=null,film=null,saver=null;const FPS=60,MAXREC=60;
+let rec=null,film=null,saver=null;const FPS=60,ms=s=>s<60?`${s|0} s`:`${s/60|0}:${String((s|0)%60).padStart(2,'0')}`;
 /* ---------- Sound for the recording ----------
    Taps what you hear, on the audio thread, and encodes it as Opus. Its clock starts with the first picture, so the two stay together. */
 let tapNode=null,ear=null;
@@ -1538,32 +1542,39 @@ async function sound(me){if(!AC||!self.AudioEncoder||!self.AudioData)return;cons
   try{if(!(await AudioEncoder.isConfigSupported(c)).supported)return;await tap();
     const enc=new AudioEncoder({output:(c,m)=>{if(m?.decoderConfig?.description&&!me.head){const d=m.decoderConfig.description;me.head=new Uint8Array(ArrayBuffer.isView(d)?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):d.slice(0))}const d=new Uint8Array(c.byteLength);c.copyTo(d);me.aud.push({d,key:true,a:1,t:Math.round(c.timestamp/1000)})},error:()=>{me.snd=null}});enc.configure(c);me.aenc=enc;
     let sent=0;const put=(data,n=data.length/2)=>{const a=new AudioData({format:'f32-planar',sampleRate,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(sent*1e6),data});sent+=n/sampleRate;enc.encode(a);a.close()};
-    me.snd=(t,data)=>{if(me.a0===undefined)return;const n=data.length/2,cut=Math.max(0,Math.ceil((me.a0-t)*sampleRate));if(cut>=n)return;if(cut){const d=new Float32Array(2*(n-cut));d.set(data.subarray(cut,n));d.set(data.subarray(n+cut),n-cut);data=d;t+=cut/sampleRate}
-      const gap=Math.min(t-me.a0+me.skew,MAXREC)-sent;if(gap>.03)put(new Float32Array(2*Math.round(gap*sampleRate)));put(data)}}catch{me.snd=null}}
+    me.snd=(t,data)=>{if(me.a0===undefined||me.hold||t<me.from)return;const n=data.length/2,cut=Math.max(0,Math.ceil((me.a0-t)*sampleRate));if(cut>=n)return;if(cut){const d=new Float32Array(2*(n-cut));d.set(data.subarray(cut,n));d.set(data.subarray(n+cut),n-cut);data=d;t+=cut/sampleRate}
+      const gap=t-me.a0+me.skew-sent;if(gap>.03)put(new Float32Array(2*Math.round(gap*sampleRate)));put(data)}}catch{me.snd=null}}
 async function startRec(){if(rec||!saver||state!=='play')return;let cfg;
   for(const[codec,hw,max]of[['vp09.00.41.08','prefer-hardware',1920],['vp8','no-preference',1280],['vp09.00.41.08','no-preference',1280]]){const k=Math.min(1,max/Math.max(cv.width,cv.height)),width=Math.round(cv.width*k/2)*2,height=Math.round(cv.height*k/2)*2,c={codec,width,height,framerate:FPS,bitrate:Math.round(Math.min(2e7,width*height*10)),latencyMode:'realtime',hardwareAcceleration:hw};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch{}}
-  if(!cfg||state!=='play'||rec)return;const{width:w,height:h}=cfg,me={w,h,n:0,t:0,next:0,key:-9,sec:-1,aud:[],fps:FPS,seen:0,lost:0,asp:innerWidth/innerHeight,out:[],codec:cfg.codec==='vp8'?'V_VP8':'V_VP9'};
+  if(!cfg||state!=='play'||rec)return;const{width:w,height:h}=cfg,me={w,h,n:0,t:0,next:0,key:-9,sec:-1,aud:[],cl:[],parts:[],last:0,from:-1,hold:null,fps:FPS,seen:0,lost:0,asp:innerWidth/innerHeight,out:[],codec:cfg.codec==='vp8'?'V_VP8':'V_VP9'};
   me.c=new OffscreenCanvas(w,h);me.g=me.c.getContext('2d',{alpha:false,desynchronized:true});
-  me.enc=new VideoEncoder({output:c=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);me.out.push({d,key:c.type==='key',t:Math.round(c.timestamp/1000)})},error:()=>{me.bad=true}});me.enc.configure(cfg);await sound(me);if(rec||state!=='play'){me.enc.close();me.aenc?.close();return}me.dpr=dpr;rec=ear=me;settled=false;tried=null;held=late=0;film=null;recUI()}
-async function stopRec(){const me=rec;if(!me)return;rec=null;recUI();if(me.dpr>dpr){dpr=me.dpr;held=late=0;tried=null;size()}try{await me.enc.flush();me.enc.close()}catch{}try{if(me.aenc){await new Promise(r=>setTimeout(r,140));if(ear===me)ear=null;await me.aenc.flush();me.aenc.close()}}catch{}if(me.out.length)film={blob:webm(me),s:me.out.at(-1).t/1000+1/FPS};recUI()}
-function recUI(){$('rec').hidden=!saver;$('rec').textContent=rec?'Stop recording':'Record video';$('save').hidden=!film;if(film)$('save').textContent=`Save video (${film.s.toFixed(0)} s)`;$('rl').hidden=!rec}
+  me.enc=new VideoEncoder({output:c=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);me.out.push({d,key:c.type==='key',t:me.last=Math.round(c.timestamp/1000)});if(c.type==='key'&&me.last-me.out[0].t>12000)bank(me)},error:()=>{me.bad=true}});me.enc.configure(cfg);await sound(me);if(rec||state!=='play'){me.enc.close();me.aenc?.close();return}me.dpr=dpr;rec=ear=me;fresh();film=null;recUI()}
+async function stopRec(){const me=rec;if(!me)return;rec=null;recUI();if(me.dpr>dpr){dpr=me.dpr;fresh();size()}try{await me.enc.flush();me.enc.close()}catch{}try{if(me.aenc){await new Promise(r=>setTimeout(r,140));if(ear===me)ear=null;await me.aenc.flush();me.aenc.close()}}catch{}if(me.out.length)film={blob:webm(me),s:me.last/1000+1/FPS};recUI()}
+function recUI(){$('rec').hidden=!saver;$('rec').textContent=rec?'Stop recording':'Record video';$('save').hidden=!film;if(film)$('save').textContent=`Save video (${ms(film.s)})`;$('rl').hidden=!rec}
 /* the smallest WebM container that players accept */
-function webm({w,h,out,codec,aud,head:opus}){const end=out.at(-1).t+1000/FPS;aud=opus?aud.filter(a=>a.t<end):[];const all=[...out,...aud].sort((a,b)=>a.t-b.t||(a.a||0)-(b.a||0));const num=v=>{const a=[];do{a.unshift(v%256);v=Math.floor(v/256)}while(v);return a},id=v=>num(v);
-  const el=(i,...c)=>{const b=c.map(x=>x instanceof Uint8Array?x:typeof x==='string'?new TextEncoder().encode(x):typeof x==='number'?new Uint8Array(num(x)):x),n=b.reduce((a,x)=>a+x.length,0),z=[1,0,0,0,0,0,0,0];for(let k=7,v=n;v;k--){z[k]=v%256;v=Math.floor(v/256)}const r=new Uint8Array(id(i).length+8+n);r.set(id(i));r.set(z,id(i).length);let o=id(i).length+8;for(const x of b){r.set(x,o);o+=x.length}return r};
-  const f8=v=>{const b=new Uint8Array(8);new DataView(b.buffer).setFloat64(0,v);return b},f4=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setFloat32(0,v);return b},head=el(0x1A45DFA3,el(0x4286,1),el(0x42F7,1),el(0x42F2,4),el(0x42F3,8),el(0x4282,'webm'),el(0x4287,2),el(0x4285,2));
-  const info=el(0x1549A966,el(0x2AD7B1,1000000),el(0x4489,f8(end)),el(0x4D80,'valley'),el(0x5741,'valley')),tracks=el(0x1654AE6B,el(0xAE,el(0xD7,1),el(0x73C5,1),el(0x83,1),el(0x86,codec),el(0xE0,el(0xB0,w),el(0xBA,h))),
-    ...(aud.length?[el(0xAE,el(0xD7,2),el(0x73C5,2),el(0x83,2),el(0x86,'A_OPUS'),el(0x63A2,opus),el(0x56AA,Math.round((opus[10]+opus[11]*256)/48000*1e9)),el(0x56BB,80000000),el(0xE1,el(0xB5,f4(48000)),el(0x9F,2)))]:[]));
-  const cl=[];let cur=null;for(const f of all){if(f.key&&!f.a||!cur){cur={t:f.t,b:[]};cl.push(cur)}const q=new Uint8Array(4+f.d.length),dt=f.t-cur.t;q.set([f.a?0x82:0x81,dt>>8&255,dt&255,f.key?0x80:0]);q.set(f.d,4);cur.b.push(el(0xA3,q))}
+const vint=v=>{const a=[];do{a.unshift(v%256);v=Math.floor(v/256)}while(v);return a},headed=(i,n)=>{const z=[1,0,0,0,0,0,0,0];for(let k=7,v=n;v;k--){z[k]=v%256;v=Math.floor(v/256)}return new Uint8Array([...vint(i),...z])},
+  ebml=(i,...c)=>{const b=c.map(x=>x instanceof Uint8Array?x:typeof x==='string'?new TextEncoder().encode(x):typeof x==='number'?new Uint8Array(vint(x)):x),n=b.reduce((a,x)=>a+x.length,0),h=headed(i,n),r=new Uint8Array(h.length+n);r.set(h);let o=h.length;for(const x of b){r.set(x,o);o+=x.length}return r};
+/* put away what is finished, up to a key frame a few seconds back, so that a long flight does not fill the memory:
+   the browser may keep these pieces on disk */
+function bank(me,end=Infinity){let until=end;if(end===Infinity){const k=me.out.filter(f=>f.key&&f.t<me.last-3000);if(!k.length)return;until=k.at(-1).t}
+  const old=f=>f.t<until,all=[...me.out.filter(old),...(me.head?me.aud.filter(old):[])].sort((a,b)=>a.t-b.t||(a.a||0)-(b.a||0)),cl=[];let cur=null;me.out=me.out.filter(f=>!old(f));me.aud=me.aud.filter(f=>!old(f));
+  for(const f of all){if(f.key&&!f.a||!cur){cur={t:f.t,b:[]};cl.push(cur)}if(f.a)me.heard=true;const q=new Uint8Array(4+f.d.length),dt=f.t-cur.t;q.set([f.a?0x82:0x81,dt>>8&255,dt&255,f.key?0x80:0]);q.set(f.d,4);cur.b.push(ebml(0xA3,q))}
+  const cs=cl.map(c=>ebml(0x1F43B675,ebml(0xE7,c.t),...c.b));cl.forEach((c,i)=>me.cl.push({t:c.t,n:cs[i].length}));if(cs.length)me.parts.push(new Blob(cs))}
+function webm(me){const end=me.last+1000/FPS;bank(me,end);const{w,h,codec,head:opus,cl}=me;
+  const f8=v=>{const b=new Uint8Array(8);new DataView(b.buffer).setFloat64(0,v);return b},f4=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setFloat32(0,v);return b},head=ebml(0x1A45DFA3,ebml(0x4286,1),ebml(0x42F7,1),ebml(0x42F2,4),ebml(0x42F3,8),ebml(0x4282,'webm'),ebml(0x4287,2),ebml(0x4285,2));
+  const info=ebml(0x1549A966,ebml(0x2AD7B1,1000000),ebml(0x4489,f8(end)),ebml(0x4D80,'valley'),ebml(0x5741,'valley')),tracks=ebml(0x1654AE6B,ebml(0xAE,ebml(0xD7,1),ebml(0x73C5,1),ebml(0x83,1),ebml(0x86,codec),ebml(0xE0,ebml(0xB0,w),ebml(0xBA,h))),
+    ...(me.heard?[ebml(0xAE,ebml(0xD7,2),ebml(0x73C5,2),ebml(0x83,2),ebml(0x86,'A_OPUS'),ebml(0x63A2,opus),ebml(0x56AA,Math.round((opus[10]+opus[11]*256)/48000*1e9)),ebml(0x56BB,80000000),ebml(0xE1,ebml(0xB5,f4(48000)),ebml(0x9F,2)))]:[]));
   /* an index of the key frames, so the film can be scrubbed */
-  const cs=cl.map(c=>el(0x1F43B675,el(0xE7,c.t),...c.b)),cues=at=>{let o=at;return el(0x1C53BB6B,...cl.map((c,i)=>{const p=new Uint8Array(8);new DataView(p.buffer).setBigUint64(0,BigInt(o));o+=cs[i].length;return el(0xBB,el(0xB3,c.t),el(0xB7,el(0xF7,1),el(0xF1,p)))}))},n=cues(0).length;
-  return new Blob([head,el(0x18538067,info,tracks,cues(info.length+tracks.length+n),...cs)],{type:'video/webm'})}
-function recFrame(dt,sw=cv.width,sh=cv.height){const m=rec;const w=performance.now()/1000,a=AC?.currentTime??0;if(m.a0===undefined){m.a0=a;m.w0=w;m.skew=0}else{m.t+=dt;const d=w-m.w0-(a-m.a0);if(d-m.skew>.06)m.skew=d}   /* if the computer was too busy to make sound for a moment, that moment is silent and the rest stays in time */
-  if(m.bad||m.t>=MAXREC){stopRec();return}
+  const cues=at=>{let o=at;return ebml(0x1C53BB6B,...cl.map(c=>{const p=new Uint8Array(8);new DataView(p.buffer).setBigUint64(0,BigInt(o));o+=c.n;return ebml(0xBB,ebml(0xB3,c.t),ebml(0xB7,ebml(0xF7,1),ebml(0xF1,p)))}))},n=cues(0).length,size=info.length+tracks.length+n;
+  return new Blob([head,headed(0x18538067,size+cl.reduce((a,c)=>a+c.n,0)),info,tracks,cues(size),...me.parts],{type:'video/webm'})}
+function recFrame(dt,sw=cv.width,sh=cv.height){const m=rec;const w=performance.now()/1000,a=AC?.currentTime??0;if(m.hold){if(m.a0!==undefined){m.a0+=a-m.hold.a;m.w0+=w-m.hold.w;m.from=a}m.hold=null;dt=Math.min(dt,1/60)}   /* the pause is left out of the film */
+  if(m.a0===undefined){m.a0=a;m.w0=w;m.skew=0}else{m.t+=dt;const d=w-m.w0-(a-m.a0);if(d-m.skew>.06)m.skew=d}   /* if the computer was too busy to make sound for a moment, that moment is silent and the rest stays in time */
+  if(m.bad){stopRec();return}
   /* 60 pictures a second, evenly spaced. If this device cannot keep that up, an even 30 looks better than an uneven 60. */
   if(m.fps>30&&m.t>1){if(++m.seen>=90){if(m.lost>6)m.fps=30;m.seen=m.lost=0}}
   if(m.t<m.next-Math.min(dt,1/m.fps)/2)return;m.next=Math.max(m.next+1/m.fps,m.t);if(m.enc.encodeQueueSize>4){m.lost++;return}
   m.g.drawImage(cv,0,0,sw,sh,0,0,m.w,m.h);const f=new VideoFrame(m.c,{timestamp:Math.round(m.t*1e6)}),key=m.t-m.key>=2;if(key)m.key=m.t;m.enc.encode(f,{keyFrame:key});f.close();m.n++;
-  if((m.t|0)!==m.sec){m.sec=m.t|0;$('film').lastChild.textContent=$('rl').textContent=`Recording ${m.sec} s`}}
+  if((m.t|0)!==m.sec){m.sec=m.t|0;$('film').lastChild.textContent=$('rl').textContent=`Recording ${ms(m.sec)}`}}
 $('rec').onclick=()=>{if(rec){stopRec();return}resume();startRec()};
 $('save').onclick=async()=>{if(!film)return;const b=$('save');b.disabled=true;try{await saver.save({filename:'valley-flight.webm',data:film.blob});b.textContent='Video saved'}catch(e){b.textContent=e?.code==='declined'?'Not saved. Try again':e?.code==='rate_limited'?'Busy. Try again soon':'Saving is not available here'}b.disabled=false};
 /* on an ordinary website the browser can save the film directly */
@@ -1571,24 +1582,32 @@ if(self.VideoEncoder&&self.VideoFrame&&!window.claude){saver={save:async({filena
 if(self.VideoEncoder&&self.VideoFrame)window.claude?.use?.('downloads').then(d=>{saver=d;$('rk').hidden=!d;recUI()},()=>{});
 /* ---------- Frame times, measured on this device ---------- */
 function times(on){if(prof){lap(null);prof=null}$('ft').hidden=!on;$('tb').textContent=on?'Hide frame times':'Show frame times';if(on){prof=stopwatch();prof.cpu=0;prof.fr=0;prof.at=performance.now();$('ft').textContent='Measuring…'}}
-function tally(raw,cpu){const p=prof;if(!p.wait)p.read();p.n++;p.cpu+=cpu;p.fr+=raw*1000;if(performance.now()-p.at<1000||p.n<4)return;const l=Object.entries(p.sum).map(([k,v])=>[k,v/p.n]).sort((a,b)=>b[1]-a[1]),t=l.reduce((a,x)=>a+x[1],0);
+const CARD=(()=>{const x=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')})();
+function tally(raw,cpu){const p=prof;if(!p.wait)p.read();else if(p.on)p.m++;if(!p.hit){p.n++;p.cpu+=cpu;p.fr+=raw*1000}if(performance.now()-p.at<1000||p.n<4||p.wait&&!p.m)return;const l=Object.entries(p.sum).map(([k,v])=>[k,v/(p.wait?p.m:p.n)]).sort((a,b)=>b[1]-a[1]),t=l.reduce((a,x)=>a+x[1],0);
   const row=(k,v,c)=>{const e=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');a.textContent=k;b.textContent=v;e.append(a,b);if(c)e.className=c;return e};
-  $('ft').replaceChildren(row('Frames per second',(1000*p.n/p.fr).toFixed(0),'tt'),row('All drawing',t.toFixed(1)+' ms','tt'),...l.map(([k,v])=>row(k,v.toFixed(2))),row('Game logic (processor)',(p.cpu/p.n).toFixed(2)),row('Picture size',cv.width+' × '+cv.height),...(p.wait?[row('This browser has no graphics timer, so the game runs slower while the list is open','')]:[]));
-  p.sum={};p.n=0;p.cpu=0;p.fr=0;p.at=performance.now()}
+  $('ft').replaceChildren(row('Frames per second',(1000*p.n/p.fr).toFixed(0),'tt'),row('All drawing',t.toFixed(1)+' ms','tt'),...(/swiftshader|llvmpipe|basic render|software/i.test(CARD)?[row('This browser is not using your graphics card. Turn on graphics acceleration in its settings.','')]:[]),...l.slice(0,innerHeight<760?8:20).map(([k,v])=>row(k,v.toFixed(2))),row('Game logic (processor)',(p.cpu/p.n).toFixed(2)),row('Picture size',duo?filmRT.width+' × '+filmRT.height:cv.width+' × '+cv.height),...(duo?[row('Speed step',duoL+' of '+(LEVELS.length-1)+(rec?.slow?', video 30':''))]:[]),row('Graphics: '+CARD.replace(/^ANGLE \((.*)\)$/,'$1').slice(0,48),''),
+    ...(p.wait?[row('This browser has no graphics timer, so the times are rough','')]:[]));
+  p.sum={};p.n=p.m=0;p.cpu=0;p.fr=0;p.at=performance.now()}
 $('tb').onclick=()=>times(!prof);
 function advance(dt){step(dt);const sh=shake;camera(dt);if(duo){shake=sh;flip();camera(dt);flip()}draw(dt);if(state!=='menu'){if(duo)flip();hud(dt);if(duo)flip()}}
 function fit(w,h){const a=Math.ceil(w/2),b=Math.ceil(h/2);viewAir.size(w,h);mirAir.size(a,b);mirror.setSize(a,b);for(const t of[hdr,velRT,smear])t.setSize(w,h);fxRT.setSize(a,b);velMat.uniforms.px.value.set(1/w,1/h);blooms.forEach((q,i)=>q.forEach(t=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1))))}
 /* a film needs no more pixels than the video keeps */
-const full=()=>{let w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr);if(duo){if(rec&&rec.w<w){w=rec.w;h=rec.h}const q=LEVELS[duoL][1];w=Math.ceil(w*q);h=Math.ceil(h*q);filmRT.setSize(w,h)}fit(w,h)};
+const full=()=>{view.samples=dpr<.75||duo&&duoL>=HALF?2:4;let w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr);if(duo){if(rec&&rec.w<w){w=rec.w;h=rec.h}const q=LEVELS[duoL][1];w=Math.ceil(w*q);h=Math.ceil(h*q);filmRT.setSize(w,h)}fit(w,h)};
 function size(){R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight,false);full();if(rec&&Math.abs(innerWidth/innerHeight/rec.asp-1)>.02)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
-let last=0,held=0,late=0,tried=null,settled=false;
+/* Hold 60 frames a second, however slow the start: look at the frames of about a second (less when they are very late) and draw
+   fewer pixels until they are on time. If going all the way down gained next to nothing, drawing is not the limit: put it back. */
+let last=0,win=[],winT=0,rest=.3,from=null,stuck=false;const LOW=.5;
+function fresh(){win=[];winT=0;rest=.3;from=null;stuck=false}
+function pace(raw){if(raw<=0||raw>1||prof?.hit)return;if(rest>0){rest-=Math.min(raw,.1);return}win.push(raw);winT+=raw;if(win.length<6||winT<(winT/win.length>.03?.5:1.2))return;
+  const l=win.sort((a,b)=>a-b).slice(0,-Math.ceil(win.length*.08)),m=l.reduce((a,b)=>a+b)/l.length;win=[];winT=0;rest=.15;   /* one odd hiccup does not count */
+  if(!duo&&!rec)base=m;if(duo)return catchUp(m);
+  if(m<.0178){from=null;return}if(stuck)return;from||={dpr,m};
+  if(dpr>LOW){dpr=Math.max(LOW,dpr*(m>.06?.6:m>.036?.75:.88));size()}else{stuck=true;if(m>from.m*.85){dpr=from.dpr;size()}}}
 function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);
-  if(state==='pause'||state==='over'){if(rec)stopRec();setDuo(false);paint();if(prof){prof.read();prof.sum={};prof.n=prof.cpu=prof.fr=0;prof.at=performance.now()}return}
-  /* hold 60 frames a second: when frames run late for a second or more, draw slightly fewer pixels. If that did not help
-     (the screen itself is slower, or the processor is the limit), go back up and leave it alone. */
-  if(raw>0&&raw<.1&&!prof?.wait&&++held>(duo?8:12)&&(late+=raw,held>=(duo?24:90))){const m=late/(held-(duo?8:12));held=late=0;if(!duo&&!rec)base=m;if(duo)catchUp(m);else    /* the average, after a few frames to settle */
-    if(tried&&m>tried.m*.95){dpr=tried.dpr;settled=true;tried=null;size()}else{tried=null;if(!settled&&m>.0178&&dpr>.6){tried={dpr,m};dpr=Math.max(.6,dpr*.88);size()}}}
+  if(state==='pause'||state==='over'){if(rec){if(state==='over')stopRec();else rec.hold||={a:AC?.currentTime??0,w:performance.now()/1000}}setDuo(false);win=[];winT=0;rest=.3;paint();if(prof){prof.read();prof.sum={};prof.n=prof.cpu=prof.fr=0;prof.at=performance.now()}return}
+  if(prof?.wait){prof.hit=prof.on;const n=performance.now();prof.k=(prof.k||0)+1;prof.on=prof.k>5&&n-(prof.seen||0)>1500;if(prof.on){prof.seen=n;prof.k=0}}pace(raw);
+  if(rec&&state==='menu')stopRec();
   setDuo(!!rec&&cine&&(state==='play'||state==='dead'));duoRaw=raw;
   const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);if(rec&&!duo)recFrame(raw);if(prof)tally(raw,c1-c0)}
 
@@ -1615,7 +1634,7 @@ if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams
   $('online').onclick=()=>{if(away){open(site,'_blank','noopener');return}show('net')};if(away)$('online').textContent='Play online on the site';
   if(ok.test(code)&&!away){history.replaceState(null,'','/');$('nc').value=code;tellMe('A friend invited you. Press Join to fly with them.');if(state==='menu')show('net')}}
 
-self.valley={get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
