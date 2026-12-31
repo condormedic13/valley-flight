@@ -1079,7 +1079,7 @@ function enemies(dt){
     /* evading shakes them off: hard turns, climbs and dives quickly spoil their aim, and it takes a few seconds of steady flight to settle again */
     const dodge=ss(.3,.8,Math.hypot(inp.x,inp.y));shaken=dodge>shaken?Math.min(dodge,shaken+1.4*dt):Math.max(dodge,shaken-.33*dt);
     /* the next attack starts as soon as the last enemy is shot down or turns to leave; every other one is a pair */
-    if(!duel()&&!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(2,4);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1]&&!mates().length)spawnFoe(free[1],1)}}}
+    if(!duel()&&!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(15,22);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1]&&!mates().length)spawnFoe(free[1],1)}}}
   /* past the sound barrier they cannot keep up, and take a few seconds to start closing in again; open the flaps suddenly and one on your tail shoots past */
   const flapNow=P.flap>.25,popped=live&&flapNow&&!flapWas,sonic=live&&P.sp*6.2>=1225;flapWas=flapNow;
   for(const f of foes){if(!f.on)continue;const g=f.g;f.t+=dt;f.slip=Math.max(0,(f.slip||0)-dt);if(sonic&&f.a<-20&&(f.go==='in'||f.go==='hunt'))f.slip=3.5;if(popped&&f.go==='hunt'&&f.a>-170){f.go='pass';f.t=0;f.rounds=0;f.rush=true;f.slip=0}
