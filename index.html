@@ -27,6 +27,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 #over dl{gap:10px 36px}#over dl div{display:block}#over dt{font-weight:500}#over dd{font:700 30px/1.1 "Saira Semi Condensed",sans-serif}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #2a1a33cc;font-variant-numeric:tabular-nums}
 #hud>div{position:absolute}
+.cine #bl,.cine #br,.cine #hgt,.cine #warn,.cine .foe,.cine .tag{display:none}.cine #tr{opacity:.25}.cine #tr:hover,.cine #tr:focus-within{opacity:1}.cine #pad button{opacity:.25}
 .big{font-weight:700;font-size:clamp(28px,5vw,42px);line-height:1}
 #rl{left:20px;top:16px;font-weight:700;background:#e23a1f;padding:4px 10px;border-radius:4px}.touch #rl{top:80px}
 #ft{left:110px;top:16px;width:270px;padding:10px 12px;border-radius:4px;background:#1a1424d9;color:#fff;font-size:13px;line-height:1.5;text-shadow:none;font-variant-numeric:tabular-nums}#ft div{display:flex;justify-content:space-between;gap:12px}#ft b{font-weight:600}#ft .tt{font-weight:700;font-size:15px}.touch #ft{left:20px;top:120px}
@@ -67,7 +68,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
   <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you and open fire: keep turning, climbing and diving to throw off their aim, or open your flaps to slow down so they shoot past. When one is in front, keep it ahead of you until the marker says Locked, then fire a missile. Your wingmen shoot too, and launch a missile whenever you do.</p>
-  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
+  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row pick"><button class="ghost" id="p-valley">Valley</button><button class="ghost" id="p-arena">Arena</button></div>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button class="ghost" id="inv">Up arrow: nose up</button></div>
 </div>
@@ -76,7 +77,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
     <div class="row"><button class="go" id="nf">Find players</button><button id="ni">Invite friends</button><form id="nj"><input id="nc" aria-label="Game code" placeholder="Code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="njb">Join</button></form></div></div>
   <div id="inv2" hidden><p>Send this link or code to your friends. Up to 4 can play.</p><div id="cd"></div><p id="ln"></p><div class="row"><button class="go" id="nt">Take off</button><button id="cp">Copy link</button></div></div>
   <p id="nm" role="status"></p><div class="row"><button class="ghost" id="nb">Back</button></div></div>
-<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
+<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="ap" aria-pressed="false">Autopilot: off</button><button class="ghost" id="cv" aria-pressed="false">Film camera: off</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
 <div class="screen" id="over" hidden><h2 id="ot">Jet lost</h2><dl id="stats"></dl><div class="row"><button class="go" id="again">Fly again</button><button class="ghost" id="leave2" hidden>Leave online game</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -222,7 +223,9 @@ const SUNFN=MID+`uniform sampler2D tSh;uniform float shA;float sunAt(vec3 p,floa
 `;
 /* back: looking behind; cut: the view has just jumped, so nothing should smear */
 let back=false,cut1=false;
-let shAt=1e9;function sunMap(){const a=ARENA?0:Math.round(P.s/64)*64-(state==='menu'||back?2700:600);if(a===shAt)return;shAt=a;sunU.shA.value=a;shPass.to(shRT)}
+/* the film camera, and the autopilot */
+let cine=false,pilot=false;
+let shAt=1e9;function sunMap(){const a=ARENA?0:Math.round(P.s/64)*64-(state==='menu'||back?2700:cine?1700:600);if(a===shAt)return;shAt=a;sunU.shA.value=a;shPass.to(shRT)}
 function sunSeen(x,y,s){let v=1;for(let t=14,i=0;i<44&&v>0;i++,t*=1.13){const h=y+3+SUN.y*t;if(h>MAXH)break;const X=x+SUN.x*t,S=s-SUN.z*t;v=Math.min(v,.5+(h-rawHeight(X-mid(S),S))/(t*.09+3))}return clamp(v,0,1)}
 
 /* ---------- Water: 72 waves summed on the graphics card ----------
@@ -276,7 +279,7 @@ function cloudAt(i){if(ARENA){const a=i*2.4+hash(i,701),d=350+hash(i,702)*1500;r
 function pierce(){const i0=ARENA?0:Math.floor((P.s-620)/CGAP);for(let i=ARENA?0:i0-1;i<=(ARENA?NCL-1:i0+1);i++){const c=cloudAt(i),x=(P.x-c.x)/(c.r*1.6),y=(P.y-c.y)/(c.r*.95),z=(-P.s-c.z)/(c.r*1.6);if(x*x+y*y+z*z>1.25)continue;let h=holes.get(i);if(!h||clock-h[0].w>8)holes.set(i,h=[]);
   h.push(new T.Vector4(P.x+dir.x*16,P.y+dir.y*16,-P.s+dir.z*16,clock))}
   for(const k of holes.keys())if(k<i0-4)holes.delete(k)}
-function aimClouds(c){const i0=ARENA?0:Math.floor((P.s-620)/CGAP)-(state==='menu'||back?3:1),l=[];for(let i=i0;i<i0+NCL;i++){const k=cloudAt(i);l.push([Math.hypot(k.x-c.x,k.z-c.z),k,holes.get(i)])}l.sort((a,b)=>a[0]-b[0]);
+function aimClouds(c){const i0=ARENA?0:Math.floor((P.s-620)/CGAP)-(state==='menu'||back||cine?3:1),l=[];for(let i=i0;i<i0+NCL;i++){const k=cloudAt(i);l.push([Math.hypot(k.x-c.x,k.z-c.z),k,holes.get(i)])}l.sort((a,b)=>a[0]-b[0]);
   l.forEach(([,k,h],j)=>{cloudU.CL.value[j].set(k.x,k.y,k.z,k.r);if(h&&h.length>1){cloudU.HA.value[j].copy(h[0]);cloudU.HM.value[j].copy(h[h.length>>1]);cloudU.HB.value[j].copy(h[h.length-1])}else for(const q of['HA','HM','HB'])cloudU[q].value[j].set(0,0,0,-1e3)});cloudU.now.value=clock}
 const CLOUDFN=(near,far,lit,was)=>`precision highp sampler3D;uniform sampler3D tN;uniform vec4 CL[${NCL}],HA[${NCL}],HM[${NCL}],HB[${NCL}];uniform float now,jit;
   float hg(float c,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5);}
@@ -451,7 +454,7 @@ const upw=pass({t:{value:null},t2:{value:null},px:{value:new T.Vector2()}},`unif
   void main(){vec3 c=texture2D(t2,v).rgb*4.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)if(i!=0||j!=0)c+=texture2D(t2,v+vec2(i,j)*px).rgb*(i==0||j==0?2.:1.);gl_FragColor=vec4(texture2D(t,v).rgb*.55+c/16.*.8,1.);}`);
 /* filmic curve (after T. Lottes): contrast in the middle, a long shoulder that only reaches white at 60 times mid-bright, so the sky keeps its colour */
 const CURVE=(()=>{const a=1.42,d=.96,M=60,mi=.2,mo=.2,x=mi**a,y=mi**(a*d),X=M**a,Y=M**(a*d);return{a,d,b:(-x+X*mo)/((Y-y)*mo),c:(Y*x-X*y*mo)/((Y-y)*mo)}})();
-const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0][1].texture},asp:{value:1},seed:{value:0}},`uniform sampler2D tC,tB;uniform float asp,seed;uniform vec4 sh;varying vec2 v;
+const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0][1].texture},asp:{value:1},seed:{value:0},bar:{value:0}},`uniform sampler2D tC,tB;uniform float asp,seed,bar;uniform vec4 sh;varying vec2 v;
   float curve(float x){float z=pow(max(x,0.),${CURVE.a});return z/(pow(z,${CURVE.d})*${CURVE.b.toFixed(6)}+${CURVE.c.toFixed(6)});}
   float rnd(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   void main(){vec2 u=v;if(sh.w>0.){vec2 d=(v-sh.xy)*vec2(asp,1.);float l=length(d),k=(l-sh.z)/(.004+sh.z*.09);u-=d/max(l,1e-4)/vec2(asp,1.)*exp(-k*k)*sh.w;}   /* a shock wave passing */
@@ -465,7 +468,7 @@ const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0
     c=min(max(c,0.),vec3(1.));c=c/(1.+.035*c*c*c*c);   /* nothing but the hottest light gets near paper white */
     c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
     float g=rnd(gl_FragCoord.xy+seed*vec2(17.13,9.71))+rnd(gl_FragCoord.xy*1.01+seed*vec2(5.3,23.9)+91.)-1.;c+=g*.021*(1.-.65*dot(c,vec3(.333)))+(rnd(gl_FragCoord.yx+seed)-.5)/255.;
-    gl_FragColor=vec4(c,1.);}`);
+    c*=step(bar*max(0.,.5-asp/4.78),min(v.y,1.-v.y));gl_FragColor=vec4(c,1.);}`);
 function develop(src,to){let t=src;lap('Bloom');blooms.forEach(([d],i)=>{down.u.t.value=t.texture;down.u.first.value=i?0:1;down.u.px.value.set(1/t.width,1/t.height);down.to(d);t=d});
   let u=blooms[5][0];for(let i=4;i>=0;i--){upw.u.t.value=blooms[i][0].texture;upw.u.t2.value=u.texture;upw.u.px.value.set(1/u.width,1/u.height);upw.to(blooms[i][1]);u=blooms[i][1]}
   lap('Film look');finish.u.tC.value=src.texture;finish.u.asp.value=cam.aspect;finish.u.seed.value=(finish.u.seed.value+1)%97;finish.to(to)}
@@ -572,7 +575,7 @@ function grove(m){return[0,1].map(k=>{const a=new T.InstancedMesh(treeGeo[k],tre
 /* shadows are cast by the simple version of each tree; nobody can tell from a shadow */
 {const f=R.shadowMap.render;R.shadowMap.render=function(...a){const l=[];if(R.shadowMap.autoUpdate)for(const c of chunks)for(const t of c.p)if(t.a.visible){l.push(t);t.a.visible=false;t.b.visible=t.b.castShadow=true}f.apply(this,a);for(const t of l){t.a.visible=true;t.b.visible=t.b.castShadow=false}}}
 /* each frame: leave out land behind the camera, and choose near or far trees */
-function choose(){if(ARENA){for(const c of chunks){const near=Math.abs((c.n+.5)*CL-P.s)<520;for(const{a,b}of c.p){a.visible=near;b.visible=!near}}return}for(const c of chunks){const d=c.n*CL-P.s;const side=400*ss(.45,.8,Math.abs(P.yaw));c.m.visible=state!=='play'||(back?d<90+side:d+CL>-60-side);for(const{a,b}of c.p){a.visible=d<300&&d>-900;b.visible=!a.visible}}}
+function choose(){if(ARENA){for(const c of chunks){const near=Math.abs((c.n+.5)*CL-P.s)<520;for(const{a,b}of c.p){a.visible=near;b.visible=!near}}return}for(const c of chunks){const d=c.n*CL-P.s;const side=400*ss(.45,.8,Math.abs(P.yaw));c.m.visible=state!=='play'||cine||(back?d<90+side:d+CL>-60-side);for(const{a,b}of c.p){a.visible=cine?Math.abs(d+200)<620:d<300&&d>-900;b.visible=!a.visible}}}
 const M4=new T.Matrix4(),V=new T.Vector3(),Q0=new T.Quaternion(),UPY=new T.Vector3(0,1,0),V2=new T.Vector3();
 const chunks=[...Array(NCH)].map(()=>{
   const n=ROWS*(NC-1)*6,g=new T.BufferGeometry();
@@ -927,7 +930,7 @@ const keys={},inp={x:0,y:0,fire:false,boost:false,mode:'mouse',mx:0,my:0};let in
 const invLabel=()=>{$('inv').textContent=invert?'Up arrow: nose down':'Up arrow: nose up'};invLabel();
 $('inv').onclick=()=>{invert=!invert;store.set('vs-inv',invert?'1':'0');invLabel()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.code;
-  if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k))inp.mode='key';if(k==='KeyF'&&!e.repeat)launch()}
+  if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k)){inp.mode='key';setPilot(false)}if(k==='KeyG'&&!e.repeat)setPilot(!pilot);if(k==='KeyC'&&!e.repeat)setCine(!cine);if(k==='KeyF'&&!e.repeat)launch()}
   if(k==='KeyT'&&!e.repeat&&state!=='menu')times(!prof);
   if(k==='KeyR'&&!e.repeat&&state==='play'){if(rec)stopRec();else startRec()}
   if(k==='KeyM'&&!e.repeat)$('mute').click();
@@ -939,7 +942,7 @@ const cv=$('c');let stickId=null,sx0=0,sy0=0;
 const goTouch=()=>{if(!touch){touch=true;document.body.classList.add('touch');$('intro').textContent+=' Drag on the left to steer.'}inp.mode='touch';$('pad').hidden=state!=='play'};
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')goTouch()},true);
 cv.addEventListener('pointerdown',e=>{if(state!=='play')return;
-  if(e.pointerType==='touch'){if(stickId===null&&e.clientX<innerWidth*.6){stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;const s=$('stick');s.hidden=false;s.style.left=sx0+'px';s.style.top=sy0+'px';s.firstChild.style.transform=''}return}
+  if(e.pointerType==='touch'){if(stickId===null&&e.clientX<innerWidth*.6&&!(cine&&pilot)){setPilot(false);stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;const s=$('stick');s.hidden=false;s.style.left=sx0+'px';s.style.top=sy0+'px';s.firstChild.style.transform=''}return}
   lock();if(e.button===2)launch();else inp.fire=true;if(inp.mode!=='mouse'){inp.mode='mouse'}mouse(e)});
 /* While you fly the mouse is locked to the game. Its movements push an unseen point around the middle of the screen, and the jet steers towards it. */
 const mp={x:0,y:0},locked=()=>document.pointerLockElement===cv;let freed=0;
@@ -960,7 +963,7 @@ let state='menu',P,shake=0,deadT=0;
 const camO=v3(0,7.5,26),kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=ARENA?1300:0,at=null){shots=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
   P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,craters:0,kills:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
-  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
+  clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;shotNow=null;way=null;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
 const show=id=>{for(const k of['menu','net','paused','over'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
 function start(){audio();release();state='play';if(ARENA){const at=field();reset(at.s,at);if(at.y){P.y=clamp(at.y,groundAt(P.x,P.s)+40,CEIL);place()}}else reset(net?gate():0);if(!ARENA&&net&&!duel()&&mates().length){P.x+=(mates().length%2?1:-1)*24;place();camP.x=camL.x=P.x}P.safe=clock+3;show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
@@ -969,7 +972,7 @@ const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
 function over(){state='over';unlock();quiet();
   $('ot').textContent=P.why;
   $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],[duel()?'Players you shot down':'Enemies you shot down',P.kills],...(net?[]:[['By your wingmen',P.wk]]),['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
-$('start').onclick=$('again').onclick=$('quit').onclick=start;$('resume').onclick=resume;$('pause').onclick=pause;
+$('start').onclick=$('again').onclick=$('quit').onclick=start;$('resume').onclick=resume;$('ap').onclick=()=>setPilot(!pilot);$('cv').onclick=()=>setCine(!cine);$('pause').onclick=pause;
 const muteL=()=>{$('mute').textContent=muted?'Sound off':'Sound on'};muteL();
 $('mute').onclick=()=>{muted=!muted;store.set('vs-mute',muted?'1':'0');muteL();if(out)out.gain.value=muted?0:.5;$('mute').blur()};
 /* ---------- Crash physics ----------
@@ -1207,10 +1210,18 @@ function touchdown(w,dt){const g=w.g;w.v.copy(g.position).sub(wp).divideScalar(d
   if(vn>(tip?LIMIT.wing:water?LIMIT.water:LIMIT.rock)||worst>4){w.dead=true;g.visible=false;const was=shake;breakup(g,Math.max(vn,16),wn.clone(),hitP.clone(),water,g.quaternion.clone(),w.v.clone());shake=Math.max(was,calm?0:.5);return}
   w.up+=worst+.05;g.position.y+=worst+.05;if(water)splash(hitP,.35+vn*.05,w.v.x,w.v.z);else part_sparks(hitP,wn,3+Math.min(12,vn|0),w.v)}
 const wrapPi=a=>a-Math.round(a/6.2831853)*6.2831853;
+/* the autopilot: follows the valley, or wanders round the arena, keeps clear of the ground, and weaves when an enemy is on its tail. You keep the weapons, afterburner and flaps. */
+let way=null;
+function autopilot(){const hunted=foes.some(f=>f.on&&f.go==='hunt')||mates().some(m=>duel()&&m.p.on&&m.p.a<0&&m.p.a>-400),dodge=hunted?1:0;let top=0;for(const d of[40,90,150,230,320])top=Math.max(top,groundAt(P.x+Math.sin(P.yaw)*d,P.s+Math.cos(P.yaw)*d));
+  if(ARENA){if(!way||(way.t-=1/60)<0||Math.hypot(way.x-P.x,way.s-P.s)<260){const a=rnd(0,6.28),d=1650*Math.sqrt(Math.random());way={x:Math.sin(a)*d,s:AC0+Math.cos(a)*d,y:Math.random()<.3?rnd(500,1000):rnd(110,330),t:24}}
+    const w=wrapPi(Math.atan2(way.x-P.x,way.s-P.s)-P.yaw),y=Math.max(way.y,top+70);return[clamp(w*1.5,-.8,.8)*(1-.45*dodge)+dodge*.75*Math.sin(clock*1.25),clamp(clamp((y-P.y)/220,-.42,.45)/.85+dodge*.4*Math.sin(clock*.9),-1,1)*(P.y<top+35?0:1)+(P.y<top+35?.9:0)]}
+  const s=P.s+125,u=30*Math.sin(clock*.21)+12*Math.sin(clock*.53)+dodge*18*Math.sin(clock*1.1),w=Math.atan2(mid(s)+u-P.x,125)-P.yaw,y=Math.max(80+34*Math.sin(clock*.17)+14*Math.sin(clock*.41)+dodge*16*Math.sin(clock*.95),top+28);return[clamp(w*3.1,-1,1),clamp((y-P.y)/45-P.pitch*1.2,-1,1)]}
+function setPilot(on,quiet){if(pilot===on)return;pilot=on;way=null;$('ap').textContent=on?'Autopilot: on':'Autopilot: off';$('ap').setAttribute('aria-pressed',on);if(!quiet)note(on?'Autopilot on. Steer or press G to take over':'You have control',3)}
 function fly(dt){
   const auto=state!=='play';let ix,iy;
   if(auto&&ARENA){ix=.45;iy=clamp((170-P.y)/40,-.5,.5)}
   else if(auto){ix=clamp((mid(P.s+90)-P.x)/50,-.8,.8);iy=clamp((75+18*Math.sin(clock*.5)-P.y)/40,-.5,.5)}
+  else if(pilot)[ix,iy]=autopilot();
   else if(inp.mode==='key'){ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);iy=clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*(invert?-1:1),-1,1)}
   else{const f=v=>Math.sign(v)*Math.abs(v)**1.4;ix=f(inp.mx);iy=f(inp.my)} /* small movements of the mouse or thumb count for less */
   const k=1-Math.exp(-3*dt);inp.x+=(ix-inp.x)*k;inp.y+=(iy-inp.y)*k;
@@ -1293,7 +1304,40 @@ function draw(dt){drawVapour();
   for(let j=mist.length;j--;)if(mist[j].t>=mist[j].life)mist.splice(j,1);mg.setDrawRange(0,i);for(const k in mg.attributes)mg.attributes[k].needsUpdate=true;
   jetSun.value+=(sunSeen(P.x,P.y,P.s)-jetSun.value)*Math.min(1,dt*8);aimSun(V.set(P.x+Math.sin(P.yaw)*200,P.y*.6,-P.s-Math.cos(P.yaw)*200));
 }
+/* ---------- Film camera ----------
+   A string of shots, each a few seconds, chosen at random and dropped if the ground gets in the way. */
+let shotNow=null,shotWas='';const eyeAt=v3(0,0,0),seeAt=v3(0,0,0),SHOTS={
+  /* standing still beside the flight path while the jet goes by, on a long lens */
+  pass:{len:9,w:3,set(o){const d=rnd(230,330)*P.sp/140,s=P.s+Math.cos(P.yaw)*d,x=ARENA?P.x+Math.sin(P.yaw)*d:mid(s)+clamp(P.x-mid(P.s),-45,45);o.p.set(x+Math.cos(P.yaw)*o.sd*rnd(24,42),P.y+rnd(-22,8),-s+Math.sin(P.yaw)*o.sd*30);o.p.y=Math.max(o.p.y,groundAt(o.p.x,-o.p.z)+4)},
+    at(o){eyeAt.copy(o.p);seeAt.copy(me.position)},fov:()=>clamp(2*Math.atan(15/cam.position.distanceTo(me.position))*57.3,8,58),end:o=>o.t>1&&V.copy(me.position).sub(o.p).dot(dir)>170},
+  /* close in off the wingtip */
+  wing:{len:6,w:2,at(o){rel(o.sd*(13+o.t*.2),3.2-o.t*.2,13-o.t*1.7);aimAt(-1,.2)},fov:()=>55},
+  /* in front, looking back at the jet and whatever is behind it */
+  nose:{len:6,w:2,at(o){rel(o.sd*(8-o.t*2.2),2.2+o.t*.25,-25+o.t*.5);aimAt(0,.4)},fov:()=>44},
+  orbit:{len:8,w:2,at(o){const a=o.a+o.t*.3*o.sd;rel(Math.sin(a)*35,7+3*Math.sin(o.t*.4),Math.cos(a)*35);aimAt(0,0)},fov:()=>42},
+  /* down behind the engines, wide */
+  low:{len:5,w:1.5,at(o){rel(o.sd*(5-o.t*.8),-2.6+o.t*.5,19-o.t*.4);aimAt(-16,1.6)},fov:()=>74},
+  /* high above, coming down */
+  crane:{len:7,w:1.5,at(o){rel(o.sd*(14-o.t*2),30-o.t*3.2,34-o.t);aimAt(-10,0)},fov:()=>50}};
+/* the jet's heading, eased, so close shots stay level and calm while it rolls about in front of the lens */
+let fYaw=0;const rel=(x,y,z)=>{const c=Math.cos(fYaw),n=Math.sin(fYaw);eyeAt.set(P.x+c*x-n*z,P.y+y,-P.s+n*x+c*z)},aimAt=(z,y)=>seeAt.set(P.x-Math.sin(fYaw)*z,P.y+y,-P.s+Math.cos(fYaw)*z);
+/* can the jet be seen from there, and is there ground in the way? */
+const inView=p=>{if(p.y<groundAt(p.x,-p.z)+1.8)return false;for(let i=1;i<8;i++){V2.lerpVectors(p,me.position,i/8);if(V2.y<groundAt(V2.x,-V2.z)+.5)return false}return true};
+function nextShot(){const chased=foes.some(f=>f.on&&f.go==='hunt'&&f.a>-160);let o;for(let n=0;n<14;n++){let k='orbit';if(n<12){const l=Object.keys(SHOTS).filter(k=>k!==shotWas),w=k=>SHOTS[k].w*(chased&&k==='nose'?4:1);let q=Math.random()*l.reduce((a,k)=>a+w(k),0);k=l.find(k=>(q-=w(k))<0)||l[0]}
+    o={k,t:0,bad:0,sd:Math.random()<.5?-1:1,a:rnd(0,6.28),p:v3(0,0,0)};fYaw=P.yaw;SHOTS[k].set?.(o);SHOTS[k].at(o);if(inView(eyeAt))break}
+  shotWas=o.k;return o}
+function filming(dt){let o=shotNow,cut=false;if(o){const S=SHOTS[o.k];o.t+=dt;o.bad=o.see?0:o.bad+dt;if(o.t>S.len||S.end?.(o)||o.bad>.25)o=null}
+  if(!o){o=shotNow=nextShot();cut=true}
+  fYaw=wrapPi(fYaw+wrapPi(P.yaw-fYaw)*(1-Math.exp(-3.5*dt)));SHOTS[o.k].at(o);o.see=inView(eyeAt);eyeAt.y=Math.max(eyeAt.y,groundAt(eyeAt.x,-eyeAt.z)+2);
+  cam.position.copy(eyeAt);camP.copy(eyeAt);camL.copy(seeAt);cam.up.set(0,1,0);cam.lookAt(seeAt);
+  if(!calm){const t=clock,k=.0022*Math.min(1,cam.fov/40);cam.rotateX((Math.sin(t*1.7)+.6*Math.sin(t*3.1+1))*k);cam.rotateY((Math.sin(t*1.3+2)+.6*Math.sin(t*2.7))*k);if(shake>0){cam.rotateX(rnd(-1,1)*shake*.004);cam.rotateY(rnd(-1,1)*shake*.004)}}
+  const f=SHOTS[o.k].fov()*(cam.aspect<.8?1.45:1);cam.fov=cut?f:lerp(cam.fov,f,1-Math.exp(-6*dt));cam.updateProjectionMatrix();if(cut)cut1=true;
+  shake=Math.max(0,shake-dt*2.2);sky.position.copy(cam.position);wu.s0.value=Math.round(-cam.position.z/1.3)*1.3;wu.u0.value=Math.round((cam.position.x-mid(-cam.position.z))/1.4)*1.4}
+function setCine(on){if(cine===on)return;cine=on;shotNow=null;back=false;cut1=true;document.body.classList.toggle('cine',on);$('cv').textContent=on?'Film camera: on':'Film camera: off';$('cv').setAttribute('aria-pressed',on);
+  if(!on){camP.set(P.x-dir.x*28,P.y+7.5-dir.y*11,-P.s-dir.z*28);camO.set(-dir.x*28,7.5,-dir.z*28)}note(on?touch?'Film camera on. Pause to change it':pilot?'Film camera on. Press C to go back':'Film camera on. Press C to go back, G for autopilot':'Normal camera',3)}
 function camera(dt){
+  finish.u.bar.value+=((cine&&state!=='menu'&&cam.aspect>1.2?1:0)-finish.u.bar.value)*(1-Math.exp(-5*dt));
+  if(cine&&state==='play')return filming(dt);
   const port=cam.aspect<.8;let fov=port?82:66;
   if(state==='menu'){const a=calm?.65:.65+Math.sin(clock*.22)*.45,r=port?25:20;V.set(Math.sin(a)*r,4.5+Math.sin(clock*.3)*2,-Math.cos(a)*r);
     const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw);cam.position.set(P.x+V.x*cy-V.z*sy,P.y+V.y,-P.s+V.x*sy+V.z*cy);cam.up.set(0,1,0);cam.lookAt(P.x,P.y-(port?5:3),-P.s);fov=port?75:62}
@@ -1304,7 +1348,7 @@ function camera(dt){
     else if(state!=='dead'){camP.z=V.z;camP.x+=(V.x-camP.x)*k;camP.y+=(V.y-camP.y)*k;camP.x=clamp(camP.x,P.x-22,P.x+22);const gy=groundAt(camP.x,-camP.z)+3;if(camP.y<gy)camP.y=gy;
       W.set(P.x+dir.x*70,P.y+3+dir.y*55,-P.s+dir.z*70);camL.copy(W)}
     cam.position.copy(camP);if(state==='dead'&&main){ /* stay near the wreck and keep it in view */
-      W.copy(main.p).sub(camP);const d=W.length();if(d>42)camP.addScaledVector(W,(d-42)/d*(1-Math.exp(-5*dt)));camP.y=Math.max(camP.y,groundAt(camP.x,-camP.z)+5);camL.lerp(main.p,1-Math.exp(-6*dt));P.bank*=Math.exp(-2*dt);cam.position.copy(camP)}
+      W.copy(main.p).sub(camP);const d=W.length();if(d>42)camP.addScaledVector(W,(d-42)/d*(1-Math.exp(-5*dt)));else if(cine&&d<34)camP.addScaledVector(W,-(34-d)/Math.max(d,1)*(1-Math.exp(-7*dt)));camP.y=Math.max(camP.y,groundAt(camP.x,-camP.z)+5);camL.lerp(main.p,1-Math.exp(-6*dt));P.bank*=Math.exp(-2*dt);cam.position.copy(camP)}
     if(!calm&&shake>0){cam.position.x+=rnd(-1,1)*shake;cam.position.y+=rnd(-1,1)*shake}
     const b=state==='play'&&!!(keys.KeyB||inp.back);if(b!==back){back=b;cut1=true}
     if(back){const r=port?33:26;V.set(P.x+Math.sin(P.yaw)*r,P.y+6.5+dir.y*14,-P.s-Math.cos(P.yaw)*r);V.y=Math.max(V.y,groundAt(V.x,-V.z)+3);cam.position.x+=V.x-camP.x;cam.position.y+=V.y-camP.y;cam.position.z+=V.z-camP.z;W.set(P.x-dir.x*70,P.y+2-dir.y*40,-P.s-dir.z*70)}
@@ -1484,7 +1528,7 @@ if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams
   $('online').onclick=()=>{if(away){open(site,'_blank','noopener');return}show('net')};if(away)$('online').textContent='Play online on the site';
   if(ok.test(code)&&!away){history.replaceState(null,'','/');$('nc').value=code;tellMe('A friend invited you. Press Join to fly with them.');if(state==='menu')show('net')}}
 
-self.valley={HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
