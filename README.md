@@ -19,3 +19,7 @@ Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `
 
 `api/ws.mjs` passes messages between up to four players in a room. It runs as a Vercel Function and needs `DATABASE_URL`, a Postgres database
 set up with `db/schema.sql`, which tracks who is in which room and links the copies of the server.
+
+Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Hold Q to slow down and ease the nose down; stopping repairs and rearms the jet. Hold Shift to take off again.
+
+Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full.
