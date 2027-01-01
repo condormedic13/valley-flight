@@ -25,3 +25,9 @@ Landing: runways float on the valley's water about every 6 km, and the arena has
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
 
 Missiles: press E, or 1 to 4, to choose heat-seeking, radar (ignores flares), cluster or heavy.
+
+Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. They all fly the same.
+
+Orbital strike: press O. A beam from orbit blows a crater in the ground ahead, and its cloud destroys everyone inside. Ready again after 15 seconds.
+
+VR: in a browser with WebXR, such as the one on a Quest, "Play in VR" appears on the start and pause screens. The right stick steers, the triggers are guns and afterburner. The picture is simpler there so that it can keep up with the headset.

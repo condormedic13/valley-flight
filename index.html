@@ -78,14 +78,14 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
   <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>E or 1 to 4</dt><dd>choose missile type</dd></div><div><dt>O</dt><dd>orbital strike, stay out of the cloud</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row pick"><button class="ghost" id="p-valley">Valley</button><button class="ghost" id="p-arena">Arena</button></div>
   <div class="row pick" id="planes"></div>
-  <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button id="pub">Public room</button><button class="ghost" id="inv" aria-pressed="false">Invert up and down: off</button></div>
+  <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button id="pub">Public room</button><button id="vrb" hidden>Play in VR</button><button class="ghost" id="inv" aria-pressed="false">Invert up and down: off</button></div>
 </div>
 <div class="screen" id="net" hidden><h2>Play online</h2>
   <div id="ask"><div class="row pick"><button class="ghost" id="m-team" aria-pressed="true">Team up</button><button class="ghost" id="m-duel" aria-pressed="false">Dogfight</button></div><p id="mt"></p>
     <div class="row"><button class="go" id="nf">Public room</button><button id="ni">Invite friends</button><form id="nj"><input id="nc" aria-label="Game code" placeholder="Code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="njb">Join</button></form></div></div>
   <div id="inv2" hidden><p>Send this link or code to your friends. Up to 4 can play.</p><div id="cd"></div><p id="ln"></p><div class="row"><button class="go" id="nt">Take off</button><button id="cp">Copy link</button></div></div>
   <p id="nm" role="status"></p><div class="row"><button class="ghost" id="nb">Back</button></div></div>
-<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="mm">Main menu</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="ap" aria-pressed="false">Autopilot: off</button><button class="ghost" id="cv" aria-pressed="false">Film camera: off</button><button class="ghost" id="inv3" aria-pressed="false">Invert up and down: off</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
+<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="vrc" hidden>Play in VR</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="mm">Main menu</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="ap" aria-pressed="false">Autopilot: off</button><button class="ghost" id="cv" aria-pressed="false">Film camera: off</button><button class="ghost" id="inv3" aria-pressed="false">Invert up and down: off</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
 <div class="screen" id="over" hidden><h2 id="ot">Jet lost</h2><dl id="stats"></dl><div class="row"><button class="go" id="again">Fly again</button><button class="ghost" id="leave2" hidden>Leave online game</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -152,7 +152,8 @@ function rawHeight(u,s){if(ARENA){[u,s]=beyond(u,s-2800);s+=2800}const x=clamp(u
 if(ARENA)$('intro').textContent=$('intro').textContent.replace('Fly the flooded valley. The mountains are the walls.','A wide open field ringed by mountains. Turn any way you like and climb through the clouds.');
 function boot(saved){
 if(!T){$('start').textContent='Could not load';$('intro').textContent='The 3D library did not load. Check your connection and reload the page.';return}
-let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'})}catch{$('start').textContent='No 3D';$('intro').textContent='This game needs WebGL, which is turned off or missing in this browser.';return}
+let vr=null;let R;try{const G=self.WebGL2RenderingContext?.prototype,old=G?.getContextAttributes;if(G)G.getContextAttributes=function(){return{...old.call(this),antialias:true}};   /* smooth edges in a VR headset */
+  try{R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'})}finally{if(G)G.getContextAttributes=old}}catch{$('start').textContent='No 3D';$('intro').textContent='This game needs WebGL, which is turned off or missing in this browser.';return}
 const TOP=Math.min(devicePixelRatio||1,1.5);let dpr=TOP,cvR=TOP;   /* cvR: sharpness of the canvas itself. dpr: of the scene drawn into it, which can be less */
 R.toneMapping=T.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.5,6000);
@@ -360,7 +361,7 @@ function ribbon(){const d=[0];for(let z=0,h=1.3;z<3300;){h=z<150?1.3:h*1.06;z+=h
   for(const z of rows)for(let i=0;i<=nx;i++)p.push(xs[i],0,z);for(let j=0;j<rows.length-1;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;ix.push(a,a+1,b,b,a+1,b+1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g}
 const wu=T.UniformsUtils.merge([T.UniformsLib.lights]);
-Object.assign(wu,{tA:{value:waves[0].rt.texture},tB:{value:waves[1].rt.texture},tBedH:{value:bedT},tWake:{value:wakeT},tFoam:{value:foamTex},tMir:{value:mirror.texture},mMat:{value:mMat},...sunU,tSky:{value:skyRT.texture},SC:{value:SUNC},t:{value:0},s0:{value:0},u0:{value:0},SUN:{value:SUN}});
+Object.assign(wu,{vr:{value:0},tA:{value:waves[0].rt.texture},tB:{value:waves[1].rt.texture},tBedH:{value:bedT},tWake:{value:wakeT},tFoam:{value:foamTex},tMir:{value:mirror.texture},mMat:{value:mMat},...sunU,tSky:{value:skyRT.texture},SC:{value:SUNC},t:{value:0},s0:{value:0},u0:{value:0},SUN:{value:SUN}});
 const water=new T.Mesh(ribbon(),new T.ShaderMaterial({uniforms:wu,lights:true,transparent:true,vertexShader:`
   #include <common>
   #include <shadowmap_pars_vertex>
@@ -381,7 +382,8 @@ const water=new T.Mesh(ribbon(),new T.ShaderMaterial({uniforms:wu,lights:true,tr
   #include <lights_pars_begin>
   #include <shadowmap_pars_fragment>
   #include <shadowmask_pars_fragment>
-  ${SKYFN}${SUNFN}uniform vec3 SC;uniform sampler2D tA,tB,tBedH,tWake,tFoam,tMir;uniform mat4 mMat;uniform float t;uniform vec3 SUN;varying vec3 vW,vS;varying vec2 vR;varying float vH;
+  #define HAZEW vW
+  ${SKYFN}${SUNFN}uniform vec3 SC;uniform sampler2D tA,tB,tBedH,tWake,tFoam,tMir;uniform mat4 mMat;uniform float t,vr;uniform vec3 SUN;varying vec3 vW,vS;varying vec2 vR;varying float vH;
   void main(){
     vec4 bed=texture2D(tBedH,vec2(vR.x/${BSPAN}.+.5,(vR.y/${ST}.+.5)/${BH}.));
     float depth=max(0.,vH-bed.r),open=smoothstep(.2,3.5,-bed.r),lit=sunAt(vW+vec3(0.,1.,0.),7.);if(lit>0.)lit*=getShadowMask();
@@ -401,7 +403,7 @@ const water=new T.Mesh(ribbon(),new T.ShaderMaterial({uniforms:wu,lights:true,tr
     /* the mirrored scene, looked up along the ray each wave really reflects */
     vec2 sm=(texture2D(tA,vW.xz/173.,1.5).yz+texture2D(tB,vW.xz/31.,2.5).yz)*mix(.4,1.,open)+(slope-(A.yz+B.yz)*mix(.4,1.,open));sm/=1.+length(cameraPosition-vW)/140.;
     vec3 Q=reflect(-V,normalize(vec3(-sm.x,1.,-sm.y)));Q.y=abs(Q.y)+.004;vec4 m=mMat*vec4(vec3(vW.x,0.,vW.z)+Q*45.,1.);
-    vec3 refl=texture2D(tMir,clamp(m.xy/m.w*.5+.5,.003,.997)).rgb;
+    vec3 refl=vr>0.?mix(vec3(.10,.085,.07),skyAt(Q),smoothstep(.08,.4,Q.y)):texture2D(tMir,clamp(m.xy/m.w*.5+.5,.003,.997)).rgb;
     /* colour of the water itself: turquoise over a shallow bed, deep blue-green further out */
     vec3 turq=vec3(.07,.50,.34),deep=vec3(.004,.045,.075),body=mix(deep,turq,exp(-depth*.55));
     float sunN=max(dot(N,SUN),0.);vec3 light=mix(vec3(dot(vS,vec3(.33))),vS,.45)*2.2+SC*.55*lit*sunN;
@@ -1075,17 +1077,17 @@ cv.addEventListener('pointerdown',e=>{if(state!=='play')return;
   lock();if(e.button===2)launch();else inp.fire=true;if(inp.mode!=='mouse'){inp.mode='mouse'}mouse(e)});
 /* While you fly the mouse is locked to the game. Its movements push an unseen point around the middle of the screen, and the jet steers towards it. */
 const mp={x:0,y:0},locked=()=>document.pointerLockElement===cv;let freed=0;
-function lock(){if(touch||locked())return;mp.x=mp.y=0;try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}}   /* if the browser refuses, steering follows the pointer as before; the next click tries again */
+function lock(){if(vr||touch||locked())return;mp.x=mp.y=0;try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}}   /* if the browser refuses, steering follows the pointer as before; the next click tries again */
 const unlock=()=>{if(locked())document.exitPointerLock()};
-document.addEventListener('pointerlockchange',()=>{if(locked()){if(state!=='play'&&state!=='dead'){unlock();return}mp.x=mp.y=0;inp.mx=inp.my=0}else if(state==='play'){freed=performance.now();pause()}});
-const mouse=e=>{const r=Math.min(innerWidth,innerHeight)*.38;if(locked()){if(inp.mode!=='mouse')mp.x=mp.y=0;else{mp.x+=e.movementX||0;mp.y+=e.movementY||0;const d=Math.hypot(mp.x,mp.y)/r;if(d>1){mp.x/=d;mp.y/=d}}}const f=v=>{const a=Math.max(0,Math.abs(v)-.06);return clamp(Math.sign(v)*a*1.1,-1,1)};const L=locked();inp.mx=f((L?mp.x:e.clientX-innerWidth/2)/r);inp.my=f((L?-mp.y:innerHeight/2-e.clientY)/r)};
+document.addEventListener('pointerlockchange',()=>{if(locked()){if(state!=='play'&&state!=='dead'){unlock();return}mp.x=mp.y=0;inp.mx=inp.my=0}else if(state==='play'&&!vr){freed=performance.now();pause()}});
+const mouse=e=>{if(vr)return;const r=Math.min(innerWidth,innerHeight)*.38;if(locked()){if(inp.mode!=='mouse')mp.x=mp.y=0;else{mp.x+=e.movementX||0;mp.y+=e.movementY||0;const d=Math.hypot(mp.x,mp.y)/r;if(d>1){mp.x/=d;mp.y/=d}}}const f=v=>{const a=Math.max(0,Math.abs(v)-.06);return clamp(Math.sign(v)*a*1.1,-1,1)};const L=locked();inp.mx=f((L?mp.x:e.clientX-innerWidth/2)/r);inp.my=f((L?-mp.y:innerHeight/2-e.clientY)/r)};
 addEventListener('pointermove',e=>{if(e.pointerId===stickId){const x=clamp((e.clientX-sx0)/52,-1,1),y=clamp((e.clientY-sy0)/52,-1,1);inp.mx=x;inp.my=-y;$('stick').firstChild.style.transform=`translate(${x*36}px,${y*36}px)`}else if(e.pointerType==='mouse')mouse(e)});
 const up=e=>{if(e.pointerId===stickId){stickId=null;inp.mx=inp.my=0;$('stick').hidden=true}else if(e.pointerType!=='touch')inp.fire=false};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('contextmenu',e=>e.preventDefault());
 const hold=(id,k)=>{const b=$(id);b.onpointerdown=e=>{e.preventDefault();inp[k]=true};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>inp[k]=false};
 hold('bf','fire');hold('bb','boost');hold('bk','back');hold('bs','brake');$('bm').onpointerdown=e=>{e.preventDefault();launch()};$('bo').onpointerdown=e=>{e.preventDefault();strike()};$('bt').onpointerdown=e=>{e.preventDefault();pickType((kind+1)%4)};$('bx').onpointerdown=e=>{e.preventDefault();dropFlares()};
 const release=()=>{for(const k in keys)keys[k]=false;inp.fire=inp.boost=inp.back=inp.brake=false;stickId=null;$('stick').hidden=true;if(touch)inp.mx=inp.my=0};
-addEventListener('blur',()=>{release();if(state==='play')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+addEventListener('blur',()=>{if(vr)return;release();if(state==='play')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!vr&&state==='play')pause()});
 
 /* ---------- Game state ---------- */
 let state='menu',P,shake=0,deadT=0;
@@ -1888,7 +1890,7 @@ function fit(w,h){const a=Math.ceil(w/2),b=Math.ceil(h/2);viewAir.size(w,h);mirA
 /* a film needs no more pixels than the video keeps */
 const LOW=()=>{const l=Math.max(innerWidth,innerHeight);return Math.min(TOP,cine?duo?Math.max(.6,900/l):Math.max(.7,1050/l):Math.max(.55,850/l))};
 const full=()=>{view.samples=dpr<.6&&!cine?2:4;let w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr);if(duo){if(rec&&rec.w<w){w=rec.w;h=rec.h}const q=Math.min(1,Math.max(LEVELS[duoL][1],innerWidth*LOW()/w));w=Math.ceil(w*q);h=Math.ceil(h*q)}if(duo||dpr<cvR-.01)filmRT.setSize(w,h);fit(w,h)};
-function size(){cvR=dpr<.8?Math.min(TOP,1):TOP;R.setPixelRatio(cvR);R.setSize(innerWidth,innerHeight,false);full();if(rec&&Math.abs(innerWidth/innerHeight/rec.asp-1)>.02)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function size(){if(vr)return;cvR=dpr<.8?Math.min(TOP,1):TOP;R.setPixelRatio(cvR);R.setSize(innerWidth,innerHeight,false);full();if(rec&&Math.abs(innerWidth/innerHeight/rec.asp-1)>.02)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 /* Hold 60 frames a second, however slow the start: look at the frames of about a second (less when they are very late) and draw
    fewer pixels until they are on time. If going all the way down gained next to nothing, drawing is not the limit: put it back. */
@@ -1901,7 +1903,7 @@ function pace(raw){if(raw<=0||raw>1||prof?.hit)return;if(rest>0){rest-=Math.min(
   if(m<.0178){from=null;stuck=false;if(trial&&(trial+=.5)>3){trial=0}if(dpr<TOP-.01&&!rec&&++good>=patience){good=0;trial=1;tried=dpr;dpr=Math.min(TOP,dpr*1.15);size();rest=.4}return}
   good=0;if(trial){trial=0;patience=Math.min(240,patience*3);dpr=Math.max(tried,LOW());size();return}if(stuck)return;from||={dpr,m};const low=LOW();
   if(dpr>low+.005){dpr=Math.max(low,dpr*(m>.06?.6:m>.036?.75:.88));size()}else{stuck=true;if(m>from.m*.85){dpr=from.dpr;size()}}}
-function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);
+function frame(t){requestAnimationFrame(frame);if(vr){last=t;return}const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);
   if(state==='pause'||state==='over'){if(rec){if(state==='over')stopRec();else rec.hold||={a:AC?.currentTime??0,w:performance.now()/1000}}setDuo(false);win=[];winT=0;rest=.3;paint();if(prof){prof.read();prof.sum={};prof.n=prof.cpu=prof.fr=0;prof.at=performance.now()}return}
   if(prof?.wait){prof.hit=prof.on;const n=performance.now();prof.k=(prof.k||0)+1;prof.on=prof.k>5&&n-(prof.seen||0)>1500;if(prof.on){prof.seen=n;prof.k=0}}pace(raw);
   if(rec&&state==='menu')stopRec();
@@ -1932,8 +1934,98 @@ if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams
   $('online').onclick=()=>{if(away){open(site,'_blank','noopener');return}show('net')};$('pub').onclick=()=>{if(away){open(site,'_blank','noopener');return}show('net');$('m-team').click();$('nf').click()};$('pub').hidden=away;if(away)$('online').textContent='Play online on the site';
   if(ok.test(code)&&!away){history.replaceState(null,'','/');$('nc').value=code;tellMe('A friend invited you. Press Join to fly with them.');if(state==='menu')show('net')}}
 
+/* ---------- Virtual reality ----------
+   The scene is drawn straight to the headset, once per eye, without the film effects and the marched air and clouds: a headset has to be
+   on time every frame. The same film colours, haze towards the sky and simpler clouds, smoke and fire stand in for them.
+   You float behind the jet. The horizon always stays level and only turns with the jet, which is what keeps it comfortable. */
+const rig=new T.Group(),xcam=new T.PerspectiveCamera(70,1,.2,6000);rig.add(xcam);
+const HELP=[['Right stick','steer'],['Right trigger','guns'],['Right grip','missile'],['A','flares'],['B','missile type'],['Left trigger','afterburner'],['Left grip','flaps'],['X','orbital strike'],['Y','autopilot']];
+const vrKit=(()=>{let k;return()=>k||=(()=>{
+  const hc=document.createElement('canvas');hc.width=1280;hc.height=840;const ht=new T.CanvasTexture(hc);ht.colorSpace=T.SRGBColorSpace;
+  const hm=new T.Mesh(new T.PlaneGeometry(2.7,1.77),new T.MeshBasicMaterial({map:ht,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));hm.position.set(0,-.18,-2.5);hm.renderOrder=99;hm.material.userData.plain=true;rig.add(hm);
+  const mc=document.createElement('canvas');mc.width=mc.height=128;{const g=mc.getContext('2d');g.strokeStyle='#fff';g.lineWidth=9;for(const[x,y]of[[0,0],[1,0],[0,1],[1,1]]){g.beginPath();g.moveTo(8+x*112,38+y*52);g.lineTo(8+x*112,8+y*112);g.lineTo(38+x*52,8+y*112);g.stroke()}}
+  const mt=new T.CanvasTexture(mc),mk=[...Array(6)].map(()=>{const s=new T.Sprite(new T.SpriteMaterial({map:mt,depthTest:false,depthWrite:false,toneMapped:false,transparent:true}));s.material.userData.plain=true;s.renderOrder=98;s.visible=false;scene.add(s);return s});
+  /* smoke and fire: the same parcels as on the screen, each a soft ball with one look into the cloud noise */
+  const soft=(geo,n)=>{const m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{tN:fxU.tN,tSky:fxU.tSky,SC:fxU.SC,SUN:fxU.SUN},transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`attribute vec4 iP,iQ,iC;varying vec2 q;flat varying vec4 vQ,vC;varying vec3 vW;varying float s,nr;void main(){q=position.xy*1.1;vQ=iQ;vC=iC;vec3 c=iP.xyz-cameraPosition;float d=length(c);vec3 Z=-c/max(d,.01),X=normalize(cross(vec3(0.,1.,.001),Z)),Y=cross(Z,X);vec3 w=iP.xyz+(X*q.x+Y*q.y)*iP.w;vW=w-cameraPosition;s=dot(normalize(X*q.x+Y*q.y+Z*.6),${vec(SUN.toArray())});nr=smoothstep(1.5,5.+iP.w*.6,d);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform vec3 SC;${SKYFN}varying vec2 q;flat varying vec4 vQ,vC;varying vec3 vW;varying float s,nr;
+    void main(){float r=length(q);if(r>1.1)discard;vec3 p=vec3(q*.13,0.)+vec3(vQ.z,vQ.z*7.13,vQ.z*3.71-vQ.w*.02);vec4 n=texture(tN,p),f=texture(tN,p*2.9);float b=n.r*.6+dot(f.gba,vec3(.22,.12,.06)),a=smoothstep(0.,.4,(1.-r)*1.1+(b-.55)*1.7)*vQ.y*nr;if(a<.01)discard;
+     float sh=clamp(.55+(b-.5)*1.3,.15,1.2);vec3 c=vC.rgb*(SC*fract(vC.w)*clamp(s*.6+.42,0.,1.)*sh+skyAt(vec3(0.,1.,.2))*.5*(.5+.5*sh)+vec3(1.,.4,.13)*floor(vC.w)*.02*sh);
+     float T=vQ.x*(.72+.42*smoothstep(.34,.76,b));if(T>750.)c+=min(exp(.55*(10.72-vec3(23587.,26160.,30942.)/T))*20.*vec3(1.05,.85,.7),vec3(40.,24.,11.));
+     if(vQ.x<0.)c=SC*vec3(.8,1.,1.3)*(.24+.24*clamp(s*.5+.5,0.,1.)*sh+.3*pow(max(0.,dot(normalize(vW),${vec(SUN.toArray())})),8.)*(1.2-vQ.y*a))+skyAt(vec3(0.,1.,.2))*.75*sh;
+     float h=dot(vW,vW);c=mix(skyAt(vec3(vW.x,abs(vW.y)+80.,vW.z))*.8,c,exp(-sqrt(h)*2.2e-4));gl_FragColor=vec4(c,a);}`}));m.frustumCulled=false;m.renderOrder=n;m.visible=false;scene.add(m);return m};
+  const puffs=soft(fxG,6);
+  /* the clouds you can fly through: each one a heap of the same soft balls */
+  const PC=16,cg=new T.InstancedBufferGeometry();cg.setAttribute('position',FULL.attributes.position);cg.setIndex(FULL.index);const ca=['iP','iQ','iC'].map(k=>{const a=new T.InstancedBufferAttribute(new Float32Array(NCL*PC*4),4);a.setUsage(T.DynamicDrawUsage);cg.setAttribute(k,a);return a});cg.instanceCount=NCL*PC;const clouds=soft(cg,5),ord=[];
+  /* and the broken layer above the peaks: one flat sheet */
+  const lay=new T.Mesh(new T.PlaneGeometry(24000,24000).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{tN:fxU.tN,tSky:fxU.tSky,SC:fxU.SC},transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform vec3 SC;${SKYFN}varying vec3 w;void main(){float cov=texture(tN,vec3(w.xz/7300.,.31)).r,b=texture(tN,vec3(w.x/1650.,.4,w.z/1650.)).r,f=dot(texture(tN,vec3(w.x/410.,.2,w.z/410.)).gba,vec3(.6,.28,.12)),d=b*.75+cov*.55-.72-(1.-f)*.2;vec3 v=w-cameraPosition;float l=length(v),a=clamp(d*5.,0.,1.)*.9*(1.-smoothstep(4200.,5900.,l));if(a<.01)discard;
+     gl_FragColor=vec4(mix(SC*(.34-.2*clamp(d*2.,0.,1.))+skyAt(vec3(0.,1.,.2))*.55,skyAt(vec3(v.x,abs(v.y)*.5+60.,v.z)),smoothstep(500.,5500.,l)),a);}`}));lay.renderOrder=4;lay.frustumCulled=false;lay.visible=false;scene.add(lay);
+  return{hc,ht,hm,mk,puffs,clouds,ca,PC,ord,lay}})()})();
+/* the film's colours, built into every material as it is drawn; and haze that turns far ground into the colour of the sky behind it */
+function vrLook(){if(!vrLook.done){vrLook.done=true;
+    const px=new Uint16Array(768*4),hz=[];R.readRenderTargetPixels(skyRT,0,Math.round(384*Math.sqrt(Math.asin(.03)/1.5707963)),768,1,px);for(let i=0;i<48;i++){const o=Math.min(767,i*16)*4;hz.push(`vec3(${[0,1,2].map(k=>T.DataUtils.fromHalfFloat(px[o+k]).toFixed(5))})`)}
+    const C=T.ShaderChunk;C.tonemapping_pars_fragment=C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`
+float vrCurve(float x){float z=pow(max(x,0.),${CURVE.a});return z/(pow(z,${CURVE.d})*${CURVE.b.toFixed(6)}+${CURVE.c.toFixed(6)});}
+vec3 CustomToneMapping(vec3 c){float L=dot(c,vec3(.2126,.7152,.0722)),t=vrCurve(L);vec3 a=c*(t/max(L,1e-4)),b=vec3(vrCurve(c.r),vrCurve(c.g),vrCurve(c.b));a=mix(a,vec3(t),smoothstep(.75,1.,max(a.r,max(a.g,a.b)))*.35);c=mix(a,b,.6);
+ c*=mix(vec3(.74,.95,1.38),vec3(1.),smoothstep(.0,.26,t));c*=mix(vec3(1.),vec3(1.035,1.,.955),smoothstep(.25,.85,t));c=min(max(c,0.),vec3(1.));return c/(1.+.035*c*c*c*c);}
+const vec3 HZ[48]=vec3[48](${hz.join(',')});
+vec3 vrHaze(vec3 c,vec3 v){float d=length(v),u=(atan(v.x,-v.z)/6.2831853+.5)*48.;int i=int(u);vec3 h=mix(HZ[i%48],HZ[(i+1)%48],fract(u));return mix(c,h,1.-exp(-d*${ARENA?'1.7e-4':'3.2e-4'})*(1.-smoothstep(${ARENA?'2200.,5900.':'900.,2900.'},d)));}`);
+    C.tonemapping_fragment=`#if defined( TONE_MAPPING )
+ #if defined( STANDARD )
+  gl_FragColor.rgb=vrHaze(gl_FragColor.rgb,(vec4(-vViewPosition,0.)*viewMatrix).xyz);
+ #elif defined( HAZEW )
+  gl_FragColor.rgb=vrHaze(gl_FragColor.rgb,HAZEW-cameraPosition);
+ #endif
+ gl_FragColor.rgb=toneMapping(gl_FragColor.rgb);
+#endif`}
+  scene.traverse(o=>{for(const m of o.material?[].concat(o.material):[]){if(m.userData.plain||m.userData.vr)continue;m.userData.vr=true;m.toneMapped=true;if(m.isShaderMaterial&&!m.fragmentShader.includes('<tonemapping_fragment>')){const s=m.fragmentShader,i=s.lastIndexOf('}');m.fragmentShader=s.slice(0,i)+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}m.needsUpdate=true}})}
+const vrWords=t=>t.replace(/Hold Shift|Hold Boost/,'Hold the left trigger').replace(/Press X for flares|Tap Flares/,'Press A for flares').replace(/Steer or press G to take over/,'Steer to take over').replace(/Press O to skip|Tap Orbital strike to skip/,'Press X to skip');
+function vrPanel(k){const g=k.hc.getContext('2d'),W=1280,sh=id=>!$(id).hidden&&$(id).textContent?vrWords($(id).innerText||$(id).textContent):'';let text;
+  const big=state==='over'?P.why:state==='pause'?'Paused':'',top=sh('warn'),mid2=sh('kill')||sh('note'),help=big||vr.help>0&&!movie&&!sh('warn');text=[state,big,top,mid2,help,!!movie,P.miss,P.flr,KIND[kind].n,Math.round(P.sp*6.2/5),Math.round(P.y/10),P.kills,Math.ceil(cooling())].join('|');if(text===vr.text)return;vr.text=text;
+  g.clearRect(0,0,W,840);g.textBaseline='alphabetic';const T1=(t,x,y,s,a='left',c='#fff',w=700)=>{g.font=w+' '+s+'px system-ui,sans-serif';g.textAlign=a;g.lineWidth=s*.16;g.lineJoin='round';g.strokeStyle='rgba(20,12,30,.65)';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
+  if(big){T1(big,W/2,120,76,'center');T1(state==='over'?'Enemies shot down: '+P.kills+'.  Distance: '+(P.dist/1000).toFixed(1)+' km':'',W/2,180,36,'center','#fff',500);T1(state==='over'?'Pull the right trigger to fly again':'Pull the right trigger to go on',W/2,240,42,'center','#ffd27a')}
+  else if(!help||top||movie){if(top)T1(top,W/2,70,46,'center','#ff8a6b');mid2.split('\n').filter(Boolean).forEach((l,i)=>T1(l,W/2,135+i*52,42,'center'))}
+  if(help){HELP.forEach(([a,b],i)=>{const y=(big?330:130)+(i%5)*44,x=i<5?330:900;T1(a,x-12,y,32,'right','#ffd27a');T1(b,x+12,y,32,'left','#fff',500)})}
+  if(state==='play'&&!movie){T1('Missiles '+P.miss,20,755,42);T1(KIND[kind].n,20,805,32,'left','#fff',500);T1('Flares '+P.flr,330,755,42,'left',P.flr?'#fff':'#ff8a6b');const c=Math.ceil(cooling());T1(c?'Orbital strike '+c:'Orbital strike ready',330,805,32,'left','#fff',500);T1(Math.round(P.sp*6.2/5)*5+' km/h',W-20,805,58,'right');T1(Math.max(0,Math.round(P.y/10)*10)+' m up',W-20,740,36,'right','#fff',500)}
+  k.ht.needsUpdate=true}
+/* the controllers. A button counts once per press. */
+function vrInput(){const now={};for(const s of vr.ses.inputSources){const g=s.gamepad;if(!g)continue;const h=s.handedness==='left'?'l':'r';g.buttons.forEach((b,i)=>now[h+i]=b.value>.45||b.pressed);if(g.axes.length>1){const o=g.axes.length>3?2:0;now[h+'x']=g.axes[o];now[h+'y']=g.axes[o+1]}}
+  if(movie&&movie.t<.1)note('Press X to skip',3);const hit=k=>now[k]&&!vr.was[k],dz=v=>{v=v||0;const a=Math.max(0,Math.abs(v)-.1)/.9;return Math.sign(v)*a};
+  if(state==='play'){inp.mode='mouse';inp.mx=dz(now.rx);inp.my=-dz(now.ry);if(pilot&&Math.hypot(inp.mx,inp.my)>.35)setPilot(false);inp.fire=!!now.r0;inp.boost=!!now.l0;inp.brake=!!now.l1;
+    if(hit('r1'))launch();if(hit('r4'))dropFlares();if(hit('r5'))pickType((kind+1)%4);if(hit('l4'))strike();if(hit('l5'))setPilot(!pilot)}
+  else if(hit('r0')){if(state==='pause')resume();else if(state==='over')start()}
+  vr.was=now}
+function vrFrame(t){if(!vr)return;const rt=R.getRenderTarget(),k=vrKit(),raw=vr.last?(t-vr.last)/1000:.014;vr.last=t;const dt=clamp(raw,.001,.04);
+  vrInput();if(!vr)return;const run=state==='play'||state==='dead',px=rig.position.x,pz=rig.position.z;R.xr.enabled=false;
+  if(run){vr.help-=dt;shake=0;propM.uniforms.t.value+=dt;advance(dt)}
+  /* follow the chase camera, but never its tilt; after a cut look the new way at once */
+  const c=movie?.cut||0,far=Math.hypot(cam.position.x-px,cam.position.z-pz)>90,yaw=Math.atan2(camL.x-cam.position.x,cam.position.z-camL.z);vr.yaw=far||c!==vr.cut?yaw:wrapPi(vr.yaw+wrapPi(yaw-vr.yaw)*(1-Math.exp(-4*dt)));vr.cut=c;
+  rig.position.copy(cam.position);if(!movie)rig.position.y=Math.max(rig.position.y-2.5,groundAt(rig.position.x,-rig.position.z)+2);rig.rotation.y=-vr.yaw;rig.updateMatrixWorld(true);
+  choose();sunMap();aimClouds(cam.position);if(!ARENA)for(const w of waves){w.w.forEach((q,i)=>{q.w=(w.om[i][0]*clock+w.om[i][1])%6.283185307});R.setRenderTarget(w.rt);R.render(w.sc,flat)}
+  gather();wu.t.value=clock;water.visible=!ARENA;mistU.k.value=(rt?.height||1600)*.5;
+  k.puffs.visible=gas.length>0;k.clouds.visible=k.lay.visible=true;k.lay.position.set(cam.position.x,LAYLO+90,cam.position.z);
+  {const[A,B,C]=k.ca.map(a=>a.array),e=cam.position,L=[];for(let i=0;i<NCL;i++){const c=cloudU.CL.value[i];for(let j=0;j<k.PC;j++){const a=hash(i*31+j,7)*6.283,q=Math.sqrt(hash(j,i+13)),h=hash(j*3+1,i)*2-1;const x=c.x+Math.cos(a)*q*c.w*.95,y=c.y+h*c.w*.34*(1.1-q*.6),z=c.z+Math.sin(a)*q*c.w*.95;L.push([(x-e.x)**2+(y-e.y)**2+(z-e.z)**2,x,y,z,c.w*(.62-.2*q),hash(i,j+3),h])}}
+    L.sort((a,b)=>b[0]-a[0]).forEach((l,i)=>{const j=i*4;A[j]=l[1];A[j+1]=l[2];A[j+2]=l[3];A[j+3]=Math.max(.01,l[4]);B[j]=-1;B[j+1]=.85;B[j+2]=l[5];B[j+3]=clock*.1;const u=.5+.16*l[6];C[j]=u*.82;C[j+1]=u*.8;C[j+2]=u*.84;C[j+3]=.85});for(const a of k.ca)a.needsUpdate=true}
+  const all=state==='play'&&!movie?prey().filter(f=>f.on):[];k.mk.forEach((s,i)=>{const f=all[i];s.visible=!!f;if(!f)return;const d=f.g.position.distanceTo(rig.position),t=f===tgt;s.position.copy(f.g.position);s.scale.setScalar(Math.max(14,d*.055)*(t?1.5-.5*Math.min(1,tgtT):1));s.material.color.set(t?tgtT>=1?0xff3b2a:0xffd27a:0xffffff)});
+  if((vr.n=(vr.n||0)+1)%4===0)vrPanel(k);
+  /* keep up with the headset: when frames come late, draw fewer pixels in the same view */
+  vr.sum+=raw;if(vr.n%45===0){const m=vr.sum/45;vr.sum=0;const goal=1/(vr.ses.frameRate||72);if(m>goal*1.25)vr.scale=Math.max(.5,vr.scale-.1);else if(m<goal*1.05&&vr.scale<1)vr.scale=Math.min(1,vr.scale+.02)}
+  const pose=R.xr.getFrame()?.getViewerPose(R.xr.getReferenceSpace());for(const v of pose?.views||[])v.requestViewportScale?.(vr.scale);
+  R.setRenderTarget(rt);R.xr.enabled=true;R.shadowMap.autoUpdate=true;R.clear();R.render(scene,xcam)}
+async function enterVR(){if(vr||vr===0)return;vr=0;let ses;try{ses=await navigator.xr.requestSession('immersive-vr')}catch{vr=null;for(const b of[$('vrb'),$('vrc')])b.textContent='VR did not start. Try again';return}
+  try{audio();if(rec)stopRec();setDuo(false);if(cine)setCine(false);times(false);vrKit();R.setRenderTarget(null);vrLook();
+    R.toneMapping=T.CustomToneMapping;wu.vr.value=1;scene.add(rig);R.xr.setReferenceSpaceType('local');R.xr.setFoveation(1);R.xr.setFramebufferScaleFactor(/Quest|Oculus|Pico/i.test(navigator.userAgent)?.8:1);
+    vr={ses,was:{},yaw:P.yaw,cut:0,scale:1,sum:0,help:12,text:''};ses.addEventListener('end',leaveVR);
+    /* the headset's own menu is open, or it was taken off: wait */
+    ses.addEventListener('visibilitychange',()=>{if(ses.visibilityState!=='visible'&&state==='play'){release();pause()}});
+    await R.xr.setSession(ses);R.xr.enabled=false;R.xr.setAnimationLoop(vrFrame);if(state==='pause')resume();else if(state!=='play')start()}
+  catch(e){console.error(e);ses.end().catch(()=>{});if(!vr)vr=null}}
+function leaveVR(){R.xr.setAnimationLoop(null);R.xr.enabled=false;const k=vrKit();vr=null;wu.vr.value=0;R.toneMapping=T.NoToneMapping;scene.remove(rig);for(const o of[k.puffs,k.clouds,k.lay,...k.mk])o.visible=false;release();inp.mx=inp.my=0;if(state==='play')pause();cut1=true;setTimeout(()=>{R.setRenderTarget(null);size();fresh();last=performance.now()},0)}
+$('vrb').onclick=$('vrc').onclick=enterVR;navigator.xr?.isSessionSupported?.('immersive-vr').then(ok=>{$('vrb').hidden=$('vrc').hidden=!ok}).catch(()=>{});
+
 rack();
-self.valley={get movie(){return movie},crater,scars,mid,PLANES,PL,me,strike,get strikes(){return strikes},set strikeT(v){strikeT=v},KIND,pickType,get kind(){return kind},strip,canLand,groundAt,flare:dropFlares,get flares(){return flares},after,selfT,get miss(){return miss},get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={get vr(){return vr},rig,inp,enterVR,get movie(){return movie},crater,scars,mid,PLANES,PL,me,strike,get strikes(){return strikes},set strikeT(v){strikeT=v},KIND,pickType,get kind(){return kind},strip,canLand,groundAt,flare:dropFlares,get flares(){return flares},after,selfT,get miss(){return miss},get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
