@@ -35,7 +35,9 @@ Missile warning: a message and beeps tell you when a missile is after you (in VR
 
 Twelve missiles are just for fun and hurt nobody: whoopee cushion, googly eyes, party hat, clown, rainbow, toilet paper, kiss, snowball, flying cow, balloons, beach ball and bang flag. They give no missile warning.
 
-Quick lock: press B (Quick lock on phones, left grip and B in VR) to lock on to the nearest jet at any distance and in any direction. Press again for the next one.
+The first flight starts with a short flying lesson; it can be repeated from the pause menu. The banners are also read out with the device's own voices, and Sound off silences them.
+
+Quick lock: press Tab (Quick lock on phones, left grip and B in VR) to lock on to the nearest jet at any distance and in any direction. Press again for the next one.
 
 Missiles: press E for the next type, U for the one before, or 1 to 9 for the first nine. T picks the Hunter. In the missile list (L) you can give any missile its own key: 0 to 9, the number pad, T, or a punctuation key; the browser remembers them. Choose heat-seeking, radar (ignores flares), cluster, heavy, anti-black-hole (destroys a black hole, whoever fired it), hypersonic (straight and very fast), steerable (follows your nose), EMP (knocks out weapons nearby for a few seconds), rear-firing (shoots back at whoever is behind you), napalm (burning ground), mountain-buster (a huge hole in the rock), boomerang (flies back to you and can be used again), airburst (hits every jet nearby), ghost (flies through mountains), firework, antimatter (opens a ball that swallows every jet near it), a spy missile (no warning, one hit) and a hundred more. **L** opens the list of all of them, with a search box; on phones, tap **Missile type**.
 
