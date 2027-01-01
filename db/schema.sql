@@ -18,3 +18,22 @@ BEGIN
     ON CONFLICT (id) DO UPDATE SET room = excluded.room, mode = excluded.mode, map = excluded.map, open = excluded.open, inst = excluded.inst, conn = excluded.conn, seen = now() WHERE p.key = excluded.key
     RETURNING p.*;
 END $$;
+
+/* ---- friends ---- */
+/* one row per browser that uses the friends list; key is a hash of a secret only that browser holds */
+create table if not exists people (
+  code text primary key,
+  key text not null unique,
+  name text not null,
+  made timestamptz not null default now(),
+  seen timestamptz not null default now()
+);
+/* a asked b. ok: null while b has not answered, true once accepted, false if turned down */
+create table if not exists friends (
+  a text not null references people(code) on delete cascade,
+  b text not null references people(code) on delete cascade,
+  ok boolean,
+  made timestamptz not null default now(),
+  primary key (a, b)
+);
+create index if not exists friends_b on friends (b);
