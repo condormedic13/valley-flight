@@ -23,3 +23,5 @@ set up with `db/schema.sql`, which tracks who is in which room and links the cop
 Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
+
+Missiles: press E, or 1 to 4, to choose heat-seeking, radar (ignores flares), cluster or heavy.
