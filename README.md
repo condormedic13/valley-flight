@@ -10,10 +10,10 @@ To run it locally, serve this folder with any web server and open it in a browse
 
 ## Maps
 
-- **Valley**: eleven flooded valleys side by side, 22 km across, with no end lengthways (`terrain-crags.png`). Climb over a ridge to reach the next one.
-- **Arena**: open fields between mountain ranges, 56 km across, with a 4,000 m ceiling (2,500 m in the valley) (`arena-crags.png`).
+- **Valley**: a flooded valley walled by mountains, with no end lengthways (`terrain-crags.png`).
+- **Arena**: an open field ringed by mountains, 5.6 km across, with a 4,000 m ceiling (2,500 m in the valley) (`arena-crags.png`).
 
-Both are far bigger than their heightmaps: the map is mirrored tile after tile, bent and made higher or lower from place to place (`place5`), and only the land around the jet is built.
+The land you can see beyond the edge is scenery: the map is mirrored tile after tile, bent and made higher or lower from place to place (`place5`), and only the land around the jet is built.
 
 Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `tools/make-terrain.js`; add `arena` to build the second.
 
@@ -25,7 +25,7 @@ set up with `db/schema.sql`, which tracks who is in which room and links the cop
 `api/friends.mjs` is the friends list. Players swap 8-letter friend codes; there are no accounts. The database keeps each player's code, the
 name they picked, when they were last online, and a hash of a secret that stays in their browser. Only people who both agreed see each other.
 
-Landing: runways float on the valley's water about every 6 km, and the arena has one in every field, 5.6 km apart. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
+Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
 
