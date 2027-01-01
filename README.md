@@ -10,8 +10,10 @@ To run it locally, serve this folder with any web server and open it in a browse
 
 ## Maps
 
-- **Valley**: the flooded valley (`terrain-crags.png`).
-- **Arena**: an open field ringed by mountains, 5.6 km on a side, with a 4,000 m ceiling (2,500 m in the valley) (`arena-crags.png`).
+- **Valley**: eleven flooded valleys side by side, 22 km across, with no end lengthways (`terrain-crags.png`). Climb over a ridge to reach the next one.
+- **Arena**: open fields between mountain ranges, 56 km across, with a 4,000 m ceiling (2,500 m in the valley) (`arena-crags.png`).
+
+Both are far bigger than their heightmaps: the map is mirrored tile after tile, bent and made higher or lower from place to place (`place5`), and only the land around the jet is built.
 
 Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `tools/make-terrain.js`; add `arena` to build the second.
 
@@ -20,7 +22,7 @@ Pick one on the start screen, or open `/?map=arena`. Both heightmaps come from `
 `api/ws.mjs` passes messages between up to four players in a room. It runs as a Vercel Function and needs `DATABASE_URL`, a Postgres database
 set up with `db/schema.sql`, which tracks who is in which room and links the copies of the server.
 
-Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
+Landing: runways float on the valley's water about every 6 km, and the arena has one in every field, 5.6 km apart. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
 
@@ -28,7 +30,9 @@ Missiles: press E, or 1 to 9, to choose heat-seeking, radar (ignores flares), cl
 
 Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. They all fly the same.
 
-Big weapons: press I to choose orbital strike, meteor, volcano, tornado or tsunami, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
+Nitro: hold N for up to Mach 10. A full tank lasts ten seconds and fills up again by itself. The jet lifts itself over mountains at that speed, and follows the valley's bends.
+
+Big weapons: press J to choose orbital strike, meteor, volcano, tornado or tsunami, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
 Bombs: press V, or hold it to drop a row, and Z to choose standard, cluster, napalm or bunker buster. Six on board, and one comes back every three seconds.
 
