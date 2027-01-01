@@ -985,7 +985,7 @@ const keys={},inp={x:0,y:0,fire:false,boost:false,mode:'mouse',mx:0,my:0};let in
 const invLabel=()=>{for(const k of['inv','inv3']){$(k).textContent='Invert up and down: '+(invert?'on':'off');$(k).setAttribute('aria-pressed',invert)}};invLabel();
 $('inv').onclick=$('inv3').onclick=()=>{invert=!invert;store.set('vs-flip',invert?'1':'0');invLabel()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.code;
-  if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k)){inp.mode='key';setPilot(false)}if(k==='KeyG'&&!e.repeat)setPilot(!pilot);if(k==='KeyC'&&!e.repeat)setCine(!cine);if(k==='KeyF'&&!e.repeat)launch();if(k==='KeyX'&&!e.repeat)dropFlares();if(k==='KeyN'&&!e.repeat)big1();if(k==='KeyE'&&!e.repeat)pickType((kind+1)%4);if(/^Digit[1-4]$/.test(k))pickType(k[5]-1)}
+  if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k)){inp.mode='key';setPilot(false)}if(k==='KeyG'&&!e.repeat)setPilot(!pilot);if(k==='KeyC'&&!e.repeat)setCine(!cine);if(k==='KeyF'&&!e.repeat)launch();if(k==='KeyX'&&!e.repeat)dropFlares();if(k==='KeyY'&&!e.repeat)big1();if(k==='KeyE'&&!e.repeat)pickType((kind+1)%4);if(/^Digit[1-4]$/.test(k))pickType(k[5]-1)}
   if(k==='KeyT'&&!e.repeat&&state!=='menu')times(!prof);
   if(k==='KeyR'&&!e.repeat&&state==='play'){if(rec)stopRec();else startRec()}
   if(k==='KeyM'&&!e.repeat)$('mute').click();
