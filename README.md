@@ -24,13 +24,15 @@ Landing: runways float on the valley's water about every 6 km, and the arena has
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
 
-Missiles: press E, or 1 to 5, to choose heat-seeking, radar (ignores flares), cluster, heavy or anti-black-hole (destroys a black hole, whoever fired it).
+Missiles: press E, or 1 to 8, to choose heat-seeking, radar (ignores flares), cluster, heavy, anti-black-hole (destroys a black hole, whoever fired it), hypersonic (straight and very fast), steerable (follows your nose) or EMP (knocks out weapons nearby for a few seconds).
 
 Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. They all fly the same.
 
-Orbital strike: press O. A beam from orbit blows a crater in the ground ahead, and its cloud destroys everyone inside. Ready again after 15 seconds.
+Big weapons: press I to choose orbital strike, meteor, volcano, tornado or tsunami, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
-Bombs: press V, or hold it to drop a row. They fall from the plane and blast craters. Six on board, and one comes back every three seconds.
+Bombs: press V, or hold it to drop a row, and Z to choose standard, cluster, napalm or bunker buster. Six on board, and one comes back every three seconds.
+
+Turning round in the valley: hold a hard turn and it tightens. Climb above the mountains or open the flaps (Q) to have room.
 
 Black hole: press H. It opens ahead, drags everything in and grows until it has swallowed the whole map, including whoever fired it. Ready again after a minute.
 
