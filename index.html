@@ -72,8 +72,8 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 <div id="pad" hidden><div id="stick" hidden><i></i></div><button id="bb">Boost</button><button id="bm">Missile</button><button id="bf">Fire</button><button id="bk">Look back</button><button id="bs">Flaps</button><button id="bx">Flares</button></div>
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
-  <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you with a missile and guns: drop flares to fool the missile, and keep turning to spoil their aim. Open your flaps and they shoot past. When one is in front, hold it ahead of you until the marker says Locked, then fire. Land on a runway to repair and rearm.</p>
-  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down and land</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
+  <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you with a missile and guns: drop flares to fool the missile, and keep turning to spoil their aim. Open your flaps and they shoot past. When one is in front, hold it ahead of you until the marker says Locked, then fire. Fly down close to a runway and your wheels drop: land to repair and rearm.</p>
+  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row pick"><button class="ghost" id="p-valley">Valley</button><button class="ghost" id="p-arena">Arena</button></div>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button id="pub">Public room</button><button class="ghost" id="inv" aria-pressed="false">Invert up and down: off</button></div>
 </div>
@@ -1017,7 +1017,7 @@ function resume(){if(net&&adrift())return start();audio();release();state='play'
 const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
 function over(){state='over';unlock();quiet();
   $('ot').textContent=P.why;
-  $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],[duel()?'Players you shot down':'Enemies you shot down',P.kills],...(net?[]:[['By your wingmen',P.wk]]),['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
+  $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],...(peace()?[]:[[duel()?'Players you shot down':'Enemies you shot down',P.kills]]),...(net?[]:[['By your wingmen',P.wk]]),['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
 $('start').onclick=$('again').onclick=$('quit').onclick=start;$('resume').onclick=resume;$('ap').onclick=()=>setPilot(!pilot);$('cv').onclick=()=>setCine(!cine);$('pause').onclick=pause;
 const muteL=()=>{$('mute').textContent=muted?'Sound off':'Sound on'};muteL();
 $('mute').onclick=()=>{muted=!muted;store.set('vs-mute',muted?'1':'0');muteL();if(out)out.gain.value=muted?0:.5;$('mute').blur()};
@@ -1115,7 +1115,7 @@ function enemies(dt){
     /* evading shakes them off: hard turns, climbs and dives quickly spoil their aim, and it takes a few seconds of steady flight to settle again */
     const dodge=ss(.3,.8,Math.hypot(inp.x,inp.y));shaken=dodge>shaken?Math.min(dodge,shaken+1.4*dt):Math.max(dodge,shaken-.33*dt);
     /* the next attack starts as soon as the last enemy is shot down or turns to leave; every other one is a pair */
-    if(!duel()&&!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(15,22);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1]&&!mates().length)spawnFoe(free[1],1)}}}
+    if(!duel()&&!peace()&&!foes.some(f=>f.on&&f.go!=='out')&&(foeT-=dt)<=0){foeT=rnd(15,22);wave++;const free=foes.filter(f=>!f.on);if(free.length){spawnFoe(free[0]);if(wave>1&&wave%2<1&&free[1]&&!mates().length)spawnFoe(free[1],1)}}}
   /* past the sound barrier they cannot keep up, and take a few seconds to start closing in again; open the flaps suddenly and one on your tail shoots past */
   const flapNow=P.flap>.25,popped=live&&flapNow&&!flapWas,sonic=live&&P.sp*6.2>=1225;flapWas=flapNow;
   for(const f of foes){if(!f.on)continue;const g=f.g;f.t+=dt;f.slip=Math.max(0,(f.slip||0)-dt);if(sonic&&f.a<-20&&(f.go==='in'||f.go==='hunt'))f.slip=3.5;if(popped&&f.go==='hunt'&&f.a>-170){f.go='pass';f.t=0;f.rounds=0;f.rush=true;f.slip=0}
@@ -1336,10 +1336,14 @@ function fly(dt){
   else if(inp.mode==='key'){ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);iy=clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)),-1,1)*(invert?-1:1)}
   else{const f=v=>Math.sign(v)*Math.abs(v)**1.4;ix=f(inp.mx);iy=f(inp.my)*(invert?-1:1)} /* small movements of the mouse or thumb count for less */
   const k=1-Math.exp(-3*dt);inp.x+=(ix-inp.x)*k;inp.y+=(iy-inp.y)*k;
-  const want=P.gnd||state==='play'&&!pilot&&P.flap>.3&&clock>(P.up||0)&&P.sp<130&&P.y-groundAt(P.x,P.s)<75&&(canLand(P.x,P.s)||canLand(P.x+dir.x*150,P.s-dir.z*150));
+  /* the wheels come down by themselves close to anything you can land on: higher up with the flaps open, just above it without.
+     The jet starts to level out a little before that, so that they have time to lock */
+  const agl=P.y-GH-groundAt(P.x,P.s),ready=state==='play'&&!pilot&&!P.boost&&clock>(P.up||0)&&P.sp<190&&agl<120&&(canLand(P.x,P.s)||canLand(P.x+dir.x*150,P.s-dir.z*150)),want=P.gnd||ready&&(P.flap>.3&&agl<75||agl<28);
+  /* wheels out and nose down: you mean to land, so the jet slows itself until you pull up again */
+  P.down=!P.gnd&&want&&iy<.25&&(P.down||iy<-.1);
   P.gear=clamp((P.gear||0)+(want?dt:clock<(P.up||0)-2.5?0:-dt)*1.6,0,1);for(const m of gears)gearSet(m,P.gear);
   if(P.gnd&&state==='play')return roll(dt,ix,iy);
-  const slow=!auto&&!!(inp.brake||keys.KeyQ),wantB=!auto&&!slow&&(inp.boost||keys.ShiftLeft||keys.ShiftRight),boost=wantB&&P.fuel>0&&!P.dry;
+  const slow=!auto&&!!(inp.brake||keys.KeyQ||P.down),wantB=!auto&&!slow&&(inp.boost||keys.ShiftLeft||keys.ShiftRight),boost=wantB&&P.fuel>0&&!P.dry;
   if(P.fuel<=0)P.dry=true;if(!wantB)P.dry=false;P.fuel=clamp(P.fuel+(boost?-dt/3.5:dt/7),0,1);
   const base=140*(auto||!net?1:duel()?pull():tether());P.sp+=((boost?base*1.65:slow?72:base)+(auto?0:Math.max(0,-dir.y)*(slow?45:130))-P.sp)*(1-Math.exp(-(slow?2.6:1.8)*dt));P.boost=boost;
   /* flaps: the wings open up to slow you down */
@@ -1354,12 +1358,12 @@ function fly(dt){
     if(clear(P.yaw+clamp(off,-.6,.6)))P.yaw=wrapPi(P.yaw+(clamp(off*2.2,-1,1)-turn)*tie*dt);else if(ARENA)P.yaw=wrapPi(P.yaw)}
   let tp=inp.y*(ARENA?.85:.32);
   if(!auto&&net&&!duel()&&tie>0){const h=clamp(Math.atan2(tV.y,Math.hypot(tV.x,tV.z)+60)*1.4,ARENA?-.7:-.32,ARENA?.85:.32);if(h>tp||clear(P.yaw))tp=lerp(tp,h,tie)}
-  const low=P.y-GH-groundAt(P.x,P.s),settle=want&&low<75&&dir.y*P.sp>-50;if(settle){tp=Math.max(tp,-(1.6+.3*Math.max(0,low))/P.sp);if(low<6&&iy<.25&&canLand(P.x,P.s))tp=Math.min(tp,-1.5/P.sp)}
+  const low=P.y-GH-groundAt(P.x,P.s),settle=ready&&dir.y*P.sp>-62;if(settle){tp=Math.max(tp,-(2.4+.5*Math.max(0,low))/P.sp);if(P.down&&canLand(P.x,P.s))tp=Math.min(tp,-(2+.4*Math.max(0,low))/P.sp)}
 if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
-  P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:inp.x*.95,-1.35,1.35)*(settle?ss(0,40,low):1)-P.bank)*(1-Math.exp(-3.5*dt));
+  P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:inp.x*.95,-1.35,1.35)*(settle&&want?ss(0,25,low):1)-P.bank)*(1-Math.exp(-3.5*dt));
   dir.set(Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));
   P.x+=(dir.x*P.sp+kick.x)*dt;P.y=Math.min(CEIL,P.y+(dir.y*P.sp+kick.y)*dt);const ds=-(dir.z*P.sp+kick.z)*dt;P.s+=ds;P.dist+=ARENA?P.sp*dt:ds;kick.multiplyScalar(Math.exp(-3*dt));place();
-  if(want&&P.gear>.6&&P.sp<115&&dir.y*P.sp>-9&&P.y<groundAt(P.x,P.s)+GH+.2&&canLand(P.x,P.s)){P.y=groundAt(P.x,P.s)+GH;place();land()}
+  if(want&&P.gear>.6&&P.sp<190&&dir.y*P.sp>-9&&P.y<groundAt(P.x,P.s)+GH+.2&&canLand(P.x,P.s)){P.y=groundAt(P.x,P.s)+GH;place();land()}
   for(const f of me.flames){const z=(boost?1.7:.6-.35*P.flap)*rnd(.8,1.15);f.scale.set(boost?1.5:1,boost?1.5:1,z)}
   /* the harder the wings work, the thicker the vapour; it takes a moment to form and to fade */
   const load=boost?1:ss(.3,.62,Math.max(Math.abs(P.bank),Math.abs(tp-P.pitch)*3));vap+=(load-vap)*(1-Math.exp(-(load>vap?5:3)*dt))
@@ -1515,8 +1519,8 @@ function camera(dt){
 const put=(el,p)=>{V.copy(p).project(cam);if(V.z>1||Math.abs(V.x)>1||Math.abs(V.y)>1)return false;el.style.transform=`translate(${(V.x+1)/2*HW}px,${(1-V.y)/2*HH}px)`;return true};
 const pips=[...$('ms').children],marks=[...document.querySelectorAll('.foe')];while(marks.length<5){const e=marks[0].cloneNode(true);marks[0].after(e);marks.push(e)}
 let alarm=0,hinted=false;const rwTag=document.createElement('div');rwTag.className='tag';rwTag.hidden=true;$('hud').append(rwTag);
-function runwayHud(){let a=strip(P.s);if(a&&!ARENA&&P.s>a.s+200||!a)a=ARENA?a:strip(P.s+RWS);const d=a?Math.hypot(a.x-P.x,a.s-P.s):1e9;rwTag.hidden=!(state==='play'&&!P.gnd&&d<(ARENA?6000:3600)&&put(rwTag,V2.set(a.x,a.y+16,-a.s)));if(!rwTag.hidden)rwTag.textContent='Runway '+(d/1000).toFixed(1)+' km';
-  if(state==='play'&&!hinted&&!P.gnd&&d<2600&&d>700&&!foes.some(f=>f.on)){hinted=true;note(touch?'Runway ahead. Hold Flaps to slow down and land':'Runway ahead. Hold Q to slow down and land',5)}}
+function runwayHud(){let a=strip(P.s);if(a&&!ARENA&&P.s>a.s+200||!a)a=ARENA?a:strip(P.s+RWS);const d=a?Math.hypot(a.x-P.x,a.s-P.s):1e9;rwTag.hidden=!(state==='play'&&!P.gnd&&d>650&&d<(ARENA?6000:3600)&&put(rwTag,V2.set(a.x,a.y+16,-a.s)));if(!rwTag.hidden)rwTag.textContent='Runway '+(d/1000).toFixed(1)+' km';
+  if(state==='play'&&!hinted&&!P.gnd&&d<2600&&d>700&&!foes.some(f=>f.on)){hinted=true;note(touch?'Runway ahead. Fly down close to it to land':'Runway ahead. Fly down close to it to land',5)}}
 function hud(dt){
   cam.updateMatrixWorld();
   pips.forEach((e,i)=>e.classList.toggle('on',i<P.miss));
@@ -1533,7 +1537,7 @@ function hud(dt){
    Everyone flies their own jet and tells the others where it is about fifteen times a second; between messages the others carry it forward
    along its path. You decide what your own shots hit, and each player keeps count of the damage to their own jet and to the enemy chasing them. */
 let net=null;const NAMES=['Falcon','Viper','Raven','Cobra','Hawk','Lynx','Comet','Orca','Talon','Blaze','Storm','Puma'],MATES=3;
-const callsign=id=>NAMES[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%NAMES.length],prey=()=>net?[...foes,...net.prey]:foes,duel=()=>net?.mode==='duel';
+const callsign=id=>NAMES[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%NAMES.length],prey=()=>net?[...foes,...net.prey]:foes,duel=()=>net?.mode==='duel',peace=()=>!!net?.open&&!duel();   /* the public room has no enemies */
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
 let slots=null;const selfT={g:me,v:vel,get on(){return state==='play'},id:0};
 /* three spare jets of each kind, made the first time you go online */
@@ -1584,7 +1588,7 @@ function company(dt){if(!net)return;const now=performance.now();net.prey.length=
     const p=S.p,g=m.p.g,o=m.p,t=Math.min(age,1.5)+.05,snap=m.snap;m.snap=false;dirOf(p[3],p[4],o.v).multiplyScalar(p[6]);fa.set(p[0],p[1],-p[2]).addScaledVector(o.v,t);
     const ease=(g,o,rx,ry,rz)=>{const d=g.position.distanceTo(fa);if(snap||!o.on||d>120){g.position.copy(fa);g.rotation.set(rx,ry,rz)}else{g.position.addScaledVector(o.v,dt).lerp(fa,1-Math.exp(-7*dt));const k=1-Math.exp(-10*dt);g.rotation.x+=(rx-g.rotation.x)*k;g.rotation.y+=wrapPi(ry-g.rotation.y)*k;g.rotation.z+=(rz-g.rotation.z)*k}o.on=g.visible=true;o.a=ARENA?V.copy(g.position).sub(me.position).dot(dir):-g.position.z-P.s};g.rotation.y=wrapPi(g.rotation.y);
     ease(g,o,p[4],-p[3],-p[5]);o.id=1;net.prey.push(...(duel()?[o]:[]));
-    m.flap+=((S.f?1:0)-m.flap)*(1-Math.exp(-7*dt));if(!duel()){for(const q of m.flaps){q.visible=m.flap>.02;q.rotation.x=-.85*m.flap*q.userData.u}m.rails.forEach((r,i)=>r.visible=i<S.n);const lo=(S.f||p[6]<100)&&g.position.y-groundAt(g.position.x,-g.position.z)<70;m.gk=clamp(m.gk+(lo?dt:-dt)*1.6,0,1);gearSet(m.gear,m.gk)}
+    m.flap+=((S.f?1:0)-m.flap)*(1-Math.exp(-7*dt));if(!duel()){for(const q of m.flaps){q.visible=m.flap>.02;q.rotation.x=-.85*m.flap*q.userData.u}m.rails.forEach((r,i)=>r.visible=i<S.n);const ag=g.position.y-groundAt(g.position.x,-g.position.z),lo=ag<70&&(S.f||p[6]<100)||ag<28&&p[6]<190&&canLand(g.position.x,-g.position.z);m.gk=clamp(m.gk+(lo?dt:-dt)*1.6,0,1);gearSet(m.gear,m.gk)}
     for(const l of g.fl)l.scale.set(S.b?1.5:1,S.b?1.5:1,(S.b?1.7:.6)*rnd(.8,1.15));
     const load=S.b?1:ss(.3,.62,Math.abs(p[5]));streak(g,10+m.i*4,load);
     if(S.h>.3&&Math.random()<dt*(16+34*S.h))soot(V.set(0,.2,8.2).applyEuler(g.rotation).add(g.position),o.v,.55+.5*S.h);
@@ -1712,7 +1716,7 @@ for(const m of MAPS){const b=$('p-'+m);b.setAttribute('aria-pressed',m===MAPNAME
 if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams(location.search).get('room')?'?room='+new URLSearchParams(location.search).get('room'):''))}catch{}
 /* ---------- Online screens ---------- */
 {let mode='team',busy=false;const site='https://valley-flight-two.vercel.app/',code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'',ok=/^[A-HJ-NP-Z2-9]{5}$/;
-  const pick=m=>{mode=m;for(const k of['team','duel'])$('m-'+k).setAttribute('aria-pressed',k===m);$('mt').textContent=m==='team'?'Fly side by side and fight off the enemy jets. You cannot hurt each other.':'Shoot each other down. No enemy jets, no wingmen.'};
+  const pick=m=>{mode=m;for(const k of['team','duel'])$('m-'+k).setAttribute('aria-pressed',k===m);$('mt').textContent=m==='team'?'Fly side by side. You cannot hurt each other. The public room has no enemies; with invited friends you fight off enemy jets together.':'Shoot each other down. No enemy jets, no wingmen.'};
   const tellMe=(t,bad)=>{$('nm').textContent=t;$('nm').className=bad?'bad':''},lockUI=b=>{busy=b;for(const e of $('net').querySelectorAll('button,input'))if(e.id!=='nb')e.disabled=b};
   const home=()=>{hangUp();lockUI(false);tellMe('');$('ask').hidden=false;$('inv2').hidden=true;state='menu';reset();show('menu')};
   const join=async(o,then)=>{if(busy)return;audio();lockUI(true);tellMe('Connecting');try{await connect(o);if(!net)return;tellMe('');then()}catch(e){tellMe(e.message,true)}finally{lockUI(false)}};
