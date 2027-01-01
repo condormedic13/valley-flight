@@ -15,7 +15,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 h1,h2{font:400 clamp(44px,9vw,92px)/.95 "Saira Stencil One",Impact,sans-serif;margin:0}
 h2{font-size:clamp(38px,6vw,60px)}
 button{font:700 18px/1 "Saira Semi Condensed","Arial Narrow",sans-serif;color:#2a1a33;background:#fff;border:0;border-radius:4px;min-height:48px;padding:0 26px;cursor:pointer}
-button:hover{background:#ffe3d2}
+button:hover{background:#ffe3d2}#menu .pick{gap:8px}#menu .pick button{min-height:44px;padding:0 15px;font-size:16px}@media(max-width:480px){#menu .pick button{padding:0 12px}#menu #intro{font-size:15px;line-height:1.35}#menu .row:last-child button{padding:0 18px}}@media(max-height:480px){#menu #intro{display:none}}
 button:focus-visible{outline:3px solid #ff4b2e;outline-offset:3px}
 .go{background:#ff4b2e;color:#fff}.go:hover{background:#e23a1f}
 .ghost{background:#2a1a33b0;color:#fff}.ghost:hover{background:#2a1a33}
@@ -75,8 +75,9 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
   <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you with a missile and guns: drop flares to fool the missile, and keep turning to spoil their aim. Open your flaps and they shoot past. When one is in front, hold it ahead of you until the marker says Locked, then fire. Fly down close to a runway and your wheels drop: land to repair and rearm.</p>
-  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>E or 1 to 4</dt><dd>pickType missile type</dd></div><div><dt>O</dt><dd>orbital strike, stay out of the cloud</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
+  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>E or 1 to 4</dt><dd>choose missile type</dd></div><div><dt>O</dt><dd>orbital strike, stay out of the cloud</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row pick"><button class="ghost" id="p-valley">Valley</button><button class="ghost" id="p-arena">Arena</button></div>
+  <div class="row pick" id="planes"></div>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button id="pub">Public room</button><button class="ghost" id="inv" aria-pressed="false">Invert up and down: off</button></div>
 </div>
 <div class="screen" id="net" hidden><h2>Play online</h2>
@@ -446,7 +447,7 @@ const velMat=new T.ShaderMaterial({uniforms:{pm:{value:new T.Matrix4()},tD:{valu
   vertexShader:'uniform mat4 pm;varying vec4 a,b;void main(){a=projectionMatrix*modelViewMatrix*vec4(position,1.);b=pm*vec4(position,1.);gl_Position=a;}',
   fragmentShader:`uniform sampler2D tD;uniform vec2 px;varying vec4 a,b;void main(){float d=1.-texture2D(tD,gl_FragCoord.xy*px).r;if(1.-gl_FragCoord.z<d-1.5*d*d/${cam.near.toFixed(3)})discard;gl_FragColor=vec4((a.xy/a.w-b.xy/b.w)*.5,0.,1.);}`});   /* hidden parts are skipped, give or take 1.5 m */
 let frameNo=0;const pVP=new T.Matrix4(),pEye=new T.Vector3(1e9,0,0),tmpM=new T.Matrix4(),movers=new Set();
-function mover(o){o.traverse(m=>{if(!m.isMesh)return;m.layers.enable(1);movers.add(m);m.onBeforeRender=(a,b,c,d,mat)=>{if(mat!==velMat)return;mat.uniforms.pm.value.multiplyMatrices(pVP,m.userData.at===frameNo-1?m.userData.pw:m.matrixWorld);mat.uniformsNeedUpdate=true}})}
+function mover(o){o.traverse(m=>{if(!m.isMesh||m.userData.still)return;m.layers.enable(1);movers.add(m);m.onBeforeRender=(a,b,c,d,mat)=>{if(mat!==velMat)return;mat.uniforms.pm.value.multiplyMatrices(pVP,m.userData.at===frameNo-1?m.userData.pw:m.matrixWorld);mat.uniformsNeedUpdate=true}})}
 function remember(){pVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);velU.pV.value.copy(cam.matrixWorldInverse).setPosition(0,0,0).premultiply(cam.projectionMatrix);pEye.copy(cam.position)}
 function moved(){for(const m of movers){let o=m;while(o.parent)o=o.parent;if(o!==scene)continue;(m.userData.pw||=new T.Matrix4()).copy(m.matrixWorld);m.userData.at=frameNo}frameNo++}
 /* smear along the velocity: 3 to 10 samples, by length. A sharp thing in front must not smear over what is behind it. */
@@ -736,39 +737,108 @@ const [skinA,skinB]=(()=>{const mk=()=>{const c=document.createElement('canvas')
     b[o]=clamp(.5+(H(x+1,y)-H(x-1,y))/255*.42,0,1)*255;b[o+1]=clamp(.5+(H(x,y+1)-H(x,y-1))/255*.42,0,1)*255;
     b[o+2]=clamp(lerp(lerp(.4+(n1-.5)*.18+(run-.5)*.12,.24+n3*.16,wear),.92,Math.max(soot,ln*.6)),0,1)*255;b[o+3]=255}
   return[tex(a,SW,SHH,T.ClampToEdgeWrapping),tex(b,SW,SHH,T.ClampToEdgeWrapping)]})();
+/* plain riveted panels for the other planes, one 512-pixel tile that repeats */
+const [tileA,tileB]=(()=>{const N=512,a=new Uint8Array(N*N*4),b=new Uint8Array(N*N*4),H=new Float32Array(N*N),W=i=>(i+N)%N;
+  const cell=(x,y)=>{const c=Math.floor(y/128),u=(x+c*64)%N,d=Math.min(u%170.67,170.67-u%170.67,y%128,128-y%128),e=Math.abs(d-6)<1.6&&(Math.floor((u%170.67<12||u%170.67>158?y:u))%13<3);return[c*9+Math.floor(u/170.67),d<1.1?1:0,e?1:0]};
+  for(let y=0,o=0;y<N;y++)for(let x=0;x<N;x++,o++){const[,l,v]=cell(x,y);H[o]=v*.55-l}
+  for(let y=0,o=0;y<N;y++)for(let x=0;x<N;x++,o++){const[c,l]=cell(x,y),q=o*4,n=noise(x/60,y/60+9),f=noise(x/5,y/5+40);
+    a[q]=clamp(.82+(n-.5)*.14+(hash(c,3)-.5)*.1,0,1)*255;a[q+1]=ss(.86,.93,f*.7+n*.3)*200;a[q+2]=0;a[q+3]=l*200;
+    b[q]=clamp(.5+(H[y*N+W(x+1)]-H[y*N+W(x-1)])*.42,0,1)*255;b[q+1]=clamp(.5+(H[W(y+1)*N+x]-H[W(y-1)*N+x])*.42,0,1)*255;b[q+2]=clamp(.42+(n-.5)*.2+l*.3,0,1)*255;b[q+3]=255}
+  return[tex(a,N,N,T.RepeatWrapping),tex(b,N,N,T.RepeatWrapping)]})();
 /* bullet holes in your wings: x, z, radius, and a number that shapes the torn edge */
-const HOLES=Array.from({length:10},()=>new T.Vector4(0,0,0,0)),jetSun={value:1},paintJob=holes=>surface(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,envMapIntensity:2.3}),{skinA:{value:skinA},skinB:{value:skinB},jetSun,HO:{value:HOLES}},
+const HOLES=Array.from({length:10},()=>new T.Vector4(0,0,0,0)),jetSun={value:1},wingAt={value:new T.Vector3(1.2,.05,0)},paintJob=(holes,tile)=>surface(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,envMapIntensity:2.3}),{skinA:{value:tile?tileA:skinA},skinB:{value:tile?tileB:skinB},jetSun,HO:{value:HOLES},wingAt},
  'attribute vec2 skin;varying vec3 vO,vON;varying vec2 vSk;\n','vO=position;vON=normal;vSk=skin;',
- (holes?'uniform vec4 HO[10];\n':'')+'uniform sampler2D skinA,skinB;uniform float jetSun;uniform mat3 normalMatrix;varying vec3 vO,vON;varying vec2 vSk;\n',`
- bool up=vSk.x<.5;vec2 uv=vec2((vO.z+9.2)*${PXM}./${SW}.,(up?abs(vO.x)*${PXM}.:600.+(vO.y+1.3)*${PXM}.)/${SHH}.);
+ (holes?'uniform vec4 HO[10];uniform vec3 wingAt;\n':'')+'uniform sampler2D skinA,skinB;uniform float jetSun;uniform mat3 normalMatrix;varying vec3 vO,vON;varying vec2 vSk;\n',`
+ bool up=vSk.x<.5;vec2 uv=${tile?'vec2(vO.z,up?abs(vO.x):vO.y)*.17':`vec2((vO.z+9.2)*${PXM}./${SW}.,(up?abs(vO.x)*${PXM}.:600.+(vO.y+1.3)*${PXM}.)/${SHH}.)`};
  vec4 A=texture2D(skinA,uv),B=texture2D(skinB,uv);float metal=max(A.g,vSk.y),soot=max(A.b,vSk.y*smoothstep(7.,8.1,vO.z)*.6);
  vec3 paint=vColor*A.r*(1.-.6*A.a);diffuseColor.rgb=mix(.3,1.,smoothstep(-.35,-.1,dot(normalize(normalMatrix*vON),normalize(vViewPosition))))*mix(mix(paint,vec3(.62,.6,.58)*mix(.8,1.,A.r),metal),vec3(.018,.016,.015),soot*.9);
  sRough=mix(B.b,max(B.b,.34),vSk.y);sMetal=metal*(1.-soot*.85)*(1.-A.a*.6);occ=1.-.5*A.a;sunVis=jetSun;
- ${holes?`if(abs(vO.x)>1.2&&abs(vO.y-.05)<.3)for(int i=0;i<10;i++){vec4 h=HO[i];if(h.z<=0.)continue;vec2 q=vO.xz-h.xy;float l=length(q);if(l>h.z*2.6)continue;float a=atan(q.y,q.x),e=h.z*(1.+.24*sin(a*3.+h.w)+.2*sin(a*7.+h.w*2.3)+.1*sin(a*13.+h.w*4.1));
+ ${holes?`if(abs(vO.x)>wingAt.x&&abs(vO.y-wingAt.y-wingAt.z*abs(vO.x))<.3)for(int i=0;i<10;i++){vec4 h=HO[i];if(h.z<=0.)continue;vec2 q=vO.xz-h.xy;float l=length(q);if(l>h.z*2.6)continue;float a=atan(q.y,q.x),e=h.z*(1.+.24*sin(a*3.+h.w)+.2*sin(a*7.+h.w*2.3)+.1*sin(a*13.+h.w*4.1));
    if(l<e)discard;float t=(l-e)/h.z,bare=1.-smoothstep(.12,.3,t),burnt=(1.-smoothstep(.25,1.3,t))*.75;diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.02,.018,.017),burnt),vec3(.55,.54,.53),bare*.8);sMetal=mix(sMetal,.9,bare);sRough=mix(sRough,.4,bare);}`:''}
- vec3 n=normalize(vON)*(gl_FrontFacing?1.:-1.);vec2 d=(B.rg-.5)*2.;n-=vec3(0.,0.,1.)*d.x+(up?vec3(sign(vO.x),0.,0.):vec3(0.,1.,0.))*d.y;sNormal=normalMatrix*n;`),jetMat=paintJob(false),myMat=paintJob(true);myMat.customProgramCacheKey=()=>'holes';
+ vec3 n=normalize(vON)*(gl_FrontFacing?1.:-1.);vec2 d=(B.rg-.5)*2.;n-=vec3(0.,0.,1.)*d.x+(up?vec3(sign(vO.x),0.,0.):vec3(0.,1.,0.))*d.y;sNormal=normalMatrix*n;`),skins=[0,1,2,3].map(i=>{const m=paintJob(i&1,i&2);m.customProgramCacheKey=()=>'skin'+i;return m}),jetMat=skins[0];
 const glass=new T.MeshStandardMaterial({color:0x16263c,roughness:.08,metalness:.35,envMapIntensity:1.6,side:T.DoubleSide}),steel=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.35,envMapIntensity:1.5,side:T.DoubleSide});
 /* bake every painted part into one mesh, tagged with its colour and which half of the sheet it uses */
 /* four missiles hang under the wings, [x, y, z]; the last in the list goes first */
-const HANG=[[-2.7,-.86,1.75],[2.7,-.86,1.75],[-4.4,-.8,2.45],[4.4,-.8,2.45]];
+const HANG0=[[-2.7,-.86,1.75],[2.7,-.86,1.75],[-4.4,-.8,2.45],[4.4,-.8,2.45]];
 const missGeos=[[1,1,0xf1efea,0xe0b02c,0x2b2d33],[.92,1.2,0xd5dbe2,0xd0402c,0xf4f4f0],[1.55,.98,0x6d7850,0xe8e2cc,0x4c5638],[1.8,1.12,0x3f444d,0xffb52e,0xc8382a],[2.3,1.5,0xe9ebee,0x1d1f24,0xe9ebee]].map(([wd,ln,BODY,BAND,NOSE])=>{const pos=[],nor=[],col=[],put=(g,c,rz=0,y=0)=>{g=(g.index?g.toNonIndexed():g.clone()).rotateZ(rz);const t=new T.Color(c);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)col.push(t.r,t.g,t.b)};
   put(loft([[-2.05,.01,.01,0],[-1.95,.08,.08,0],[-1.72,.15,.15,0],[-1.5,.18,.18,0]],20,4),NOSE);put(loft([[-1.5,.18,.18,0],[1.7,.18,.18,0]],20,1),BODY);put(loft([[-.98,.185,.185,0],[-.84,.185,.185,0]],20,1),BAND);put(loft([[.3,.185,.185,0],[.42,.185,.185,0]],20,1),0x8a5a2c);put(loft([[1.7,.18,.18,0],[1.9,.13,.13,0]],20,1,2,2),0x26262a);
   const fin=foil(.15,.55,x=>.75+x*.9,()=>1.65,()=>.035,2,2),can=foil(.15,.46,x=>-1.05+x*1.1,()=>-.42,()=>.035,2,2);for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;put(fin,0xc9ccd2,a);put(can,0xc9ccd2,a)}
   const g=new T.BufferGeometry();for(const[k,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));g.scale(wd,wd,ln);g.translate(0,-(wd-1)*.19,0);return g}),missGeo=missGeos[0];
-const hang=()=>HANG.map(h=>{const m=new T.Mesh(missGeo,steel);m.position.set(...h);m.castShadow=m.receiveShadow=true;return m});
+const hang=H=>H.map(h=>{const m=new T.Mesh(missGeo,steel);m.position.set(...h);m.castShadow=m.receiveShadow=true;return m});
+/* ---------- The other planes ----------
+   Each is built from the same lofts and foils as the jet. k: size. pts: where it touches the ground. tip: where the wing streaks start.
+   hang: the four missiles. wingAt: where the wing starts, its height and its dihedral, for bullet holes. gear: [width, length, shift, tail wheel]. */
+const propG=new T.CircleGeometry(1,48),propM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0}},vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  /* three blades, smeared round by their speed */
+  fragmentShader:'varying vec2 p;uniform float t;void main(){float l=length(p),a=atan(p.y,p.x)*3.-t*23.,b=pow(.5+.5*cos(a),3.);float e=smoothstep(1.,.97,l)*smoothstep(.12,.2,l);vec3 c=mix(vec3(.05),vec3(.75,.55,.08),smoothstep(.9,.91,l));gl_FragColor=vec4(c,e*(.1+.5*b));}'});
+/* flat marking laid on a wing, following its curve. d: 1 on top, -1 below */
+const YT=c=>5*(.2969*Math.sqrt(c)-.126*c-.3516*c*c+.2843*c**3-.1036*c**4);
+const badge=(w,cx,cz,r,d,lift=.014)=>{const P=[],I=[],N=28,K=5;for(let j=0;j<=K;j++)for(let i=0;i<=N;i++){const a=i/N*6.2832,x=cx+Math.cos(a)*r*j/K,z=cz+Math.sin(a)*r*j/K,A=w.le(x),B=w.te(x);P.push(x,d*(YT(clamp((z-A)/(B-A),.001,1))*w.th(x)+lift),z)}
+  for(let j=0;j<K;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1,q=[a,a+1,b,b,a+1,b+1];I.push(...(d>0?q:q.reverse()))}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g};
+/* marking on the side of a round body */
+const sideBadge=(r,bulge)=>new T.SphereGeometry(1,28,6,0,6.2832,0,Math.PI/2).rotateZ(-Math.PI/2).scale(bulge,r,r);
+const pts=(a)=>a.map((q,i)=>[...q,['nose','belly','tail','wingL','wingR','finL','finR'][i]]),
+  poly=(...q)=>x=>{for(let i=1;i<q.length;i++)if(x<=q[i][0]||i===q.length-1)return lerp(q[i-1][1],q[i][1],clamp((x-q[i-1][0])/(q[i][0]-q[i-1][0]),0,1))},
+  tipR=(x,X,r)=>x<X-r?1:Math.sqrt(Math.max(.002,1-((x-X+r)/r)**2)),
+  rounded=(le,te,X,r)=>[x=>{const a=le(x),b=te(x);return lerp((a+b)/2,a,tipR(x,X,r))},x=>{const a=le(x),b=te(x);return lerp((a+b)/2,b,tipR(x,X,r))}];
+const B2={le:x=>-4.8+.65*x,te:poly([0,4.6],[2.25,3.05],[4.75,4.7],[7,3.2],[9.25,4.75],[12,3.03]),th:poly([0,1.15],[3,.82],[6,.5],[12,.05])},
+  ZW=(()=>{const[le,te]=rounded(lin(0,-1.75,6,-1),lin(0,1.05,6,.45),6,1.1);return{le,te,th:lin(0,.34,6,.12)}})(),ZS=rounded(lin(0,3.1,2.3,3.55),lin(0,4.35,2.3,4.3),2.3,.7),ZF=rounded(lin(0,2.9,1.55,3.75),lin(0,4.75,1.55,4.7),1.55,.6),
+  SW_={le:x=>-.05-.38*2.75*Math.sqrt(Math.max(.002,1-(x/5.65)**2)),te:x=>-.05+.62*2.75*Math.sqrt(Math.max(.002,1-(x/5.65)**2)),th:lin(0,.33,5.65,.09)},SS_=rounded(lin(0,3.5,1.65,3.8),lin(0,4.75,1.65,4.65),1.65,.8),SF=rounded(lin(0,3.3,1.5,4.05),lin(0,5,1.5,4.9),1.5,.8),
+  AW={le:x=>x<3?-1.2:lerp(-1.2,-.75,(x-3)/5.7),te:x=>x<3?1.85:lerp(1.85,1.05,(x-3)/5.7),th:lin(0,.5,8.7,.22)},
+  RW={le:x=>lerp(1.5,9.5,ss(0,1,(x-1)/7.5)*.15+(x-1)/7.5*.85),te:x=>lerp(13.1,11.4,(x-1)/7.5),th:lin(1,.42,8.5,.06)};
+const PLANES=[
+ {id:'jet',name:'Fighter jet',paint:[0xd3d6de,0x8d92a3,0xff4b2e],hang:HANG0,tip:[6.7,.05,5.05],wingAt:[1.2,.05,0],wing:{x:5.9,le:x=>.93*x-2.7,te:()=>4.5},pts:pts([[0,0,-9],[0,-.95,-2.5],[0,-.7,6.8],[-6.6,0,4],[6.6,0,4],[-2.1,3,7.3],[2.1,3,7.3]])},
+ {id:'b2',name:'B-2 bomber',paint:[0x50555f,0x31343c,0x686e7a],hang:[[-2.2,-1.1,.2],[2.2,-1.1,.2],[-4.5,-.98,1.1],[4.5,-.98,1.1]],tip:[11.9,.02,3.1],wingAt:[2.3,.02,0],wing:{x:9,le:B2.le,te:B2.te},gear:[1.7,.7,-.2],flap:[7.6,0,2.9,1.2,.8],wide:9,
+  pts:pts([[0,0,-4.7],[0,-.62,-.5],[0,-.3,4.4],[-11.8,0,3.1],[11.8,0,3.1]]),fire:[[-2.7,.42,2.1],[2.7,.42,2.1]],flame:G.flame.clone().scale(1.7,.4,.4),can:loft([[-3.62,.1,.05,.52],[-3.3,.62,.3,.62],[-2.7,.78,.36,.72],[-2.1,.66,.3,.8],[-1.7,.1,.05,.86]],36,6,2.6),
+  make(add,part,b,d,a){add(foil(0,2.25,B2.le,B2.te,B2.th,12),b);add(foil(0,2.25,B2.le,B2.te,B2.th,12),b,0,0,0,-1);add(loft([[-4.55,.08,.05,.03],[-3.8,.75,.42,.12],[-2.6,1.25,.72,.22],[-.6,1.35,.78,.25],[1.6,1.05,.52,.2],[3.2,.5,.2,.1],[4.1,.05,.03,.02]],44,7,2.3),b);
+    for(const s of[1,-1]){add(loft([[-1.75,.72,.2,.42],[-1.4,.86,.34,.42],[-.4,.9,.42,.42],[1.1,.84,.34,.38],[2.2,.7,.12,.34]],36,6,2.8),b,2.7*s);add(loft([[-1.78,.66,.15,.42],[-1.6,.6,.12,.42],[-1,.3,.05,.42]],30,3,2.8,2),0x0c0d10,2.7*s);add(loft([[2.1,.62,.05,.44],[2.9,.7,.03,.3]],20,2,3),0x17181c,2.7*s);
+      part(s>0?'wingR':'wingL');add(foil(2.25,9.25,B2.le,B2.te,B2.th,28),b,0,0,0,s);add(foil(9.25,12,B2.le,B2.te,B2.th,11,2),a,0,0,0,s);part('hull')}}},
+ {id:'zero',name:'Zero',k:1.3,paint:[[0x3f5a3c,0xb9beb4],0x1c1e22,0xc81f26],hang:[[-2.5,-1.28,-.1],[2.5,-1.28,-.1],[-4.4,-1.08,0],[4.4,-1.08,0]],tip:[7.7,.28,-.3],wingAt:[.9,-.48,.1],wing:{x:6.4,le:x=>ZW.le(x/1.3)*1.3,te:x=>ZW.te(x/1.3)*1.3},gear:[1.1,.9,-.3,1],flap:[2.2,-.28,.72,.75,.5],prop:[-4.62,1.55],
+  pts:pts([[0,0,-5.9],[0,-.85,-2],[0,-.1,5.9],[-7.7,.3,-.3],[7.7,.3,-.3],[0,2.3,5.4],[0,2.3,5.4]]),fire:[[-.5,-.35,-2.95],[.5,-.35,-2.95]],flame:G.flame.clone().scale(.28,.28,.14),can:loft([[-1.5,.05,.04,.6],[-1.15,.36,.34,.68],[-.3,.4,.5,.72],[.9,.34,.42,.68],[1.9,.05,.04,.52]],32,7,2.1),
+  make(add,part,b,d,a){add(loft([[-3.1,.6,.62,0],[-2,.58,.66,.02],[-.5,.52,.68,.04],[1.2,.42,.56,.08],[3,.24,.34,.14],[4.4,.09,.16,.2],[4.75,.02,.05,.22]],44,7,2.1,2),b);
+    add(loft([[-4.35,.44,.44,0],[-4.28,.55,.55,0],[-3.9,.64,.64,0],[-3.1,.65,.65,0],[-3,.6,.6,0]],44,5,2,2),0x191a1e);add(loft([[-4.36,.44,.44,0],[-4.05,.4,.4,0]],30,2,2,2),0x3a3632);add(loft([[-5.05,.02,.02,0],[-4.9,.13,.13,0],[-4.6,.22,.22,0],[-4.3,.24,.24,0]],28,5,2,2),0xa9adb2,0,0,0,1,0,1);
+    for(const[z,w,h,y]of[[-1.05,.38,.37,.69],[-.45,.4,.49,.715],[.2,.395,.49,.715],[.85,.355,.43,.685]])add(loft([[z-.03,w,h,y],[z-.02,w+.014,h+.014,y],[z+.02,w+.014,h+.014,y],[z+.03,w,h,y]],30,1,2.1),0x33463a);
+    const wy=-.37,di=.1;for(const s of[1,-1]){const R=s>0?'R':'L';part('wing'+R);add(foil(0,6,ZW.le,ZW.te,ZW.th,30,2),[...b,-1],0,wy,0,s,di*s);for(const d2 of[1,-1])add(badge(ZW,4.3,-.3,.62,d2),a,0,wy,0,s,di*s);add(loft([[-2.35,.035,.035,0],[-1.2,.045,.045,0]],10,1,2,2),0x55504c,2*s,wy+.2,0,1,0,1);
+      part('hull');add(sideBadge(.33,.05),a,.315*s,.1,2.3,s);part('tail'+R);add(foil(0,2.3,ZS[0],ZS[1],lin(0,.16,2.3,.07),14,2),[...b,-1],0,.2,0,s)}
+    part('finL');add(foil(0,1.55,ZF[0],ZF[1],lin(0,.18,1.55,.07),12,2),b,0,.28,0,1,Math.PI/2,0,1)}},
+ {id:'spit',name:'Spitfire',k:1.3,paint:[[0x55623f,0x9fb4b8],0x2c3028,0xc8272d],hang:[[-2.5,-1.3,.1],[2.5,-1.3,.1],[-4.3,-1.08,.1],[4.3,-1.08,.1]],tip:[7.25,.3,.1],wingAt:[.9,-.5,.105],wing:{x:6,le:x=>SW_.le(x/1.3)*1.3,te:x=>SW_.te(x/1.3)*1.3},gear:[.95,.95,-.4,1],flap:[2.2,-.3,1.5,.7,.5],prop:[-4.72,1.6],
+  pts:pts([[0,0,-6.4],[0,-.95,-2],[0,-.1,6.2],[-7.3,.3,.1],[7.3,.3,.1],[0,2.2,5.9],[0,2.2,5.9]]),fire:[[-.42,.12,-2.6],[.42,.12,-2.6]],flame:G.flame.clone().scale(.28,.28,.14),can:loft([[-.75,.05,.04,.55],[-.4,.3,.3,.62],[.15,.33,.42,.66],[.8,.27,.32,.62],[1.35,.05,.04,.5]],32,7,2.1),
+  make(add,part,b,d,a){add(loft([[-4.65,.36,.37,0],[-3.9,.42,.5,-.02],[-2.6,.45,.62,-.06],[-1,.46,.7,-.06],[.6,.44,.66,0],[2.4,.27,.42,.1],[4.1,.1,.2,.18],[4.95,.03,.07,.2]],44,7,2.2,2),b);
+    add(loft([[-5.25,.02,.02,0],[-5.1,.14,.14,0],[-4.85,.28,.28,0],[-4.64,.35,.36,0]],32,5,2,2),0xe3ddd0);for(const s of[1,-1])for(let i=0;i<6;i++)add(loft([[-.1,.05,.06,0],[.12,.045,.05,0]],10,1,2.4,2),0x4a4038,.45*s,.14,-3.9+i*.24,1,0,1);
+    for(const[z,w,h,y]of[[-.28,.305,.33,.628],[.5,.31,.385,.645]])add(loft([[z-.03,w,h,y],[z-.02,w+.014,h+.014,y],[z+.02,w+.014,h+.014,y],[z+.03,w,h,y]],30,1,2.1),0x3e4a32);
+    const wy=-.4,di=.105;for(const s of[1,-1]){const R=s>0?'R':'L';part('wing'+R);add(foil(0,5.62,SW_.le,SW_.te,SW_.th,34,2),[...b,-1],0,wy,0,s,di*s);add(badge(SW_,4,.25,.72,1),0x24386e,0,wy,0,s,di*s);add(badge(SW_,4,.25,.3,1,.02),a,0,wy,0,s,di*s);add(badge(SW_,4,.25,.66,-1),0x24386e,0,wy,0,s,di*s);add(badge(SW_,4,.25,.46,-1,.02),0xeae6da,0,wy,0,s,di*s);add(badge(SW_,4,.25,.24,-1,.026),a,0,wy,0,s,di*s);
+      add(loft([[-.1,.34,.12,0],[.5,.38,.16,0],[1.3,.34,.1,0]],24,4,4,2),b,1.55*s,wy-.14,.1);for(const x of[2.35,3.1])add(loft([[-1.9,.03,.03,0],[-.8,.04,.04,0]],10,1,2,2),0x3a3a3a,x*s,wy+di*x,0,1,0,1);
+      part('hull');add(sideBadge(.4,.045),0xd8b12e,.285*s,.06,2.15,s);add(sideBadge(.35,.055),0x24386e,.285*s,.06,2.15,s);add(sideBadge(.25,.065),0xeae6da,.285*s,.06,2.15,s);add(sideBadge(.14,.073),a,.285*s,.06,2.15,s);
+      part('tail'+R);add(foil(0,1.65,SS_[0],SS_[1],lin(0,.15,1.65,.06),14,2),[...b,-1],0,.22,0,s)}
+    part('finL');add(foil(0,1.5,SF[0],SF[1],lin(0,.17,1.5,.06),12,2),b,0,.28,0,1,Math.PI/2,0,1)}},
+ {id:'a10',name:'A-10',paint:[[0x7c848a,0x9aa2a8],0x454b52,0x5f676e],hang:[[-3.4,-1.62,.1],[3.4,-1.62,.1],[-5.6,-1.5,.2],[5.6,-1.5,.2]],tip:[8.7,.1,.3],wingAt:[1.2,-.75,.09],wing:{x:7.6,le:AW.le,te:AW.te},gear:[1.35,1,-.6],flap:[3.4,-.45,1.35,1.2,.7],wide:3,
+  pts:pts([[0,-.3,-8.4],[0,-1.05,-2.5],[0,0,7.6],[-8.6,.05,.1],[8.6,.05,.1],[-3,1.9,7],[3,1.9,7]]),fire:[[-1.5,1.05,5.5],[1.5,1.05,5.5]],flame:G.flame.clone().scale(1.25,1.25,.4),can:loft([[-6.1,.05,.04,.5],[-5.5,.42,.45,.62],[-4.6,.5,.66,.72],[-3.7,.44,.5,.7],[-2.9,.06,.05,.72]],32,7,2.1),
+  make(add,part,b,d,a){add(loft([[-8.1,.1,.1,-.25],[-7.9,.32,.34,-.22],[-7,.58,.68,-.1],[-5.4,.68,.86,0],[-2.5,.72,.88,0],[1.5,.7,.82,.02],[4.5,.5,.55,.2],[7.4,.16,.2,.4],[7.9,.03,.04,.42]],44,6,2.6,2),b);
+    add(loft([[-9,.1,.1,-.45],[-8.9,.13,.13,-.45],[-7.6,.14,.14,-.45]],20,2,2,3),0x3a3c40,0,0,0,1,0,1);add(loft([[-5.58,.43,.46,.62],[-5.55,.455,.485,.62],[-5.48,.455,.485,.62],[-5.45,.44,.48,.625]],30,1,2.1),d);
+    for(const s of[1,-1]){const R=s>0?'R':'L';add(loft([[1.9,.62,.62,1.05],[2,.7,.7,1.05],[2.9,.76,.76,1.05],[4.3,.66,.66,1.05],[5.2,.48,.48,1.05]],40,5,2),b,1.5*s);add(loft([[1.92,.62,.62,1.05],[2.3,.56,.56,1.05],[2.7,.2,.2,1.05]],36,3,2,2),0x17181b,1.5*s);add(loft([[5.15,.47,.47,1.05],[5.7,.4,.4,1.05],[5.2,.3,.3,1.05]],36,3,2,2),0x55504c,1.5*s,0,0,1,0,1);add(foil(0,.9,()=>2.9,()=>4.6,()=>.2,2),b,.35*s,.5,0,s,.55*s);
+      part('wing'+R);add(foil(0,3,AW.le,AW.te,AW.th,10),[...b,-1],0,-.72,0,s);add(foil(3,8.7,AW.le,AW.te,AW.th,20,2),[...b,-1],0,-.72-.27,0,s,.09*s);add(loft([[-2.6,.05,.05,0],[-2.2,.26,.3,0],[.4,.3,.34,0],[1.7,.06,.06,0]],26,5,2.2),b,2.75*s,-.98,0);
+      part('tail'+R);add(foil(0,2.95,()=>6.1,()=>7.7,()=>.17,8,2),[...b,-1],0,.42,0,s);part('fin'+R);add(foil(-.55,1.75,lin(-.55,5.7,1.75,6.35),()=>7.75,()=>.16,10,2),b,2.95*s,.42,0,1,Math.PI/2,0,1);part('hull')}}},
+ {id:'sr71',name:'SR-71',k:.66,paint:[0x343840,0x202329,0x8c2a26],hang:[[-2.3,-1.02,4.6],[2.3,-1.02,4.6],[-4.5,-.9,5.6],[4.5,-.9,5.6]].map(([x,y,z])=>[x,y,z-.8]),tip:[5.6,.02,6],wingAt:[1,0,0],wing:{x:5,le:x=>RW.le(Math.max(1,x/.66))*.66-1.3,te:x=>RW.te(x/.66)*.66-1.3},gear:[1.2,1.15,.6],flap:[1.9,0,6.2,.6,.6],
+  pts:pts([[0,0,-11.8],[0,-.65,-2.5],[0,0,8.6],[-5.5,0,6],[5.5,0,6],[-2.7,2.2,6.5],[2.7,2.2,6.5]]),fire:[[-4.6,0,10.9],[4.6,0,10.9]],flame:G.flame.clone().scale(1.35,1.35,.9),can:loft([[-12.4,.05,.04,.62],[-11.6,.5,.34,.72],[-10.4,.58,.46,.8],[-9.2,.5,.36,.84],[-8.3,.06,.05,.9]],32,6,2.1),
+  make(add,part,b,d,a){const Z=-2;add(loft([[-17.9,.02,.02,0],[-17,.25,.18,0],[-14.5,.72,.5,.05],[-11.5,.9,.8,.15],[-8,.9,.95,.15],[0,.95,.95,.1],[7,.9,.85,.05],[12,.4,.4,0],[14.4,.03,.03,0]],44,6,2,2),b);add(loft([[-17.6,.04,.02,0],[-15,1,.1,0],[-12,1.6,.13,0],[-6,1.85,.16,0],[0,2,.2,0],[5,2.2,.2,0],[11,1.6,.12,0]],40,6,1.5,2),b);
+    for(const s of[1,-1]){const R=s>0?'R':'L';part('wing'+R);add(foil(1,8.5,RW.le,RW.te,RW.th,24,2),b,0,0,Z,s);add(loft([[1.5,.82,.82,0],[1.7,.9,.9,0],[4,1.02,1.02,0],[9,1,1,0],[11.6,.8,.8,0]],44,5,2),b,4.6*s,0,Z+.4);add(loft([[1.55,.82,.82,0],[2,.74,.74,0],[3.4,.6,.6,0]],36,3,2,2),0x101114,4.6*s,0,Z+.4);add(loft([[-.6,.01,.01,0],[1,.3,.3,0],[2.6,.55,.55,0],[3.6,.5,.5,0]],32,5,2),d,4.6*s,0,Z+.4);
+      add(loft([[11.5,.79,.79,0],[12.9,.68,.68,0],[12.4,.55,.55,0]],44,3,2,2),0x4a4642,4.6*s,0,Z+.4,1,0,1);
+      part('fin'+R);const c=s>0?Math.PI/2+.26:Math.PI/2-.26;add(foil(0,2.9,lin(0,7.6,2.9,9.9),lin(0,11.9,2.9,11.8),lin(0,.3,2.9,.1),12,2),b,4.6*s,.85,Z+.4,1,c,0,1);part('hull')}}}];
 /* how many pieces each part is torn into */
 const TEAR={hull:12,nose:5,wing:6,tail:2,fin:2};
-function jet(body,dark,acc){
-  const g=new T.Group(),f=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+function jet(body,dark,acc,pl=0,own=false){
+  const A0=PLANES[pl],k0=A0.k||1,HANG=A0.hang,jetMat=skins[(pl?2:0)+(own?1:0)],g=new T.Group(),f=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
     vertexShader:'varying vec3 n,e;varying float l;void main(){l=position.z/5.2;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}',
     /* hot blue-white at the nozzle, orange further out, soft at the edges, with faint shock rings */
     fragmentShader:'varying vec3 n,e;varying float l;void main(){float k=pow(abs(dot(normalize(n),normalize(e))),1.6),a=pow(max(0.,1.-l),1.8)*(1.+.35*cos(l*38.));gl_FragColor=vec4(mix(vec3(1.1,1.25,2.),vec3(2.6,.95,.25),smoothstep(0.,.35,l))*a*smoothstep(0.,.07,l)*(.15+k)*4.,1.);}'}),pos=[],nor=[],colr=[],skin=[],bit=[],m=new T.Matrix4(),A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3();
-  let piece='hull';const add=(q,c,x=0,y=0,z=0,sx=1,rz=0,metal=0,half=-1)=>{q=q.index?q.toNonIndexed():q;const Nq=q.attributes.normal;m.makeRotationZ(rz).scale(new T.Vector3(sx,1,1)).setPosition(x,y,z);const p=q.attributes.position;tc.set(c);
+  let piece='hull';const add=(q,c,x=0,y=0,z=0,sx=1,rz=0,metal=0,half=-1,raw=false)=>{q=q.index?q.toNonIndexed():q;const Nq=q.attributes.normal;const k=raw?1:k0;m.makeRotationZ(rz).scale(new T.Vector3(sx*k,k,k)).setPosition(x*k,y*k,z*k);const p=q.attributes.position,duo2=Array.isArray(c);tc.set(duo2?c[0]:c);if(duo2)tb.set(c[1]);
     for(let i=0;i<p.count;i+=3){const t=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(p,i+k).applyMatrix4(m)),nn=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(Nq,i+k).transformDirection(m));if(sx<0){t.reverse();nn.reverse()}A.subVectors(t[1],t[0]);B.subVectors(t[2],t[0]);D.crossVectors(A,B).normalize();bit.push(piece==='hull'&&(t[0].z+t[1].z+t[2].z)/3<-3?'nose':piece);
-      for(let k=0;k<3;k++){const v=t[k];pos.push(v.x,v.y,v.z);nor.push(nn[k].x,nn[k].y,nn[k].z);colr.push(tc.r,tc.g,tc.b);skin.push(half>=0?half:Math.abs(D.y)>=Math.abs(D.x)*.85?0:1,metal)}}};
-  add(G.body,body);g.flames=[];piece='nose';add(G.probe,0x55504c,0,0,0,1,0,1);for(const h of G.hoop)add(h,dark);piece='hull';
+      for(let k=0;k<3;k++){const v=t[k];pos.push(v.x,v.y,v.z);nor.push(nn[k].x,nn[k].y,nn[k].z);{const o=duo2&&nn[k].y*(c[2]||1)<-.35?tb:tc;colr.push(o.r,o.g,o.b)};skin.push(half>=0?half:Math.abs(D.y)>=Math.abs(D.x)*.85?0:1,metal)}}};
+  g.flames=[];const hot=new T.MeshBasicMaterial({color:0xff8a3c,side:T.DoubleSide,toneMapped:false});hot.color.multiplyScalar(11);
+  if(pl){A0.make(add,n=>piece=n,body,dark,acc);for(const[x,y,z]of A0.fire){const o=new T.Mesh(A0.flame,f);o.position.set(x*k0,y*k0,z*k0);g.add(o);g.flames.push(o)}piece='wingL';for(const h of HANG){piece=h[0]>0?'wingR':'wingL';add(G.pylon,dark,h[0],h[1]+.72,h[2],1,-Math.PI/2,0,1,true);add(G.rail,dark,h[0],h[1]+.3,h[2],1,0,0,-1,true)}
+    if(A0.prop){const o=new T.Mesh(propG,propM);o.position.z=A0.prop[0]*k0;o.scale.setScalar(A0.prop[1]*k0);o.userData.still=true;g.add(o)}}else{
+  add(G.body,body);piece='nose';add(G.probe,0x55504c,0,0,0,1,0,1);for(const h of G.hoop)add(h,dark);piece='hull';
   add(G.blade,dark,0,.98,1.6,1,Math.PI/2);add(G.blade,dark,0,-.8,-1,1,-Math.PI/2);
-  const hot=new T.MeshBasicMaterial({color:0xff8a3c,side:T.DoubleSide,toneMapped:false});hot.color.multiplyScalar(11);
   for(const s of[1,-1]){piece='hull';const sd=s>0?'R':'L';
     add(G.intake,dark,.95*s);add(G.duct,0x15161a,.95*s);add(G.noz,0x55504c,.95*s,0,0,1,0,1);add(G.nozIn,0x2a2624,.95*s,0,0,1,0,1);
     const bu=new T.Mesh(G.burner,hot),o=new T.Mesh(G.flame,f);bu.position.x=.95*s;o.position.set(.95*s,0,7.9);g.add(bu,o);g.flames.push(o);
@@ -777,19 +847,20 @@ function jet(body,dark,acc){
     for(const h of HANG)if(h[0]*s>0){add(G.pylon,body,h[0],h[1]+.72,h[2],1,-Math.PI/2,0,1);add(G.rail,dark,h[0],h[1]+.3,h[2])}
     piece='tail'+sd;add(G.stab,dark,0,0,0,s,0,0,0);
       const c=Math.PI/2-.3,fr=s>0?c:Math.PI-c;piece='fin'+sd;add(G.fin,body,1.15*s,.5,0,1,fr,0,1);add(G.fintip,acc,1.15*s,.5,0,1,fr,0,1);
-  }
+  }}
   const q=new T.BufferGeometry();for(const[k,a,n]of[['position',pos,3],['normal',nor,3],['color',colr,3],['skin',skin,2]])q.setAttribute(k,new T.Float32BufferAttribute(a,n));
-  for(const h of[new T.Mesh(q,jetMat),new T.Mesh(G.can,glass)]){h.castShadow=h.receiveShadow=true;g.add(h)}
+  const can=pl?A0.can.clone().scale(k0,k0,k0):G.can;for(const h of[new T.Mesh(q,jetMat),new T.Mesh(can,glass)]){h.castShadow=h.receiveShadow=true;g.add(h)}
   /* the same triangles again, sorted into the pieces the airframe breaks into */
   g.bits={};{const by={},ctr=t=>[0,1,2].map(a=>(pos[t*9+a]+pos[t*9+3+a]+pos[t*9+6+a])/3);bit.forEach((b,t)=>(by[b]||=[]).push(t));
     /* spread seeds over each part, then give every triangle to its nearest seed, with some raggedness along the tears */
     for(const b in by){const l=by[b],C=l.map(ctr),d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],(p[2]-q[2])*.8),near=C.map(()=>1e9),S=[C[0]];for(let k=1;k<=TEAR[b.replace(/[LR]$/,'')];k++){let far=0;C.forEach((c,i)=>{near[i]=Math.min(near[i],d(c,S[k-1])*(.8+.4*hash(i,k)));if(near[i]>near[far])far=i});if(k<TEAR[b.replace(/[LR]$/,'')])S.push(C[far])}
       l.forEach((t,i)=>{let w=0,m=1e9;S.forEach((q,k)=>{const e=d(C[i],q)+hash(i,k+77)*.16;if(e<m){m=e;w=k}});(g.bits[b+w]||=[]).push(t)})}}
   for(const b in g.bits){const l=g.bits[b],h=new T.BufferGeometry();for(const[k,a,n]of[['position',pos,3],['normal',nor,3],['color',colr,3],['skin',skin,2]]){const o=[];for(const t of l)for(let i=t*3*n;i<(t*3+3)*n;i++)o.push(a[i]);h.setAttribute(k,new T.Float32BufferAttribute(o,n))}
-    h.computeBoundingBox();const q=new T.Mesh(h,jetMat),w=new T.Group();q.castShadow=q.receiveShadow=true;w.add(q);if(b==='nose0'){const c=new T.Mesh(G.can,glass);c.castShadow=true;w.add(c)}g.bits[b]={w,box:h.boundingBox}}
-  g.miss=hang();g.add(...g.miss);g.loose=hang();g.loose.forEach((m,i)=>{let best,e=1e9;for(const b in g.bits)if(b.startsWith(HANG[i][0]>0?'wingR':'wingL')){const d=g.bits[b].box.distanceToPoint(m.position);if(d<e){e=d;best=b}}g.bits[best].w.add(m)});
+    h.computeBoundingBox();const q=new T.Mesh(h,jetMat),w=new T.Group();q.castShadow=q.receiveShadow=true;w.add(q);if(b==='nose0'){const c=new T.Mesh(can,glass);c.castShadow=true;w.add(c)}g.bits[b]={w,box:h.boundingBox}}
+  g.userData.pl=pl;g.miss=hang(HANG);g.add(...g.miss);g.loose=hang(HANG);g.loose.forEach((m,i)=>{let best,e=1e9;for(const b in g.bits)if(b.startsWith(HANG[i][0]>0?'wingR':'wingL')){const d=g.bits[b].box.distanceToPoint(m.position);if(d<e){e=d;best=b}}g.bits[best].w.add(m)});
   g.rotation.order='YXZ';return g}
-const me=jet(0xd3d6de,0x8d92a3,0xff4b2e);me.traverse(o=>{if(o.material===jetMat)o.material=myMat});for(const b in me.bits)me.bits[b].w.traverse(o=>{if(o.material===jetMat)o.material=myMat});scene.add(me);mover(me);for(const b in me.bits)mover(me.bits[b].w);for(const f of me.flames){f.layers.disable(1)}
+const PL=clamp(PLANES.findIndex(p=>p.id===store.get('vf-plane')),0,9),MYP=PLANES[PL],HANG=MYP.hang,planeOf=g=>PLANES[g.userData.pl|0];wingAt.value.set(...MYP.wingAt);
+const me=jet(...MYP.paint,PL,true);scene.add(me);mover(me);for(const b in me.bits)mover(me.bits[b].w);for(const f of me.flames){f.layers.disable(1)}
 
 /* ---------- Bullets, missiles, particles ---------- */
 const inst=(g,m,n)=>{const i=new T.InstancedMesh(g,m,n);i.frustumCulled=false;i.count=0;scene.add(i);return i};
@@ -1034,7 +1105,6 @@ $('mute').onclick=()=>{muted=!muted;store.set('vs-mute',muted?'1':'0');muteL();i
    The jet touches at real points on its airframe. What happens depends on how fast it moves INTO the surface:
    slow enough and it glances off, losing speed to friction; faster and a wing shears off or the airframe breaks up.
    Wreckage is simulated as rigid bodies with gravity, air drag, spin, bounce, friction and water. */
-const PTS=[[0,0,-9,'nose'],[0,-.95,-2.5,'belly'],[0,-.7,6.8,'tail'],[-6.6,0,4,'wingL'],[6.6,0,4,'wingR'],[-2.1,3,7.3,'finL'],[2.1,3,7.3,'finR']];
 const LIMIT={rock:18,water:13,wing:14},GRAV=9.81;   /* m/s into the surface that the structure survives */
 const vel=v3(0,0,0),nrm=v3(0,1,0),hitP=v3(0,0,0);
 let wreck=[],main=null,fallT=0;
@@ -1044,7 +1114,6 @@ function rigid(names,p,rot,v,w,src=me){const g=new T.Group(),lo=v3(1e9,1e9,1e9),
   const c=lo.clone().add(hi).multiplyScalar(.5),pts=[];for(const n of names){const b=src.bits[n];b.w.position.copy(c).negate();g.add(b.w);const l=b.box.min,h=b.box.max;for(const i of names.length>1?[0,1,2,3,4,5,6,7]:[0,3,5,6])pts.push(v3(i&1?h.x:l.x,i&2?h.y:l.y,i&4?h.z:l.z).sub(c))}
   const sz=hi.sub(lo),b={names,src,g,pts,p:c.clone().applyQuaternion(rot).add(p),c,q:rot.clone(),v:v.clone(),w:w.clone(),I:Math.max(.6,sz.lengthSq()/14),drag:names.length>2?.0007:names[0].startsWith('hull')?.004:.008,burn:names.length<2&&Math.random()<.4?rnd(.4,2.6):0,big:false,wet:false,rest:0};
   scene.add(g);wreck.push(b);return b}
-const ALL=Object.keys(me.bits);
 function clearWreck(){for(const b of wreck)scene.remove(b.g);wreck=[];main=null}
 /* a body flies apart; every piece keeps its share of the motion plus a kick from the impact */
 function shatter(b,vn,n){const o=v3(0,0,0).sub(b.c).applyQuaternion(b.q).add(b.p),k=Math.min(30,7+vn*.34);let big=null;scene.remove(b.g);wreck.splice(wreck.indexOf(b),1);
@@ -1062,7 +1131,7 @@ function crash(part,vn,n,at,water){
   const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone();lose(why);tell({k:'dead',w:'p',c:1,p:arr(me.position),v:arr(vel),n:arr(n),wet:water?1:0});
   breakup(me,vn,n,at,water,rot,vel)}
 function breakup(src,vn,n,at,water,rot,vel){
-  const b=rigid(ALL,src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.62);const go=b.v.clone();shatter(b,vn,n);fireball(at,go,1,water);gouge(at);if(src===me)fallT=.001;
+  const b=rigid(Object.keys(src.bits),src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.62);const go=b.v.clone();shatter(b,vn,n);fireball(at,go,1,water);gouge(at);if(src===me)fallT=.001;
   part_sparks(at,n,18,vel)}
 const part_sparks=(p,n,k,v)=>{for(let i=0;i<k;i++)part(p,v3(rnd(-9,9),rnd(0,9),rnd(-9,9)).addScaledVector(n,rnd(3,16)).addScaledVector(v,rnd(.45,.95)),rnd(.12,.4),rnd(.2,.6),i%3?0xffb545:0xfff3cf,0,20)};
 const cr=v3(0,0,0),cv2=v3(0,0,0),cn=v3(0,0,0),cj=v3(0,0,0),cx=v3(0,0,0),dq=new T.Quaternion();
@@ -1100,7 +1169,7 @@ function clearFoes(){for(const f of foes){f.on=false;f.g.visible=false}flak=[];s
 function spawnFoe(f,late=0){f.on=true;f.id++;f.hp=100;f.go='in';f.t=0;f.a=-430-late*130;f.sp=P.sp+60;if(ARENA)f.g.position.copy(me.position).addScaledVector(dir,f.a).add(V.set(Math.cos(P.yaw)*f.sd*14,16,Math.sin(P.yaw)*f.sd*14));f.u=P.x-mid(P.s)+f.sd*14;f.y=P.y+16;f.yaw=P.yaw;f.pitch=f.bank=f.vap=0;f.ph=rnd(0,6);f.gun=.8+late*.9;f.shot=false;f.rounds=0;f.slip=0;f.rush=false;f.stay=rnd(15,19);f.g.visible=false;f.fresh=true;const n=6+foes.indexOf(f)*2;tipsL[n].length=tipsL[n+1].length=0}
 /* where you were when you passed this point */
 function track(s,o){let i=trk.length-1;while(i>0&&trk[i].s>s)i--;const a=trk[i],b=trk[i+1];if(!a)return o.set(P.x,P.y,0);if(!b)return o.set(a.x,a.y,0);const k=clamp((s-a.s)/Math.max(.01,b.s-a.s),0,1);return o.set(lerp(a.x,b.x,k),lerp(a.y,b.y,k),0)}
-function burst(src,v,n,k){src.updateMatrixWorld();const b=rigid(ALL,src.position,src.quaternion.clone(),v,v3(0,0,0),src),p=src.position.clone();b.v.multiplyScalar(.85);shatter(b,14,n);const x=explode(p,v3(0,1,0),380*k,v.clone().multiplyScalar(.7),'air',1.3);x.jet=true;for(const b of wreck)x.hit.add(b);src.visible=false}
+function burst(src,v,n,k){src.updateMatrixWorld();const b=rigid(Object.keys(src.bits),src.position,src.quaternion.clone(),v,v3(0,0,0),src),p=src.position.clone();b.v.multiplyScalar(.85);shatter(b,14,n);const x=explode(p,v3(0,1,0),380*k,v.clone().multiplyScalar(.7),'air',1.3);x.jet=true;for(const b of wreck)x.hit.add(b);src.visible=false}
 /* tell you when a kill is yours; kills close together are listed under each other */
 let killT=0,killL=[];function killed(who){const n=performance.now();if(n>killT)killL=[];killL=[...killL,'You shot down '+who].slice(-3);killT=n+3000;const e=$('kill');e.textContent=killL.join('\n');e.hidden=false;e.classList.remove('in');void e.offsetWidth;e.classList.add('in');sfx.tone(880,.09,.06);setTimeout(()=>sfx.tone(1320,.2,.06),90)}
 function splashFoe(f,mine){if(f.net){hitNet(f,f.w==='f'?100:12);const x=explode(f.g.position.clone(),v3(0,1,0),500,f.v.clone().multiplyScalar(.7),'air');x.jet=true;return}
@@ -1177,9 +1246,9 @@ function enemies(dt){
 function soot(p,v,k){parcel({p:p.clone(),v:v.clone().multiplyScalar(.8).add(ball().multiplyScalar(1.6)),r:rnd(.45,.8)*k,T:650,fu:.02,life:rnd(.75,1.05),m:SOOT,s:jetSun.value,a:.8})}
 /* where a round went through, in the jet's own axes: a wing gives way from its second hit on. Bits tear off, more flutter away in the next second, and the hole stays */
 let torn=[[0,0],[]];
-function wingHit(l,d){const sd=l.x<0?-1:1,k=sd<0?0:1;let x=clamp(1.5+(Math.abs(l.x)-.9)*1.9,1.5,5.9);
-  for(const h of[2.7,4.4])if(Math.abs(x-h)<.6)x=h+(x<h?-.6:.6);   /* not where a missile hangs */
-  const le=.93*x-2.7,z=Math.random()<.45?4.45:lerp(le+.5,4.2,Math.random());torn[0][k]+=d>4?3:1;const at=v3(x*sd,.12,z);if(torn[0][k]<2)return at;
+function wingHit(l,d){const sd=l.x<0?-1:1,k=sd<0?0:1;const Wg=MYP.wing;let x=clamp(1.5+(Math.abs(l.x)-.9)*1.9,1.5,Wg.x);
+  for(const h of[HANG[1][0],HANG[3][0]])if(Math.abs(x-h)<.6)x=h+(x<h?-.6:.6);   /* not where a missile hangs */
+  const le=Wg.le(x),te=Wg.te(x),z=Math.random()<.45?te-.05:lerp(le+.5,te-.3,Math.random());torn[0][k]+=d>4?3:1;const at=v3(x*sd,MYP.wingAt[1]+MYP.wingAt[2]*x+.07,z);if(torn[0][k]<2)return at;
   const h=HOLES.slice(k*5,k*5+5).find(h=>!h.z);if(h)h.set(x*sd,z,rnd(.24,.42)+(d>4?.15:0),rnd(0,99));
   shed(at,d>4?22:rnd(11,16)|0,1);torn[1].push({at,t:.9});sfx.rip();return at}
 function shed(at,n,k){for(let i=0;i<n;i++){V.copy(at);V.x+=rnd(-.4,.4);V.z+=rnd(-.4,.4);V.applyEuler(me.rotation).add(me.position);
@@ -1267,7 +1336,7 @@ function shock(m,p,skip,rad=70){if(m.o)return;for(const f of prey())if(f.on&&f!=
 function loose(src,rail,foe,mine,by,y=0){const D=by?by.d:dir,SP=by?by.sp:P.sp;sfx.miss();
   /* the missile on that rail lets go; it falls clear for a moment before the motor lights */
   let m=spare();m.geometry=missGeos[y];m.fl.position.z=[1.85,2.2,1.8,2.05,2.7][y];m.fl.scale.setScalar([.85,.85,1,1.6,2.2][y]);scene.add(m);
-  const o=src.position;m.position.fromArray(HANG[rail]).applyEuler(src.rotation).add(o);m.quaternion.copy(src.quaternion);me.updateMatrixWorld();
+  const o=src.position;m.position.fromArray(planeOf(src).hang[rail]).applyEuler(src.rotation).add(o);m.quaternion.copy(src.quaternion);me.updateMatrixWorld();
   /* without a lock, home on the rock under the crosshair (a wingman: on the rock straight ahead of theirs) */
   const far=o.clone().addScaledVector(D,1600),h=impact(o,far),dn=v3(0,-4.5,0).applyEuler(src.rotation);miss.push({m,y,mine,l:null,d:D.clone(),o:by,t:0,sp:SP,v:by?dn.addScaledVector(D,SP):dn.addScaledVector(dir,P.sp).add(kick),k:0,to:h?h.p.addScaledVector(D,8):far,foe,fid:foe?foe.id:0})}
 /* how far off your nose an enemy is */
@@ -1304,7 +1373,7 @@ const vapM=(()=>{const g=new T.BufferGeometry(),ix=[];for(const[k,z]of[['positio
     vertexShader:`attribute vec3 tan,info;uniform float px;varying float e,a;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=(modelViewMatrix*vec4(tan,0.)).xyz,n=cross(t,p.xyz);float l=length(n),w=max(info.y,-p.z*.9/px);   /* never thinner than a pixel or so */
       p.xyz+=l>1e-5?n/l*info.x*w:vec3(0.);e=info.x;a=info.z*min(1.,info.y/w+.35);gl_Position=projectionMatrix*p;}`,
     fragmentShader:'uniform float lit;varying float e,a;void main(){gl_FragColor=vec4(mix(vec3(.42,.47,.55),vec3(1.5,1.45,1.38),lit),a*smoothstep(1.,.45,abs(e)));}'}));m.frustumCulled=false;m.renderOrder=2;scene.add(m);return m})();
-function vapour(){[me,wings[0].g,wings[1].g].forEach((j,n)=>{if(j.visible)[-6.7,6.7].forEach((x,w)=>{V.set(x,.05,5.05).applyEuler(j.rotation).add(j.position);trace(tipsL[n*2+w],V,vap,2.6)})});foes.forEach((f,n)=>{if(f.on)[-6.7,6.7].forEach((x,w)=>{V.set(x,.05,5.05).applyEuler(f.g.rotation).add(f.g.position);trace(tipsL[6+n*2+w],V,f.vap,2.6)})})}
+function vapour(){[me,wings[0].g,wings[1].g].forEach((j,n)=>{if(j.visible)streak(j,n*2,vap)});foes.forEach((f,n)=>{if(f.on)streak(f.g,6+n*2,f.vap)})}
 /* add a point once the last one is far enough back, otherwise carry the newest point along */
 function trace(l,p,a,gap){if(l.length<2||l[l.length-2].p.distanceToSquared(p)>gap)l.push({p:p.clone(),t:clock,a});else{const h=l[l.length-1];h.p.copy(p);h.t=clock;h.a=a}if(l.length>TN)l.shift()}
 flareI.setColorAt(0,tc.setRGB(1,1,1));
@@ -1328,15 +1397,16 @@ const decks=(()=>{const c=document.createElement('canvas');c.width=256;c.height=
   const top=shade(new T.MeshStandardMaterial({map:t,roughness:.86,envMapIntensity:1.5})),side=shade(new T.MeshStandardMaterial({color:0x77746c,roughness:.95,envMapIntensity:1.5})),G=new T.BoxGeometry(RWW,ARENA?30:9,RWL,1,1,20).translate(0,ARENA?-15:-4.5,0),L=new T.SphereGeometry(.38,8,6),lm=new T.MeshBasicMaterial({toneMapped:false});
   return[0,1].slice(ARENA?1:0).map(()=>{const m=new T.Mesh(G,[side,side,top,side,side,side]);m.receiveShadow=true;m.visible=false;m.rotation.order='YXZ';const l=new T.InstancedMesh(L,lm,42),M=new T.Matrix4();for(let i=0;i<42;i++){const e=i>>1;l.setMatrixAt(i,M.makeTranslation(i&1?RWW/2-1:1-RWW/2,.35,RWL/2-e*50));l.setColorAt(i,tc.setRGB(...(e<1||e>19?[1.2,9,2.5]:[9,6.5,3])))}l.frustumCulled=false;m.add(l);scene.add(m);return m})})();
 function showDecks(){decks.forEach((m,i)=>{const a=strip(ARENA?P.s:P.s-700+i*RWS);m.visible=!!a;if(a){m.position.set(a.x,a.y,-a.s);m.rotation.y=-a.yaw}})}
+const wheels=(m,p)=>{const g=p.gear;if(g){m.scale.set(g[0],1,g[1]);m.position.z=g[2];m.rotation.y=g[3]?Math.PI:0}};
 /* landing gear: a nose leg and two main legs, folded up into the body until you need them */
 const gearM=(()=>{const P=[],N=[],C=[],I=[];const add=(g,c)=>{const o=P.length/3,a=g.attributes.position,n=g.attributes.normal;for(let i=0;i<a.count;i++){P.push(a.getX(i),a.getY(i),a.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(...c)}for(const i of g.index.array)I.push(i+o)};
   for(const[x,z,w]of[[0,-5.2,2],[-1.55,1.9,1],[1.55,1.9,1]]){add(new T.CylinderGeometry(.09,.09,1.5,10).translate(x,-1,z),[.75,.77,.8]);add(new T.CylinderGeometry(.05,.05,1.15,8).rotateX(.7).translate(x,-.95,z+.4),[.6,.62,.65]);
     for(let i=0;i<w;i++){const d=w>1?(i?.17:-.17):.16*Math.sign(x);add(new T.CylinderGeometry(.4,.4,.24,18).rotateZ(Math.PI/2).translate(x+d,-1.7,z),[.03,.03,.035]);add(new T.CylinderGeometry(.2,.2,.26,12).rotateZ(Math.PI/2).translate(x+d,-1.7,z),[.6,.6,.62])}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);const m=new T.Mesh(g,steel);m.castShadow=true;m.visible=false;me.add(m);mover(m);return m})(),gears=[gearM],GH=2.1;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);const m=new T.Mesh(g,steel);m.castShadow=true;m.visible=false;wheels(m,MYP);me.add(m);mover(m);return m})(),gears=[gearM],GH=2.1;
 const gearSet=(m,k)=>{m.visible=k>.03;m.position.y=1.35*(1-ss(0,1,k))};
 /* split flaps along the back of each wing: one half opens up, the other down, red inside */
 const panels=(()=>{const G1=new T.BoxGeometry(2.2,.05,1.5).translate(0,0,.75),out=new T.MeshStandardMaterial({color:0xc4c8d0,roughness:.45,metalness:.15,envMapIntensity:1.8}),red=new T.MeshStandardMaterial({color:0xd8331c,roughness:.5,metalness:.1,envMapIntensity:1.8}),l=[];
-  for(const x of[-2.8,2.8])for(const u of[1,-1]){const m=new T.Mesh(G1,[out,out,u>0?out:red,u>0?red:out,out,out]);m.position.set(x,.05+.05*u,3.55);m.castShadow=m.receiveShadow=true;m.visible=false;m.userData.u=u;me.add(m);mover(m);l.push(m)}return l})(),flapsMe=[...panels];
+  for(const x of[-2.8,2.8])for(const u of[1,-1]){const m=new T.Mesh(G1,[out,out,u>0?out:red,u>0?red:out,out,out]);if(PL){const f=MYP.flap;m.position.set(Math.sign(x)*f[0],f[1]+.05*u,f[2]);m.scale.set(f[3],1,f[4])}else m.position.set(x,.05+.05*u,3.55);m.castShadow=m.receiveShadow=true;m.visible=false;m.userData.u=u;me.add(m);mover(m);l.push(m)}return l})(),flapsMe=[...panels];
 const TURN=.42,wings=[-1,1].map(sd=>{const g=me.clone();mover(g);g.fl=me.flames.map(f=>g.children[me.children.indexOf(f)]);for(const f of g.fl)f.layers.disable(1);g.visible=false;scene.add(g);g.bits={};for(const b in me.bits){g.bits[b]={w:me.bits[b].w.clone(),box:me.bits[b].box};mover(g.bits[b].w)}const torn=me.loose.map(m=>{for(const b in me.bits){const k=me.bits[b].w.children.indexOf(m);if(k>=0)return g.bits[b].w.children[k]}});flapsMe.forEach(m=>panels.push(g.children[me.children.indexOf(m)]));gears.push(g.children[me.children.indexOf(gearM)]);return{sd,g,torn,rails:me.miss.map(m=>g.children[me.children.indexOf(m)]),q:[],n:0,gc:0,dead:false,up:0,yaw:0,pitch:0,bank:0,v:v3(0,0,0)}});
 /* breaking the sound barrier: the cloud forms as the afterburner takes you up to Mach 1 (1225 km/h), and the boom goes off as you pass it */
 let mach=0;const shells=[me,...wings.map(w=>w.g)].map(j=>{const m=new T.Mesh(new T.CylinderGeometry(2,8,9,20,1,true).rotateX(-Math.PI/2).translate(0,0,1.5),velMat);j.add(m);mover(m);m.layers.set(1);m.visible=false;return m});   /* seen only by the motion blur, so the cloud stays with the jet */
@@ -1344,7 +1414,7 @@ function boom(dt){const M=P.sp*6.2/1225,on=state==='play'&&(P.boost||dir.y<-.25)
   if(on&&mach<1&&M>=1){boomT=0;shake=Math.max(shake,calm?0:.85);sfx.boom()}mach=M;
   u.k.value+=(k-u.k.value)*(1-Math.exp(-(k>u.k.value?16:9)*dt));u.grow.value=ss(.98,1.13,M);u.tm.value=clock%64;u.lit.value=jetSun.value;
   [me,...wings.map(w=>w.g)].forEach((j,i)=>{const c=cones[i];c.visible=j.visible&&u.k.value>.01;shells[i].visible=u.k.value>.12;c.position.copy(j.position);c.quaternion.copy(j.quaternion)})}
-const slot=(w,o)=>{const x=w.sd*(cam.aspect<.8?15.5:19),z=-9,c=Math.cos(P.yaw),n=Math.sin(P.yaw);return o.set(P.x+c*x-n*z,P.y,-P.s+n*x+c*z)};
+const slot=(w,o)=>{const x=w.sd*((cam.aspect<.8?15.5:19)+(MYP.wide||0)),z=-9,c=Math.cos(P.yaw),n=Math.sin(P.yaw);return o.set(P.x+c*x-n*z,P.y,-P.s+n*x+c*z)};
 const wp=v3(0,0,0),wn=v3(0,0,0);
 function wingmen(dt,snap){for(const w of wings){const g=w.g;if(snap){w.dead=!!net;w.q.length=0;w.n=0;w.gc=.5+.4*w.sd}g.visible=state!=='menu'&&!w.dead;if(!g.visible)continue;wp.copy(g.position);
     if(state==='dead'){ /* you are down: they pull up and fly on */
@@ -1355,7 +1425,7 @@ function wingmen(dt,snap){for(const w of wings){const g=w.g;if(snap){w.dead=!!ne
     g.rotation.set(w.pitch,-w.yaw,-w.bank-.012*Math.sin(clock*1.7+w.sd));g.fl.forEach((f,i)=>f.scale.copy(me.flames[i].scale));if(state==='play'&&!snap&&dt>0)touchdown(w,dt)}}
 /* the same test as for your own jet: a light touch lifts it clear with sparks, anything harder breaks it up */
 function touchdown(w,dt){const g=w.g;w.v.copy(g.position).sub(wp).divideScalar(dt);if(w.v.length()>400)return;let worst=0,part='';
-  for(const[x,y,z,n]of PTS){V.set(x,y,z).applyQuaternion(g.quaternion).add(g.position);const h=groundAt(V.x,-V.z)-V.y;if(h>worst){worst=h;part=n;hitP.copy(V).setY(h+V.y)}}
+  for(const[x,y,z,n]of planeOf(g).pts){V.set(x,y,z).applyQuaternion(g.quaternion).add(g.position);const h=groundAt(V.x,-V.z)-V.y;if(h>worst){worst=h;part=n;hitP.copy(V).setY(h+V.y)}}
   if(!worst)return;
   const water=solidAt(hitP.x,-hitP.z)<=0;normalAt(hitP.x,-hitP.z,wn);const vn=Math.max(0,-w.v.dot(wn)),tip=/^wing/.test(part);
   if(vn>(tip?LIMIT.wing:water?LIMIT.water:LIMIT.rock)||worst>4){w.dead=true;g.visible=false;const was=shake;breakup(g,Math.max(vn,16),wn.clone(),hitP.clone(),water,g.quaternion.clone(),w.v.clone());shake=Math.max(was,calm?0:.5);return}
@@ -1428,7 +1498,7 @@ if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
 }
 function walls(dt){
   vel.copy(dir).multiplyScalar(P.sp).add(kick);let worst=0,name='',g0=0;
-  for(const[x,y,z,n]of PTS){V.set(x,y,z).applyQuaternion(me.quaternion).add(me.position);const g=groundAt(V.x,-V.z),pen=g-V.y;if(pen>worst){worst=pen;name=n;hitP.copy(V).setY(g)}}
+  for(const[x,y,z,n]of MYP.pts){V.set(x,y,z).applyQuaternion(me.quaternion).add(me.position);const g=groundAt(V.x,-V.z),pen=g-V.y;if(pen>worst){worst=pen;name=n;hitP.copy(V).setY(g)}}
   if(!worst)return;
   const water=solidAt(hitP.x,-hitP.z)<=0;normalAt(hitP.x,-hitP.z,nrm);const vn=Math.max(0,-vel.dot(nrm)),wing=/^wing/.test(name);
   if(vn>(wing?LIMIT.wing:water?LIMIT.water:LIMIT.rock))return crash(name,vn,nrm.clone(),hitP.clone(),water);
@@ -1617,14 +1687,19 @@ const callsign=id=>NAMES[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%NAMES
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
 let slots=null;const selfT={g:me,v:vel,get on(){return state==='play'},id:0};
 /* three spare jets of each kind, made the first time you go online */
-function hangar(){if(slots)return slots;const clean=o=>{o.traverse(m=>{delete m.userData.pw;delete m.userData.at});return o};const copy=src=>{const g=clean(src.g.clone());mover(g);g.visible=false;scene.add(g);g.bits={};for(const b in src.g.bits){g.bits[b]={w:clean(src.g.bits[b].w.clone()),box:src.g.bits[b].box};mover(g.bits[b].w)}g.fl=src.fl.map(f=>g.children[src.g.children.indexOf(f)]);for(const f of g.fl)f.layers.disable(1);return g};
-  return slots=Array.from({length:MATES},(_,i)=>{const at=a=>a.map(m=>own.children[me.children.indexOf(m)]),own=copy({g:me,fl:me.flames}),dark=copy({g:foes[0].g,fl:foes[0].g.fl});at([shells[0]])[0].visible=false;
+function hangar(){if(slots)return slots;const clean=o=>{o.traverse(m=>{delete m.userData.pw;delete m.userData.at});return o};
+  const copy=src=>{const g=clean(src.clone());mover(g);g.visible=false;scene.add(g);g.bits={};for(const b in src.bits){g.bits[b]={w:clean(src.bits[b].w.clone()),box:src.bits[b].box};mover(g.bits[b].w)}for(const k of['flames','miss','panels'])g[k]=src[k]?.map(m=>g.children[src.children.indexOf(m)]);g.gearM=src.gearM&&g.children[src.children.indexOf(src.gearM)];g.fl=g.flames;for(const f of g.fl)f.layers.disable(1);return g};
+  /* one of each plane and paint, made the first time somebody turns up in it */
+  const made={},model=(pl,dark)=>made[pl+'-'+dark]||=(()=>{const p=PLANES[pl],g=jet(...(dark?[0x2c313b,0x1b1e25,0xd01420]:p.paint),pl);g.panels=flapsMe.map((m,i)=>{const o=clean(m.clone()),f=p.flap||[2.8,.05,3.55,1,1];o.position.set(Math.sign(i<2?-1:1)*f[0],f[1]+.05*m.userData.u,f[2]);o.scale.set(f[3],1,f[4]);o.visible=false;g.add(o);return o});
+    const w=g.gearM=clean(gearM.clone());w.scale.set(1,1,1);w.position.z=0;w.rotation.y=0;w.visible=false;wheels(w,p);g.add(w);return g})();
+  return slots=Array.from({length:MATES},(_,i)=>{const dark=copy(Object.assign(foes[0].g,{flames:foes[0].g.fl}));
     const tag=document.createElement('div');tag.className='tag';tag.hidden=true;$('hud').append(tag);
-    return{i,own,dark,flaps:at(flapsMe),gear:at([gearM])[0],gk:0,rails:at(me.miss),tag,id:null,st:null,at:0,flap:0,gc:0,fgc:0,gone:0,
-      p:{w:'p',v:v3(0,0,0),on:false,id:0,a:0},f:{w:'f',g:dark,v:v3(0,0,0),on:false,id:0,a:0}}})}
+    const x={i,own:null,pl:-1,dk:-1,dark,gk:0,tag,id:null,st:null,at:0,flap:0,gc:0,fgc:0,gone:0,
+      wear(pl){const dk=duel()?1:0;pl=Number.isInteger(pl)&&PLANES[pl]?pl:0;if(x.pl===pl&&x.dk===dk)return;if(x.own){x.own.visible=false;scene.remove(x.own)}x.pl=pl;x.dk=dk;x.own=x.p.g=copy(model(pl,dk));x.flaps=x.own.panels;x.gear=x.own.gearM;x.rails=x.own.miss;x.snap=true;x.p.on=false},
+      p:{w:'p',v:v3(0,0,0),on:false,id:0,a:0},f:{w:'f',g:dark,v:v3(0,0,0),on:false,id:0,a:0}};x.wear(0);return x})}
 const hideMate=m=>{m.p.on=m.f.on=false;m.own.visible=m.dark.visible=false;m.tag.hidden=true;for(let k=0;k<4;k++)tipsL[10+m.i*4+k].length=0};
 let noteT=0;HW=innerWidth;HH=innerHeight;function note(t,s=4){$('note').textContent=t;noteT=performance.now()+s*1000}
-function mate(id){let m=slots.find(m=>m.id===id);if(m){m.gone=0;return m}m=slots.find(m=>!m.id);if(!m)return null;hideMate(m);Object.assign(m,{id,st:null,gone:0});m.p.g=duel()?m.dark:m.own;m.p.net=m.f.net=m;note(callsign(id)+' joined');return m}
+function mate(id){let m=slots.find(m=>m.id===id);if(m){m.gone=0;return m}m=slots.find(m=>!m.id);if(!m)return null;hideMate(m);Object.assign(m,{id,st:null,gone:0});m.wear(0);m.p.net=m.f.net=m;note(callsign(id)+' joined');return m}
 function dropMate(m){note(callsign(m.id)+' left');hideMate(m);m.id=null;m.st=null}
 const mates=()=>net&&slots?slots.filter(m=>m.id):[];
 const tell=m=>{if(net?.ws?.readyState===1)net.ws.send(JSON.stringify(m))};
@@ -1645,7 +1720,7 @@ function hangUp(){if(!net)return;const n=net;n.on=false;net=null;if(slots)for(co
 function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gone=performance.now();return}   /* they may only be renewing their connection */
   if(typeof m.id!=='string'||m.id===net.id)return;const x=mate(m.id);if(!x||m.k==='join')return;const live=state==='play'||state==='dead';
   if(m.k==='s'){if(!m.p){x.st=null;hideMate(x);return}const p=m.p;if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite)||Math.abs(p[0])>1e5||Math.abs(p[2])>1e8)return;
-    const fresh=!x.st;if(!fresh&&x.p.on&&Number.isFinite(m.c)&&m.c>(x.st.c||0))salvo(x.p);x.st=m;x.at=performance.now();if(fresh||!x.p.on)x.snap=true;return}
+    x.wear(m.a);const fresh=!x.st;if(!fresh&&x.p.on&&Number.isFinite(m.c)&&m.c>(x.st.c||0))salvo(x.p);x.st=m;x.at=performance.now();if(fresh||!x.p.on)x.snap=true;return}
   if(!live)return;
   if(m.k==='m'&&m.y===5){if(Array.isArray(m.p)&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000&&!strikes.some(q=>q.by===m.id)){strikes.push({p:v3(m.p[0],m.p[1],m.p[2]),t:-CHARGE,by:m.id});sfx.tone(1400,CHARGE,.05,320)}return}
   if(m.k==='m'){if(!x.p.on||miss.length>40||m.y===4&&net.open)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
@@ -1665,7 +1740,7 @@ function company(dt){if(!net)return;const now=performance.now();net.prey.length=
     const p=S.p,g=m.p.g,o=m.p,t=Math.min(age,1.5)+.05,snap=m.snap;m.snap=false;dirOf(p[3],p[4],o.v).multiplyScalar(p[6]);fa.set(p[0],p[1],-p[2]).addScaledVector(o.v,t);
     const ease=(g,o,rx,ry,rz)=>{const d=g.position.distanceTo(fa);if(snap||!o.on||d>120){g.position.copy(fa);g.rotation.set(rx,ry,rz)}else{g.position.addScaledVector(o.v,dt).lerp(fa,1-Math.exp(-7*dt));const k=1-Math.exp(-10*dt);g.rotation.x+=(rx-g.rotation.x)*k;g.rotation.y+=wrapPi(ry-g.rotation.y)*k;g.rotation.z+=(rz-g.rotation.z)*k}o.on=g.visible=true;o.a=ARENA?V.copy(g.position).sub(me.position).dot(dir):-g.position.z-P.s};g.rotation.y=wrapPi(g.rotation.y);
     ease(g,o,p[4],-p[3],-p[5]);o.id=1;net.prey.push(o);
-    m.flap+=((S.f?1:0)-m.flap)*(1-Math.exp(-7*dt));if(!duel()){for(const q of m.flaps){q.visible=m.flap>.02;q.rotation.x=-.85*m.flap*q.userData.u}m.rails.forEach((r,i)=>r.visible=i<S.n);const ag=g.position.y-groundAt(g.position.x,-g.position.z),lo=ag<70&&(S.f||p[6]<100)||ag<28&&p[6]<190&&canLand(g.position.x,-g.position.z);m.gk=clamp(m.gk+(lo?dt:-dt)*1.6,0,1);gearSet(m.gear,m.gk)}
+    m.flap+=((S.f?1:0)-m.flap)*(1-Math.exp(-7*dt));{for(const q of m.flaps){q.visible=m.flap>.02;q.rotation.x=-.85*m.flap*q.userData.u}m.rails.forEach((r,i)=>r.visible=i<S.n);const ag=g.position.y-groundAt(g.position.x,-g.position.z),lo=ag<70&&(S.f||p[6]<100)||ag<28&&p[6]<190&&canLand(g.position.x,-g.position.z);m.gk=clamp(m.gk+(lo?dt:-dt)*1.6,0,1);gearSet(m.gear,m.gk)}
     for(const l of g.fl)l.scale.set(S.b?1.5:1,S.b?1.5:1,(S.b?1.7:.6)*rnd(.8,1.15));
     const load=S.b?1:ss(.3,.62,Math.abs(p[5]));streak(g,10+m.i*4,load);
     if(S.h>.3&&Math.random()<dt*(16+34*S.h))soot(V.set(0,.2,8.2).applyEuler(g.rotation).add(g.position),o.v,.55+.5*S.h);
@@ -1677,11 +1752,11 @@ function company(dt){if(!net)return;const now=performance.now();net.prey.length=
     if(f.id!==e[9])f.on=false;f.id=e[9];f.v.set(e[6],e[7],e[8]);fa.set(e[0],e[1],-e[2]).addScaledVector(f.v,t);ease(d,f,e[4],-e[3],-e[5]);net.prey.push(f);
     for(const l of d.fl)l.scale.set(1,1,.8*rnd(.8,1.15));streak(d,12+m.i*4,ss(.4,.9,Math.abs(e[5])));
     m.fgc-=dt;if(e[10]&&age<.4&&m.fgc<=0){m.fgc=.085;V.set(0,-.1,-9).applyEuler(d.rotation).add(d.position);V2.copy(g.position).sub(V).normalize().add(ball().multiplyScalar(.06)).normalize();if(flak.length<80)flak.push({p:V.clone(),v:V2.clone().multiplyScalar(620+p[6]),t:0,c:1})}}}
-function streak(g,n,a){[-6.7,6.7].forEach((x,w)=>{V.set(x,.05,5.05).applyEuler(g.rotation).add(g.position);trace(tipsL[n+w],V,a,2.6)})}
+function streak(g,n,a){const t=planeOf(g).tip;[-1,1].forEach((d,w)=>{V.set(t[0]*d,t[1],t[2]).applyEuler(g.rotation).add(g.position);trace(tipsL[n+w],V,a,2.6)})}
 /* one of your shots or missiles found another player, or the enemy after them */
 const hitNet=(f,d)=>tell({k:'hit',to:f.net.id,w:f.w,i:f.id,d});
 let beat=0;setInterval(()=>{if(!net)return;beat++;if(state!=='play'){if(beat%12<1)tell({k:'s'});return}
-  const f=foes.find(f=>f.on&&!f.fresh),g=f?.g;tell({k:'s',p:[r2(P.x),r2(P.y),r2(P.s),r3(P.yaw),r3(P.pitch),r3(P.bank),r2(P.sp)],b:P.boost?1:0,f:P.flap>.3?1:0,g:inp.fire||keys.Space?1:0,n:P.miss,c:P.drops||0,h:r2(P.hurt/NMIN),
+  const f=foes.find(f=>f.on&&!f.fresh),g=f?.g;tell({k:'s',a:PL,p:[r2(P.x),r2(P.y),r2(P.s),r3(P.yaw),r3(P.pitch),r3(P.bank),r2(P.sp)],b:P.boost?1:0,f:P.flap>.3?1:0,g:inp.fire||keys.Space?1:0,n:P.miss,c:P.drops||0,h:r2(P.hurt/NMIN),
     e:f?[r2(g.position.x),r2(g.position.y),r2(-g.position.z),r3(f.yaw),r3(f.pitch),r3(f.bank),r2(f.v.x),r2(f.v.y),r2(f.v.z),gid(f),f.go==='hunt'&&f.rounds?1:0]:0})},66);
 /* where to take off: beside a team mate, or at a distance from a rival */
 const theirS=m=>m.st.p[2]+m.st.p[6]*Math.cos(m.st.p[3])*Math.min(1.5,(performance.now()-m.at)/1000);
@@ -1704,7 +1779,7 @@ function step(dt){clock+=dt;explosions(dt);
   const live=state==='play';fly(dt);terrain(P.s);showDecks();
   if(live){walls(dt);flutter(dt)}wingmen(dt);if(live){company(dt);enemies(dt)}boom(dt);if(state!=='dead'){vapour();if(wreck.length){wreckage(dt);for(const b of wreck)if(ARENA?b.p.distanceTo(me.position)>1100:b.p.z>-P.s+500){scene.remove(b.g);b.x=1}wreck=wreck.filter(b=>!b.x)}}
   if(live){if(state==='play'){weapons(dt,true);wake(dt);pierce()}
-    if(eng&&state==='play'){const n=AC.currentTime;eng.gain.setTargetAtTime(P.boost?.55:.28-.12*(P.flap||0),n,.15);engF.frequency.setTargetAtTime(P.boost?1500:650,n,.2);engO.frequency.setTargetAtTime(P.sp*.5,n,.2)}}
+    if(eng&&state==='play'){const n=AC.currentTime;eng.gain.setTargetAtTime(P.boost?.55:.28-.12*(P.flap||0),n,.15);engF.frequency.setTargetAtTime((P.boost?1500:650)*(MYP.prop?.8:1),n,.2);engO.frequency.setTargetAtTime(MYP.prop?34+P.sp*.16:P.sp*.5,n,.2)}}
 }
 /* ---------- Recording ----------
    The game runs as usual and is drawn once per frame. Thirty times a second the finished picture is copied to a small canvas on the graphics card
@@ -1793,12 +1868,13 @@ function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000||.016;las
   if(prof?.wait){prof.hit=prof.on;const n=performance.now();prof.k=(prof.k||0)+1;prof.on=prof.k>5&&n-(prof.seen||0)>1500;if(prof.on){prof.seen=n;prof.k=0}}pace(raw);
   if(rec&&state==='menu')stopRec();
   setDuo(!!rec&&cine&&(state==='play'||state==='dead'));duoRaw=raw;
-  const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);if(rec&&!duo)recFrame(raw);if(prof)tally(raw,c1-c0)}
+  propM.uniforms.t.value+=dt;const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);if(rec&&!duo)recFrame(raw);if(prof)tally(raw,c1-c0)}
 
 state='menu';reset();
 if(saved?.s>=0&&!ARENA){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
 $('start').disabled=false;$('start').textContent='Take off';
+PLANES.forEach((p,i)=>{const b=document.createElement('button');b.className='ghost';b.textContent=p.name;b.setAttribute('aria-pressed',i===PL);b.onclick=()=>{if(i===PL)return;store.set('vf-plane',p.id);b.textContent='Loading';location.reload()};$('planes').append(b)});
 for(const m of MAPS){const b=$('p-'+m);b.setAttribute('aria-pressed',m===MAPNAME);b.onclick=()=>{if(m===MAPNAME)return;store.set('vf-map',m);b.textContent='Loading';if(/claude/.test(location.hostname)||location.origin==='null')location.reload();else location.href='/?map='+m}}
 if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams(location.search).get('room')?'?room='+new URLSearchParams(location.search).get('room'):''))}catch{}
 /* ---------- Online screens ---------- */
@@ -1819,7 +1895,7 @@ if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams
   if(ok.test(code)&&!away){history.replaceState(null,'','/');$('nc').value=code;tellMe('A friend invited you. Press Join to fly with them.');if(state==='menu')show('net')}}
 
 rack();
-self.valley={strike,get strikes(){return strikes},set strikeT(v){strikeT=v},KIND,pickType,get kind(){return kind},strip,canLand,groundAt,flare:dropFlares,get flares(){return flares},after,selfT,get miss(){return miss},get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={PLANES,PL,me,strike,get strikes(){return strikes},set strikeT(v){strikeT=v},KIND,pickType,get kind(){return kind},strip,canLand,groundAt,flare:dropFlares,get flares(){return flares},after,selfT,get miss(){return miss},get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});
