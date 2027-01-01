@@ -34,7 +34,7 @@ Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. Th
 
 Nitro: hold N for up to Mach 10. A full tank lasts ten seconds and fills up again by itself. The jet lifts itself over mountains at that speed, and follows the valley's bends.
 
-Big weapons: press J to choose orbital strike, meteor, volcano, tornado or tsunami, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
+Big weapons: press J to choose orbital strike, meteor, volcano, tornado, tsunami, rods from space, antimatter bomb, rocket barrage, sun laser or freeze bomb, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
 Bombs: press V, or hold it to drop a row, and Z to choose standard, cluster, napalm or bunker buster. Six on board, and one comes back every three seconds.
 
