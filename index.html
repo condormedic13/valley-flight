@@ -147,7 +147,7 @@ if(ARENA)$('intro').textContent=$('intro').textContent.replace('Fly the flooded 
 function boot(saved){
 if(!T){$('start').textContent='Could not load';$('intro').textContent='The 3D library did not load. Check your connection and reload the page.';return}
 let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'})}catch{$('start').textContent='No 3D';$('intro').textContent='This game needs WebGL, which is turned off or missing in this browser.';return}
-let dpr=Math.min(devicePixelRatio||1,1.5);
+const TOP=Math.min(devicePixelRatio||1,1.5);let dpr=TOP,cvR=TOP;   /* cvR: sharpness of the canvas itself. dpr: of the scene drawn into it, which can be less */
 R.toneMapping=T.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.5,6000);
 const SH=300;
@@ -461,7 +461,7 @@ const upw=pass({t:{value:null},t2:{value:null},px:{value:new T.Vector2()}},`unif
   void main(){vec3 c=texture2D(t2,v).rgb*4.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)if(i!=0||j!=0)c+=texture2D(t2,v+vec2(i,j)*px).rgb*(i==0||j==0?2.:1.);gl_FragColor=vec4(texture2D(t,v).rgb*.55+c/16.*.8,1.);}`);
 /* filmic curve (after T. Lottes): contrast in the middle, a long shoulder that only reaches white at 60 times mid-bright, so the sky keeps its colour */
 const CURVE=(()=>{const a=1.42,d=.96,M=60,mi=.2,mo=.2,x=mi**a,y=mi**(a*d),X=M**a,Y=M**(a*d);return{a,d,b:(-x+X*mo)/((Y-y)*mo),c:(Y*x-X*y*mo)/((Y-y)*mo)}})();
-const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0][1].texture},asp:{value:1},seed:{value:0},bar:{value:0}},`uniform sampler2D tC,tB;uniform float asp,seed,bar;uniform vec4 sh;varying vec2 v;
+const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0][1].texture},asp:{value:1},seed:{value:0},bar:{value:0},gr:{value:1}},`uniform sampler2D tC,tB;uniform float asp,seed,bar,gr;uniform vec4 sh;varying vec2 v;
   float curve(float x){float z=pow(max(x,0.),${CURVE.a});return z/(pow(z,${CURVE.d})*${CURVE.b.toFixed(6)}+${CURVE.c.toFixed(6)});}
   float rnd(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   void main(){if(min(v.y,1.-v.y)<bar*max(0.,.5-asp/4.78)){gl_FragColor=vec4(0.,0.,0.,1.);return;}
@@ -475,17 +475,17 @@ const finish=pass({sh:{value:new T.Vector4()},tC:{value:null},tB:{value:blooms[0
     c*=mix(vec3(.74,.95,1.38),vec3(1.),smoothstep(.0,.26,t));c*=mix(vec3(1.),vec3(1.035,1.,.955),smoothstep(.25,.85,t));c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.08);
     c=min(max(c,0.),vec3(1.));c=c/(1.+.035*c*c*c*c);   /* nothing but the hottest light gets near paper white */
     c=mix(1.055*pow(c,vec3(1./2.4))-.055,c*12.92,step(c,vec3(.0031308)));
-    float g=rnd(gl_FragCoord.xy+seed*vec2(17.13,9.71))+rnd(gl_FragCoord.xy*1.01+seed*vec2(5.3,23.9)+91.)-1.;c+=g*.021*(1.-.65*dot(c,vec3(.333)))+(rnd(gl_FragCoord.yx+seed)-.5)/255.;
+    float g=rnd(gl_FragCoord.xy+seed*vec2(17.13,9.71))+rnd(gl_FragCoord.xy*1.01+seed*vec2(5.3,23.9)+91.)-1.;c+=gr*g*.021*(1.-.65*dot(c,vec3(.333)))+(rnd(gl_FragCoord.yx+seed)-.5)/255.;
     gl_FragColor=vec4(c,1.);}`);
 function develop(src,to,place){let t=src;lap('Bloom');blooms.forEach(([d],i)=>{down.u.t.value=t.texture;down.u.first.value=i?0:1;down.u.px.value.set(1/t.width,1/t.height);down.to(d);t=d});
   let u=blooms[5][0];for(let i=4;i>=0;i--){upw.u.t.value=blooms[i][0].texture;upw.u.t2.value=u.texture;upw.u.px.value.set(1/u.width,1/u.height);upw.to(blooms[i][1]);u=blooms[i][1]}
-  lap('Film look');finish.u.tC.value=src.texture;finish.u.asp.value=cam.aspect;finish.u.seed.value=(finish.u.seed.value+1)%97;place?.();finish.to(to)}
-function paint(dt=0){if(!duo){picture(dt,null);moved();return}
-  picture(dt,filmRT);const W=cv.width,H=cv.height,w=filmRT.width,h=filmRT.height,tall=HH<innerHeight,a=tall?W:W>>1,b=tall?H>>1:H;lap('Split screen');
-  if(rec){onto.u.o.value.set(0,0,1,1);area(0,H-h,w,h);onto.to(null);recFrame(duoRaw,w,h)}
+  lap('Film look');finish.u.tC.value=src.texture;finish.u.asp.value=cam.aspect;finish.u.seed.value=(finish.u.seed.value+1)%97;finish.u.gr.value=to?0:1;place?.();finish.to(to)}
+function paint(dt=0){if(!duo){const low=dpr<cvR-.01;picture(dt,low?filmRT:null);if(low){onto.u.o.value.set(0,0,1,1);put2(filmRT)}moved();return}
+  picture(dt,filmRT);const W=cv.width,H=cv.height,tall=HH<innerHeight,a=tall?W:W>>1,b=tall?H>>1:H;lap('Split screen');
+  if(rec){const k=Math.min(1,rec.w/W,rec.h/H),w=Math.round(W*k),h=Math.round(H*k);onto.u.o.value.set(0,0,1,1);area(0,H-h,w,h);put2(filmRT);recFrame(duoRaw,w,h)}
   showFilm(a,b);const half=duoL>=HALF,again=half&&paneOK&&(paneOdd=!paneOdd);
-  if(!again){flip();trade();view.samples=2;const p=Math.ceil(HW*dpr*duoQ),q=Math.ceil(HH*dpr*duoQ);fit(p,q);if(half){pane.setSize(p,q);picture(0,pane);paneOK=true}else picture(0,null,()=>area(tall?0:W-a,0,a,b));area();trade();full();flip()}
-  if(half){lap('Split screen');onto.u.t.value=pane.texture;onto.u.o.value.set(0,0,1,1);area(tall?0:W-a,0,a,b);onto.to(null);onto.u.t.value=filmRT.texture;area();lap(null)}moved()}
+  if(!again){area();flip();trade();view.samples=2;const p=Math.ceil(HW*dpr*duoQ),q=Math.ceil(HH*dpr*duoQ);fit(p,q);pane.setSize(p,q);picture(0,pane);paneOK=true;trade();full();flip()}
+  lap('Split screen');onto.u.o.value.set(0,0,1,1);area(tall?0:W-a,0,a,b);put2(pane);area();lap(null);moved()}
 /* with the film camera on, leave out what the black bars cover, all but a strip that blur and lens effects reach into */
 let trim=true,banded;
 function band(){banded||=[...viewAir.rts,hdr,velRT,smear,fxRT];const b=trim?Math.max(0,finish.u.bar.value*Math.max(0,.5-cam.aspect/4.78)-.03):0;for(const t of banded){t.scissorTest=b>0;const y=Math.floor(t.height*b);t.scissor.set(0,y,t.width,t.height-2*y)}const e=b?b+2/hdr.height:0;down.u.lim.value.set(e,1-e)}
@@ -1424,7 +1424,22 @@ function draw(dt){drawVapour();
    While the film camera is being recorded, the screen is split. The film is drawn first, at full size, and copied into the
    video and onto its half of the screen. Then the normal view is drawn, smaller, for the other half. It never reaches the video.
    The normal half is kept cheap: fewer pixels, no motion blur, and a new water reflection only every other frame. */
-let duo=false,second=false,duoQ=.75,duoRaw=0,duoL=0,base=.0167,HW=1,HH=1;const filmRT=new T.WebGLRenderTarget(4,4,{depthBuffer:false}),onto=pass({t:{value:filmRT.texture},o:{value:new T.Vector4(0,0,1,1)}},'uniform sampler2D t;uniform vec4 o;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,o.xy+v*o.zw).rgb,1.);}');
+let duo=false,second=false,duoQ=.75,duoRaw=0,duoL=0,base=.0167,HW=1,HH=1;const filmRT=new T.WebGLRenderTarget(4,4,{depthBuffer:false}),/* put a finished picture on the canvas. When it is smaller than its place it is not just stretched: edges are followed and smoothed,
+   detail is sharpened, and the film grain goes on last, at the size of the screen's own pixels */
+onto=pass({t:{value:filmRT.texture},o:{value:new T.Vector4(0,0,1,1)},sz:{value:new T.Vector2(4,4)},seed:finish.u.seed},`uniform sampler2D t;uniform vec4 o;uniform vec2 sz;uniform float seed;varying vec2 v;
+  float rnd(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  void main(){vec2 u=o.xy+v*o.zw,s=u*sz;float up=clamp((1./max(fwidth(s.x),1e-3)-1.)*2.5,0.,1.);vec3 c;
+    if(up<.02)c=texture2D(t,u).rgb;else{vec2 p=floor(s-.5)+.5,f=s-p,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,a=(p-1.)/sz,b=(p+w2/w)/sz,d=(p+2.)/sz;
+      float k0=w.x*w0.y,k1=w0.x*w.y,k2=w.x*w.y,k3=w3.x*w.y,k4=w.x*w3.y;
+      c=(texture2D(t,vec2(b.x,a.y)).rgb*k0+texture2D(t,vec2(a.x,b.y)).rgb*k1+texture2D(t,b).rgb*k2+texture2D(t,vec2(d.x,b.y)).rgb*k3+texture2D(t,vec2(b.x,d.y)).rgb*k4)/(k0+k1+k2+k3+k4);
+      vec2 h=.75/sz;vec3 A=texture2D(t,u+vec2(-h.x,-h.y)).rgb,B=texture2D(t,u+vec2(h.x,-h.y)).rgb,C=texture2D(t,u+vec2(-h.x,h.y)).rgb,D=texture2D(t,u+h).rgb,L=vec3(.3,.59,.11);
+      float la=dot(A,L),lb=dot(B,L),lc=dot(C,L),ld=dot(D,L),mx=max(max(la,lb),max(lc,ld)),mn=min(min(la,lb),min(lc,ld));
+      vec2 g=vec2(-(la+lb-lc-ld),la+lc-lb-ld);float gl=length(g);vec3 mean=(A+B+C+D)*.25;
+      float e=smoothstep(.05,.2,mx-mn)*smoothstep(.5,.9,gl/max(2.*(mx-mn),1e-4))*up;
+      if(e>0.){vec2 q=g/max(gl,1e-4)/sz;c=mix(c,(texture2D(t,u+q*.6).rgb+texture2D(t,u-q*.6).rgb+.7*texture2D(t,u+q*1.5).rgb+.7*texture2D(t,u-q*1.5).rgb)/3.4,.7*e);}
+      vec3 lo=min(min(A,B),min(C,D)),hi=max(max(A,B),max(C,D));c=clamp(c+(c-mean)*.25*up,lo,hi);}
+    if(v.y>=0.&&dot(c,vec3(1.))>.004){float g=rnd(gl_FragCoord.xy+seed*vec2(17.13,9.71))+rnd(gl_FragCoord.xy*1.01+seed*vec2(5.3,23.9)+91.)-1.;c+=g*.021*(1.-.65*dot(c,vec3(.333)));}
+    gl_FragColor=vec4(c,1.);}`),put2=rt=>{onto.u.t.value=rt.texture;onto.u.sz.value.set(rt.width,rt.height);onto.to(null)};
 const alt={pairs:[[cam.position,v3(0,0,0)],[cam.quaternion,new T.Quaternion()],[cam.up,v3(0,1,0)],[camP,v3(0,0,0)],[camL,v3(0,0,0)],[camO,v3(0,0,0)],[pVP,new T.Matrix4()],[velU.pV.value,new T.Matrix4()],[pEye,v3(1e9,0,0)],[mMat,new T.Matrix4()],[sky.position,v3(0,0,0)]],fov:66,aspect:1,cut:true,s0:0,u0:0,bar:0};
 /* change over to the other view: its camera, and what it saw last frame */
 function flip(){second=!second;for(const[a,b]of alt.pairs){const t=a.clone();a.copy(b);b.copy(t)}let t;t=cam.fov;cam.fov=alt.fov;alt.fov=t;t=cam.aspect;cam.aspect=alt.aspect;alt.aspect=t;t=cut1;cut1=alt.cut;alt.cut=t;
@@ -1435,16 +1450,16 @@ function trade(){R.setRenderTarget(null);for(const t of allRT)for(const o of[t,t
   for(const q of keys){now.f[q]=o[q];if(k.f[q]!==undefined)o[q]=k.f[q];else if(q==='_listeners')delete o[q];else if(q==='source')o[q]=new T.Source({...o.image});else if(q==='version')o[q]=0}
   for(const q in p)delete p[q];Object.assign(p,k.p);kept.set(o,now)}}
 /* where to draw on the canvas, in its own pixels from the bottom left */
-function area(x,y,w,h){const q=x!==undefined,e=.01;if(q)for(const k of['setViewport','setScissor'])R[k]((x+e)/dpr,(y+e)/dpr,(w+e)/dpr,(h+e)/dpr);else{R.setViewport(0,0,innerWidth,innerHeight);R.setScissor(0,0,innerWidth,innerHeight)}R.setScissorTest(q)}
+function area(x,y,w,h){const q=x!==undefined,e=.01;if(q)for(const k of['setViewport','setScissor'])R[k]((x+e)/cvR,(y+e)/cvR,(w+e)/cvR,(h+e)/cvR);else{R.setViewport(0,0,innerWidth,innerHeight);R.setScissor(0,0,innerWidth,innerHeight)}R.setScissorTest(q)}
 /* the film fills its half of the screen: the middle of the picture, without the black bars. The video keeps the whole picture. */
-function showFilm(w,h){const a=cam.aspect,b=a>1.2?Math.max(0,.5-a/4.78)+.004:0,W=cv.width,H=cv.height,k=Math.max(w/W,h/(H*(1-2*b))),x=w/(W*k),y=h/(H*k);onto.u.o.value.set((1-x)/2,(1-y)/2,x,y);area(0,H-h,w,h);onto.to(null)}
+function showFilm(w,h){const a=cam.aspect,b=a>1.2?Math.max(0,.5-a/4.78)+.004:0,W=cv.width,H=cv.height,k=Math.max(w/W,h/(H*(1-2*b))),x=w/(W*k),y=h/(H*k);onto.u.o.value.set((1-x)/2,(1-y)/2,x,y);area(0,H-h,w,h);put2(filmRT)}
 /* How sharp each half is, from best to fastest: [normal half, film]. A screen shows whole frames only, so being a little late
    already halves the frame rate, and one small step may change nothing you can measure. So keep stepping, in bigger strides the
    later the frames are. From HALF on, the normal half is drawn every second frame. If the last step is still too slow, film
    every second frame; and if all that gained nothing, drawing was not the limit, so put most of the sharpness back.
    What worked is kept for the next recording. */
 const LEVELS=[[.75,1],[.55,.88],[.45,.72],[.36,.56],[.3,.45]],HALF=2,pane=new T.WebGLRenderTarget(4,4,{depthBuffer:false});let late0=null,paneOdd=false,paneOK=false;
-function level(l){duoL=l;duoQ=LEVELS[l][0]*Math.min(1,1.2/dpr);paneOK=false;full()}
+function level(l){duoL=l;duoQ=Math.max(LEVELS[l][0]*Math.min(1,1.2/dpr),Math.min(1,.5/dpr));paneOK=false;full()}
 function catchUp(m){if(m<Math.max(.0178,Math.min(base*1.07,.0215))||rec&&rec.slow)return;late0||={l:duoL,m};const top=LEVELS.length-1;
   if(duoL<top)level(Math.min(top,duoL+(m>.06?3:m>.036?2:1)));else if(rec){rec.slow=true;rec.fps=30;if(late0.l<2&&m>late0.m*.8)level(1)}}
 function setDuo(on){const tall=innerWidth<innerHeight;HW=on&&!tall?innerWidth/2:innerWidth;HH=on&&tall?innerHeight/2:innerHeight;
@@ -1481,7 +1496,7 @@ function filming(dt){let o=shotNow,cut=false;if(o){o.t+=dt;o.bad=o.see?0:o.bad+d
   if(!calm){const t=clock,k=.0022*Math.min(1,cam.fov/40);cam.rotateX((Math.sin(t*1.7)+.6*Math.sin(t*3.1+1))*k);cam.rotateY((Math.sin(t*1.3+2)+.6*Math.sin(t*2.7))*k);if(shake>0){cam.rotateX(rnd(-1,1)*shake*.004);cam.rotateY(rnd(-1,1)*shake*.004)}}
   const f=SHOTS[o.k].fov()*(cam.aspect<.8?1.45:1);cam.fov=cut?f:lerp(cam.fov,f,1-Math.exp(-6*dt));cam.updateProjectionMatrix();if(cut)cut1=true;
   shake=Math.max(0,shake-dt*2.2);sky.position.copy(cam.position);wu.s0.value=Math.round(-cam.position.z/1.3)*1.3;wu.u0.value=Math.round((cam.position.x-mid(-cam.position.z))/1.4)*1.4}
-function setCine(on){if(cine===on)return;cine=on;shotNow=null;back=false;cut1=true;document.body.classList.toggle('cine',on);$('cv').textContent=on?'Film camera: on':'Film camera: off';$('cv').setAttribute('aria-pressed',on);
+function setCine(on){if(cine===on)return;cine=on;shotNow=null;back=false;cut1=true;document.body.classList.toggle('cine',on);if(on)dpr=Math.max(dpr,LOW());fresh();size();$('cv').textContent=on?'Film camera: on':'Film camera: off';$('cv').setAttribute('aria-pressed',on);
   if(!on){camP.set(P.x-dir.x*28,P.y+7.5-dir.y*11,-P.s-dir.z*28);camO.set(-dir.x*28,7.5,-dir.z*28)}note(on?touch?'Film camera on. Pause to change it':pilot?'Film camera on. Press C to go back':'Film camera on. Press C to go back, G for autopilot':'Normal camera',3)}
 function camera(dt){
   finish.u.bar.value+=((cine&&!second&&state!=='menu'&&cam.aspect>1.2?1:0)-finish.u.bar.value)*(1-Math.exp(-5*dt));
@@ -1685,18 +1700,21 @@ $('tb').onclick=()=>times(!prof);
 function advance(dt){step(dt);const sh=shake;camera(dt);if(duo){shake=sh;flip();camera(dt);flip()}draw(dt);if(state!=='menu'){if(duo)flip();hud(dt);if(duo)flip()}}
 function fit(w,h){const a=Math.ceil(w/2),b=Math.ceil(h/2);viewAir.size(w,h);mirAir.size(a,b);mirror.setSize(a,b);for(const t of[hdr,velRT,smear])t.setSize(w,h);fxRT.setSize(a,b);velMat.uniforms.px.value.set(1/w,1/h);blooms.forEach((q,i)=>q.forEach(t=>t.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1))))}
 /* a film needs no more pixels than the video keeps */
-const full=()=>{view.samples=dpr<.75||duo&&duoL>=HALF?2:4;let w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr);if(duo){if(rec&&rec.w<w){w=rec.w;h=rec.h}const q=LEVELS[duoL][1];w=Math.ceil(w*q);h=Math.ceil(h*q);filmRT.setSize(w,h)}fit(w,h)};
-function size(){R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight,false);full();if(rec&&Math.abs(innerWidth/innerHeight/rec.asp-1)>.02)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+const LOW=()=>{const l=Math.max(innerWidth,innerHeight);return Math.min(TOP,cine?duo?Math.max(.6,900/l):Math.max(.7,1050/l):Math.max(.55,850/l))};
+const full=()=>{view.samples=dpr<.6&&!cine?2:4;let w=Math.ceil(innerWidth*dpr),h=Math.ceil(innerHeight*dpr);if(duo){if(rec&&rec.w<w){w=rec.w;h=rec.h}const q=Math.min(1,Math.max(LEVELS[duoL][1],innerWidth*LOW()/w));w=Math.ceil(w*q);h=Math.ceil(h*q)}if(duo||dpr<cvR-.01)filmRT.setSize(w,h);fit(w,h)};
+function size(){cvR=dpr<.8?Math.min(TOP,1):TOP;R.setPixelRatio(cvR);R.setSize(innerWidth,innerHeight,false);full();if(rec&&Math.abs(innerWidth/innerHeight/rec.asp-1)>.02)stopRec();cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 /* Hold 60 frames a second, however slow the start: look at the frames of about a second (less when they are very late) and draw
    fewer pixels until they are on time. If going all the way down gained next to nothing, drawing is not the limit: put it back. */
-let last=0,win=[],winT=0,rest=.3,from=null,stuck=false;const LOW=.5;
-function fresh(){win=[];winT=0;rest=.3;from=null;stuck=false}
+let last=0,win=[],winT=0,rest=.3,from=null,stuck=false,good=0,patience=6,trial=0,tried=1;
+function fresh(){win=[];winT=0;rest=.3;from=null;stuck=false;good=trial=0}
 function pace(raw){if(raw<=0||raw>1||prof?.hit)return;if(rest>0){rest-=Math.min(raw,.1);return}win.push(raw);winT+=raw;if(win.length<6||winT<(winT/win.length>.03?.5:1.2))return;
   const l=win.sort((a,b)=>a-b).slice(0,-Math.ceil(win.length*.08)),m=l.reduce((a,b)=>a+b)/l.length;win=[];winT=0;rest=.15;   /* one odd hiccup does not count */
   if(!duo&&!rec)base=m;if(duo)return catchUp(m);
-  if(m<.0178){from=null;return}if(stuck)return;from||={dpr,m};
-  if(dpr>LOW){dpr=Math.max(LOW,dpr*(m>.06?.6:m>.036?.75:.88));size()}else{stuck=true;if(m>from.m*.85){dpr=from.dpr;size()}}}
+  /* on time for a while: try a little sharper again. If that turns out too much, go back and wait longer before the next try */
+  if(m<.0178){from=null;stuck=false;if(trial&&(trial+=.5)>3){trial=0}if(dpr<TOP-.01&&!rec&&++good>=patience){good=0;trial=1;tried=dpr;dpr=Math.min(TOP,dpr*1.15);size();rest=.4}return}
+  good=0;if(trial){trial=0;patience=Math.min(240,patience*3);dpr=Math.max(tried,LOW());size();return}if(stuck)return;from||={dpr,m};const low=LOW();
+  if(dpr>low+.005){dpr=Math.max(low,dpr*(m>.06?.6:m>.036?.75:.88));size()}else{stuck=true;if(m>from.m*.85){dpr=from.dpr;size()}}}
 function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);
   if(state==='pause'||state==='over'){if(rec){if(state==='over')stopRec();else rec.hold||={a:AC?.currentTime??0,w:performance.now()/1000}}setDuo(false);win=[];winT=0;rest=.3;paint();if(prof){prof.read();prof.sum={};prof.n=prof.cpu=prof.fr=0;prof.at=performance.now()}return}
   if(prof?.wait){prof.hit=prof.on;const n=performance.now();prof.k=(prof.k||0)+1;prof.on=prof.k>5&&n-(prof.seen||0)>1500;if(prof.on){prof.seen=n;prof.k=0}}pace(raw);
