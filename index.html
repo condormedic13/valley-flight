@@ -1011,7 +1011,7 @@ function reset(s=ARENA?1300:0,at=null){shots=[];flares=[];pops=[];parts=[];for(c
   P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,flr:FLN,craters:0,kills:0,pk:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
   clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;shotNow=null;way=null;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
 const show=id=>{for(const k of['menu','net','paused','over'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('mm').hidden=!!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
-function start(){audio();release();state='play';if(ARENA){const at=field();reset(at.s,at);if(at.y){P.y=clamp(at.y,groundAt(P.x,P.s)+40,CEIL);place()}}else reset(net?gate():0);if(!ARENA&&net&&!duel()){const m=mates().find(m=>m.st);if(m){const p=m.st.p,n=mates().length%2?1:-1;P.x=p[0]+Math.sin(p[3])*(P.s-p[2])+24*n;P.yaw=clamp(p[3],-1.2,1.2);P.y=clamp(p[1],Math.max(groundAt(P.x,P.s),groundAt(P.x,P.s+150))+40,CEIL);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}}P.safe=clock+3;show();document.activeElement?.blur();lock()}
+function start(){audio();release();state='play';const at=net||ARENA?berth():null;reset(at?at.s:0,at);if(at?.y){P.y=clamp(at.y,Math.max(groundAt(P.x,P.s),groundAt(P.x+Math.sin(P.yaw)*150,P.s+Math.cos(P.yaw)*150))+40,CEIL);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}P.safe=clock+3;if(at?.lane){Object.assign(P,{gnd:true,lane:at.lane,sp:0,gear:1,stop:0,fit:true,fresh:true,pitch:0,y:groundAt(P.x,P.s)+GH,safe:1e9});place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
 function resume(){if(net&&adrift())return start();audio();release();state='play';show();document.activeElement?.blur();lock()}
 const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
@@ -1193,7 +1193,7 @@ function burnFlares(dt){for(const o of pops)if(clock>=o.at){o.x=1;const t=o.t,g=
     puff(f.p,f.v,1.5*(1-f.t/f.life*.5),0,.05,0xffc98a,.3);
     if(Math.random()<dt*14)part(f.p,ball().multiplyScalar(7).addScaledVector(f.v,.6),rnd(.05,.1),rnd(.2,.45),0xffb545,0,12)}
   flares=flares.filter(f=>!f.x)}
-function launch(){if(state!=='play')return;if(P.miss<1){sfx.tone(200,.1);return}P.miss--;
+function launch(){if(state!=='play')return;if(P.miss<1){sfx.tone(200,.1);return}P.miss--;if(P.safe>1e8)P.safe=clock;
   const f=tgtT>=1?tgt:null;loose(me,P.miss,f,true);tell({k:'m',r:P.miss,d:[r3(dir.x),r3(dir.y),r3(dir.z)],sp:r2(P.sp),...(f?f.net?{w:f.w,at:f.net.id}:{w:'f',at:net?.id}:{})});
   /* each wingman follows with one of their own a moment later; with two enemies ahead, one of them takes the other */
   const other=f&&foes.find(o=>o!==f&&o.on&&o.a>25&&bearing(o)<.5);wings.forEach((w,i)=>{if(!w.dead)w.q.push({t:.16+.15*i,rail:P.miss,foe:i&&other||f,id:(i&&other||f||{}).id})})}
@@ -1302,17 +1302,17 @@ function setPilot(on,quiet){if(pilot===on)return;pilot=on;way=null;$('ap').textC
 /* can the jet stand here? On a runway, or in the arena on any open ground that is flat enough */
 const gN=v3(0,1,0);
 function canLand(x,s){if(deckAt(x,s))return true;if(!ARENA||groundAt(x,s)>160)return false;return normalAt(x,s,gN).y>.972}
-function land(){P.gnd=true;P.stop=0;P.fit=false;P.boost=false;kick.set(0,0,0);sfx.scrape();if(!calm)shake=Math.max(shake,.16);for(const x of[-1.5,1.5])for(let i=0;i<5;i++)puff(V.set(x,-2,2).applyEuler(me.rotation).add(me.position),v3(rnd(-2,2),rnd(.5,2),0).addScaledVector(dir,P.sp*.35),.5,3.5,rnd(.6,1.1),0xd9d6d0,.5)}
+function land(){P.gnd=true;P.lane=0;P.fresh=false;P.stop=0;P.fit=false;P.boost=false;kick.set(0,0,0);sfx.scrape();if(!calm)shake=Math.max(shake,.16);for(const x of[-1.5,1.5])for(let i=0;i<5;i++)puff(V.set(x,-2,2).applyEuler(me.rotation).add(me.position),v3(rnd(-2,2),rnd(.5,2),0).addScaledVector(dir,P.sp*.35),.5,3.5,rnd(.6,1.1),0xd9d6d0,.5)}
 /* on the wheels: brakes by themselves, steers along the runway, and takes off again with the afterburner */
 function roll(dt,ix,iy){const go=pilot||inp.boost||keys.ShiftLeft||keys.ShiftRight,a=deckAt(P.x,P.s),al=onR.al,ac=onR.ac;P.boost=go&&P.sp>2;if(go&&!P.go)sfx.miss();P.go=go;
-  let room=1e9;if(a){const back=Math.cos(wrapPi(P.yaw-a.yaw))<0,h=a.yaw+(back?Math.PI:0),sg=back?-1:1;room=RWL/2-sg*al;const aim=h-clamp(ac*.03,-.28,.28)*sg+ix*.1;P.yaw=wrapPi(P.yaw+clamp(wrapPi(aim-P.yaw)*2.2,-.8,.8)*Math.min(1,P.sp/12)*dt)}
+  let room=1e9;if(a){const back=Math.cos(wrapPi(P.yaw-a.yaw))<0,h=a.yaw+(back?Math.PI:0),sg=back?-1:1;room=RWL/2-sg*al;const aim=h-clamp((ac-(P.lane||0))*.03,-.28,.28)*sg+ix*.1;P.yaw=wrapPi(P.yaw+clamp(wrapPi(aim-P.yaw)*2.2,-.8,.8)*Math.min(1,P.sp/12)*dt)}
   else P.yaw=wrapPi(P.yaw+ix*.6*Math.min(1,P.sp/12)*dt);
   P.sp=go?Math.min(115,P.sp+27*dt):Math.max(0,P.sp-Math.max(15,P.sp*P.sp/(2*Math.max(5,room-25)))*dt);
   P.flap+=((go?.35:1)-P.flap)*(1-Math.exp(-5*dt));for(const p of panels){p.visible=P.flap>.02;p.rotation.x=-.85*P.flap*p.userData.u}
   const fx=Math.sin(P.yaw),fs=Math.cos(P.yaw);P.x+=fx*P.sp*dt;P.s+=fs*P.sp*dt;P.dist+=P.sp*dt;
   const h=groundAt(P.x,P.s),tilt=a?0:Math.atan((groundAt(P.x+fx*5,P.s+fs*5)-groundAt(P.x-fx*5,P.s-fs*5))/10),k=1-Math.exp(-7*dt);
   const off=h<P.y-GH-1.4||!canLand(P.x,P.s);
-  if(go&&(P.sp>95||P.sp>78&&iy>.2)||off){P.gnd=false;P.up=clock+4;P.sp=Math.max(P.sp,80);P.pitch=Math.max(P.pitch,.16);P.y+=.3;inp.y=Math.max(inp.y,.5)}
+  if(go&&(P.sp>95||P.sp>78&&iy>.2)||off){P.gnd=false;P.fresh=false;P.up=clock+4;if(P.safe>1e8)P.safe=clock+4;P.sp=Math.max(P.sp,80);P.pitch=Math.max(P.pitch,.16);P.y+=.3;inp.y=Math.max(inp.y,.5)}
   else{P.y+=(h+GH-P.y)*(1-Math.exp(-20*dt));if(P.y<h+GH-.3)P.y=h+GH-.3}
   P.pitch+=(tilt+(go&&P.sp>70?.09:0)-P.pitch)*k;P.bank+=(0-P.bank)*k;vap*=Math.exp(-4*dt);
   dir.set(Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));if(P.gnd)dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));place();
@@ -1383,7 +1383,7 @@ function wake(dt){
 }
 function weapons(dt,live){
   if(live){
-    P.gc-=dt;if((inp.fire||keys.Space)&&P.gc<=0){P.gc=.075;P.side=-(P.side||1);sfx.gun();
+    P.gc-=dt;if((inp.fire||keys.Space)&&P.gc<=0){P.gc=.075;if(P.safe>1e8)P.safe=clock;P.side=-(P.side||1);sfx.gun();
       V.set(1.6*P.side,-.2,-6).applyEuler(me.rotation).add(me.position);const v=dir.clone();v.x+=rnd(-.004,.004);v.y+=rnd(-.004,.004);if(shots.length<90)shots.push({p:V.clone(),v:v.normalize().multiplyScalar(900),t:0})}
     if(pilot&&!pops.length&&P.flr&&after(selfT).some(m=>{const d=m.m.position.distanceTo(me.position);return d<170&&d>LATE+20}))dropFlares();
     if(P.miss<4){P.mt+=dt;if(P.mt>9){P.mt=0;P.miss++}}else P.mt=0}
@@ -1520,7 +1520,7 @@ function hud(dt){
   if(inc.length){let d=1e9;for(const m of inc)d=Math.min(d,m.m.position.distanceTo(me.position));alarm-=dt;if(alarm<=0){alarm=clamp(d/900,.09,.34);sfx.tone(1250,.07,.07,1700)}}else alarm=0;
   $('warn').textContent=inc.length?!P.flr?'Missile! No flares left':touch?'Missile! Tap Flares':'Missile! Press X for flares':'Enemy behind you';$('warn').hidden=!inc.length&&!(state==='play'&&!back&&all.some(f=>f.on&&f.w!=='f'&&f.a<-40&&f.a>-420));
   if(slots)for(const m of slots){m.tag.hidden=!(net&&m.id&&m.p.on&&put(m.tag,m.p.g.position));if(!m.tag.hidden)m.tag.textContent=callsign(m.id)+' '+Math.round(m.p.g.position.distanceTo(me.position)/10)*10+' m'}
-  const alone=net&&!mates().length,brief=performance.now()<noteT;const rim=ARENA&&P.out>.2,park=state==='play'&&P.gnd;$('note').hidden=!(brief||alone||rim||park);if(park&&!brief){$('note').textContent=P.sp>1?'Landed':touch?'Landed. Hold Boost to take off':'Landed. Hold Shift to take off';return}if(rim){$('note').textContent='Edge of the arena, turning back';return}if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
+  const alone=net&&!mates().length,brief=performance.now()<noteT;const rim=ARENA&&P.out>.2,park=state==='play'&&P.gnd;$('note').hidden=!(brief||alone||rim||park);if(park&&!brief){$('note').textContent=P.fresh?P.sp>1?'Nose up to take off':touch?'Hold Boost to take off':'Hold Shift to take off':P.sp>1?'Landed':touch?'Landed. Hold Boost to take off':'Landed. Hold Shift to take off';return}if(rim){$('note').textContent='Edge of the arena, turning back';return}if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
 }
 /* ---------- Online play ----------
    Everyone flies their own jet and tells the others where it is about fifteen times a second; between messages the others carry it forward
@@ -1598,9 +1598,16 @@ let beat=0;setInterval(()=>{if(!net)return;beat++;if(state!=='play'){if(beat%12<
 /* where to take off: beside a team mate, or at a distance from a rival */
 const theirS=m=>m.st.p[2]+m.st.p[6]*Math.cos(m.st.p[3])*Math.min(1.5,(performance.now()-m.at)/1000);
 /* in the arena: beside a team mate, or facing the middle from somewhere on the far side */
-function field(){const m=net&&mates().find(m=>m.st),p=m?.st.p;if(p&&!duel()&&Math.hypot(p[0],p[2]-AC0)<EDGE-200){const n=mates().length%2?1:-1,t=Math.min(1.5,(performance.now()-m.at)/1000)*p[6]-30;return{x:p[0]+Math.sin(p[3])*t+Math.cos(p[3])*24*n,s:p[2]+Math.cos(p[3])*t-Math.sin(p[3])*24*n,y:p[1],yaw:p[3]}}
-  const a=p?Math.atan2(-p[0],-(p[2]-AC0))+rnd(-.5,.5):net?rnd(0,6.28):Math.PI;return{x:Math.sin(a)*1500,s:AC0+Math.cos(a)*1500,yaw:wrapPi(a+Math.PI)}}
-function gate(){const m=mates().find(m=>m.st);if(!m)return 0;const s=theirS(m);return Math.max(0,duel()?s+(s>600&&Math.random()<.5?-420:420):s-30)}
+/* where you come in: in the valley level with another player and off to the side, never on anyone's tail; in the arena on the runway, in a lane of your own. */
+function berth(){const L=mates().filter(m=>m.st).map(m=>{const p=m.st.p,t=Math.min(1.5,(performance.now()-m.at)/1000)*p[6]*Math.cos(p[4]);return{x:p[0]+Math.sin(p[3])*t,s:p[2]+Math.cos(p[3])*t,y:p[1],yaw:p[3]}});
+  if(ARENA&&!net)return{x:0,s:AC0-1500,yaw:0};
+  if(ARENA){const a=strip(0),me4=[...net.id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%4;let best=null,b=-1;
+    for(let i=0;i<4;i++){const w=[-8,8,-24,24][(i+(L.length?0:me4))%4],al=-RWL/2+60,c={x:a.x+a.n*al+a.c*w,s:a.s+a.c*al-a.n*w,yaw:a.yaw,lane:w};let d=1e3;for(const l of L)if(l.y<a.y+30)d=Math.min(d,Math.hypot(l.x-c.x,l.s-c.s));if(d>b+1){b=d;best=c}}return best}
+  if(!L.length){const n=[...net.id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%5-2;return{x:mid(0)+n*32,s:0,yaw:bend(0)}}
+  const C=[];for(const l of L)for(const w of[60,-60,90,-90,130,-130])for(const f of[0,20]){const yaw=clamp(l.yaw,-1.2,1.2),x=l.x+Math.sin(yaw)*f+Math.cos(yaw)*w,z=l.s+Math.cos(yaw)*f-Math.sin(yaw)*w;if(z>=0)C.push({x,s:z,y:l.y,yaw})}
+  const worth=c=>{let v=rnd(0,.03);if(c.y){let top=0;for(const d of[0,150,300])top=Math.max(top,groundAt(c.x+Math.sin(c.yaw)*d,c.s+Math.cos(c.yaw)*d));v-=clamp((top+30-c.y)/40,0,2)+clamp((Math.abs(c.x-mid(c.s))-45)/70,0,1.5)}let low=9;
+    for(const l of L){const dx=c.x-l.x,ds=c.s-l.s,d=Math.hypot(dx,ds),al=dx*Math.sin(l.yaw)+ds*Math.cos(l.yaw),side=Math.sqrt(Math.max(0,1-(al/Math.max(d,1))**2));low=Math.min(low,d<55?-3:d>900?1+d/4000:al<0?side:.25+.75*side)}return v+low};
+  let best=null,b=-99;for(const c of C){const v=worth(c);if(v>b){b=v;best=c}}return best||{x:mid(L[0].s)+70,s:Math.max(0,L[0].s),y:L[0].y,yaw:bend(L[0].s)}}
 /* a jet left far behind flies a little faster until it has caught up */
 function pull(){if(ARENA)return 1;let d=1e9;for(const m of mates())if(m.p.on)d=Math.min(d,Math.abs(m.p.a)<300?0:m.p.a>0?m.p.a:1e9);return d>1e8?1:1+.3*ss(300,1200,d)}
 const adrift=()=>{if(ARENA||!duel())return false;const l=mates().filter(m=>m.st);return l.length>0&&l.every(m=>Math.abs(theirS(m)-P.s)>900)};
