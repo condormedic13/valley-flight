@@ -32,6 +32,6 @@ Orbital strike: press O. A beam from orbit blows a crater in the ground ahead, a
 
 Bombs: press V, or hold it to drop a row. They fall from the plane and blast craters. Six on board, and one comes back every three seconds.
 
-Black hole: press H. It opens ahead, drags everything in and grows until it has swallowed the whole map, including whoever fired it.
+Black hole: press H. It opens ahead, drags everything in and grows until it has swallowed the whole map, including whoever fired it. Ready again after a minute.
 
 VR: in a browser with WebXR, such as the one on a Quest, "Play in VR" appears on the start and pause screens. The right stick steers, the triggers are guns and afterburner. The picture is simpler there so that it can keep up with the headset.
