@@ -1281,7 +1281,7 @@ function burnFlares(dt){for(const o of pops)if(clock>=o.at){o.x=1;const t=o.t,g=
 /* pickType what to fire: what hangs under the wings changes with it, and slides on afresh */
 function rack(){me.miss.forEach((m,i)=>{for(const o of[m,me.loose[i]])o.geometry=missGeos[kind];m.k=0});for(const w of wings)for(const o of[...w.rails,...w.torn])o.geometry=missGeos[kind===3?0:kind];$('mty').textContent=KIND[kind].n}
 let bigT=-99;
-function big1(){if(state!=='play'||P.gnd||net?.open||clock-bigT<60&&clock>=bigT)return;bigT=clock;if(P.safe>1e8)P.safe=clock;const far=me.position.clone().addScaledVector(dir,1300);far.y=Math.max(0,groundAt(far.x,-far.z));loose(me,0,null,true,null,4);const m=miss.at(-1),d=far.clone().sub(me.position).normalize(),h=impact(me.position,far.clone().addScaledVector(d,60));m.to=h?h.p.addScaledVector(d,10):far;tell({k:'m',r:0,y:4,d:[r3(d.x),r3(d.y),r3(d.z)],sp:r2(P.sp)})}
+function big1(){if(state!=='play'||P.gnd||clock-bigT<60&&clock>=bigT)return;bigT=clock;if(P.safe>1e8)P.safe=clock;const far=me.position.clone().addScaledVector(dir,1300);far.y=Math.max(0,groundAt(far.x,-far.z));loose(me,0,null,true,null,4);const m=miss.at(-1),d=far.clone().sub(me.position).normalize(),h=impact(me.position,far.clone().addScaledVector(d,60));m.to=h?h.p.addScaledVector(d,10):far;tell({k:'m',r:0,y:4,d:[r3(d.x),r3(d.y),r3(d.z)],sp:r2(P.sp)})}
 function pickType(k){if(state!=='play'||k===kind)return;kind=k;store.set('missile',k);rack();tgtT=Math.min(tgtT,.5);sfx.tone(620,.05,.05);note(KIND[k].s,2.5)}
 function launch(){if(state!=='play')return;if(P.miss<1){sfx.tone(200,.1);return}P.miss--;if(P.safe>1e8)P.safe=clock;
   const f=tgtT>=1?tgt:null;loose(me,P.miss,f,true,null,kind);if(kind===3)P.mt-=9;tell({k:'m',r:P.miss,y:kind,d:[r3(dir.x),r3(dir.y),r3(dir.z)],sp:r2(P.sp),...(f?f.net?{w:f.w,at:f.net.id}:{w:'f',at:net?.id}:{})});
@@ -1843,9 +1843,9 @@ function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gon
   if(m.k==='m'&&m.y===7){const p=x.p.on&&bombs.length<40&&vec3of(m.p,v3(0,0,0),1e5),v=p&&vec3of(m.v,v3(0,0,0),500);if(v)release1(p,v,x.p);return}
   if(m.k==='m'&&m.y===6){if(!net.open&&!hole&&Array.isArray(m.p)&&m.p.length===3&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000){const a=x.p.on?x.p.g.position.clone():v3(...m.p);hole={p:a.clone(),a,b:v3(...m.p),t:0,by:m.id,n:0,h:0};sfx.ns(1.8,90,.6,'lowpass',900)}return}
   if(m.k==='m'&&m.y===5){if(Array.isArray(m.p)&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000&&!strikes.some(q=>q.by===m.id)){strikes.push({p:v3(m.p[0],groundAt(m.p[0],-m.p[2]),m.p[2]),t:-CHARGE,by:m.id});sfx.tone(1400,CHARGE,.05,320)}return}
-  if(m.k==='m'){if(!x.p.on||miss.length>40||m.y===4&&net.open)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
+  if(m.k==='m'){if(!x.p.on||miss.length>40)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
     loose(x.p.g,num(m.r,0,3)|0,f,false,{d:d.normalize(),sp:num(m.sp,40,400,140)},num(m.y,0,4)|0);return}
-  if(m.k==='hit'&&m.to===net.id){const d=num(m.d,0,100);if(d>99&&m.w==='p'&&net.open)return;
+  if(m.k==='hit'&&m.to===net.id){const d=num(m.d,0,100);
     if(m.w==='p'&&state==='play'&&(clock>P.safe||d>99))struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone(),l:v3(rnd(-3.2,3.2),0,0)},Math.min(d,NMIN),m.id);
     else if(m.w==='f'){const f=foes.find(f=>f.on&&gid(f)===m.i);if(f&&(f.hp-=d)<=0)splashFoe(f,m.id)}return}
   if(m.k==='dead'){const o=m.w==='f'?x.f:x.p;if(m.by===net.id){killed(m.w==='p'?callsign(m.id):'an enemy');if(m.w==='p')P.pk++;if(m.w==='f'||duel())P.kills++}if(!o.on)return;o.on=false;const v=vec3of(m.v,v3(0,0,0),500)||o.v.clone(),n=vec3of(m.n,v3(0,0,0),1.01)||v3(0,1,0),was=shake,near=clamp(120/o.g.position.distanceTo(me.position),.05,.6);
