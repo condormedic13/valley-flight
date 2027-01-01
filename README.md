@@ -24,7 +24,7 @@ Landing: runways float on the valley's water about every 6 km, and the arena has
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
 
-Missiles: press E, or 1 to 4, to choose heat-seeking, radar (ignores flares), cluster or heavy.
+Missiles: press E, or 1 to 5, to choose heat-seeking, radar (ignores flares), cluster, heavy or anti-black-hole (destroys a black hole, whoever fired it).
 
 Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. They all fly the same.
 
