@@ -27,7 +27,7 @@ name they picked, when they were last online, and a hash of a secret that stays 
 
 Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
 
-Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets. While you are there alone, two practice jets fly around: they dodge with rolls and fake outs but never shoot, and they vanish as soon as someone joins.
+Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets. While you are there alone, two practice jets roam the map on routes of their own: they keep their distance and dodge with rolls and fake outs but never shoot, and they vanish as soon as someone joins.
 
 Enemy tracker: a box and a distance follow every enemy in view, and an arrow points to those out of view.
 
