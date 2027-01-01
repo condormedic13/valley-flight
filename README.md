@@ -26,6 +26,8 @@ Landing: runways float on the valley's water about every 6 km, and the arena has
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets.
 
+Enemy tracker: a box and a distance follow every enemy in view, and an arrow points to those out of view.
+
 Missiles: press E for the next type, U for the one before, or 1 to 9 for the first nine. Choose heat-seeking, radar (ignores flares), cluster, heavy, anti-black-hole (destroys a black hole, whoever fired it), hypersonic (straight and very fast), steerable (follows your nose), EMP (knocks out weapons nearby for a few seconds), rear-firing (shoots back at whoever is behind you), napalm (burning ground), mountain-buster (a huge hole in the rock), boomerang (flies back to you and can be used again), airburst (hits every jet nearby), ghost (flies through mountains) or firework.
 
 Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. They all fly the same.
