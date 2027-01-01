@@ -1008,7 +1008,7 @@ addEventListener('blur',()=>{release();if(state==='play')pause()});document.addE
 let state='menu',P,shake=0,deadT=0;
 const camO=v3(0,7.5,26),kick=v3(0,0,0),dir=v3(0,0,-1),camP=v3(0,0,0),camL=v3(0,0,0);
 function reset(s=ARENA?1300:0,at=null){shots=[];flares=[];pops=[];parts=[];for(const m of miss){scene.remove(m.m);spareM.push(m.m)}miss=[];
-  P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,flr:FLN,craters:0,kills:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
+  P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,mt:0,flr:FLN,craters:0,kills:0,pk:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
   clearWreck();vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;shotNow=null;way=null;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
 const show=id=>{for(const k of['menu','net','paused','over'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('mm').hidden=!!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
 function start(){audio();release();state='play';if(ARENA){const at=field();reset(at.s,at);if(at.y){P.y=clamp(at.y,groundAt(P.x,P.s)+40,CEIL);place()}}else reset(net?gate():0);if(!ARENA&&net&&!duel()){const m=mates().find(m=>m.st);if(m){const p=m.st.p,n=mates().length%2?1:-1;P.x=p[0]+Math.sin(p[3])*(P.s-p[2])+24*n;P.yaw=clamp(p[3],-1.2,1.2);P.y=clamp(p[1],Math.max(groundAt(P.x,P.s),groundAt(P.x,P.s+150))+40,CEIL);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}}P.safe=clock+3;show();document.activeElement?.blur();lock()}
@@ -1017,7 +1017,7 @@ function resume(){if(net&&adrift())return start();audio();release();state='play'
 const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
 function over(){state='over';unlock();quiet();
   $('ot').textContent=P.why;
-  $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],...(peace()?[]:[[duel()?'Players you shot down':'Enemies you shot down',P.kills]]),...(net?[]:[['By your wingmen',P.wk]]),['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
+  $('stats').innerHTML=[['Distance',(P.dist/1000).toFixed(1)+' km'],...(duel()||peace()?[]:[['Enemies you shot down',P.kills]]),...(net?[['Players you shot down',P.pk]]:[]),...(net?[]:[['By your wingmen',P.wk]]),['Craters blasted',P.craters]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');show('over')}
 $('start').onclick=$('again').onclick=$('quit').onclick=start;$('resume').onclick=resume;$('ap').onclick=()=>setPilot(!pilot);$('cv').onclick=()=>setCine(!cine);$('pause').onclick=pause;
 const muteL=()=>{$('mute').textContent=muted?'Sound off':'Sound on'};muteL();
 $('mute').onclick=()=>{muted=!muted;store.set('vs-mute',muted?'1':'0');muteL();if(out)out.gain.value=muted?0:.5;$('mute').blur()};
@@ -1158,7 +1158,8 @@ function enemies(dt){
   /* missile lock: keep one in front of your nose for a moment */
   const off=f=>{if(!f.on||f.a<25)return 9;fa.copy(f.g.position).sub(me.position);const d=fa.length();return d>950?9:Math.acos(clamp(fa.dot(dir)/d,-1,1))};
   if(tgt&&off(tgt)>.45){tgt=null;tgtT=0}
-  if(!tgt){let b=.32;for(const f of prey()){const o=off(f);if(o<b){b=o;tgt=f}}tgtT=0;beep=0}
+  const ally=f=>f.w==='p'&&!duel();   /* friends can be locked too, but an enemy in front of you comes first */
+  if(!tgt||ally(tgt)){let b=.32,n=null;for(const f of prey()){if(ally(f))continue;const o=off(f);if(o<b){b=o;n=f}}if(!n&&!tgt)for(const f of prey()){const o=off(f);if(o<b){b=o;n=f}}if(n||!tgt){tgt=n;tgtT=0;beep=0}}
   if(tgt){const had=tgtT>=1;tgtT=Math.min(1,tgtT+dt/.9);beep-=dt;if(tgtT>=1&&!had){sfx.tone(1500,.22,.05);beep=9}else if(tgtT<1&&beep<=0){beep=.16;sfx.tone(950,.05,.035)}}
 }
 /* dark smoke streaming from a damaged jet */
@@ -1298,15 +1299,6 @@ function autopilot(){const hunted=foes.some(f=>f.on&&f.go==='hunt')||mates().som
     const w=wrapPi(Math.atan2(way.x-P.x,way.s-P.s)-P.yaw),y=Math.max(way.y,top+70);return[clamp(w*1.5,-.8,.8)*(1-.45*dodge)+dodge*.75*Math.sin(clock*1.25),clamp(clamp((y-P.y)/220,-.42,.45)/.85+dodge*.4*Math.sin(clock*.9),-1,1)*(P.y<top+35?0:1)+(P.y<top+35?.9:0)]}
   const s=P.s+125,u=30*Math.sin(clock*.21)+12*Math.sin(clock*.53)+dodge*18*Math.sin(clock*1.1),w=Math.atan2(mid(s)+u-P.x,125)-P.yaw,y=Math.max(80+34*Math.sin(clock*.17)+14*Math.sin(clock*.41)+dodge*16*Math.sin(clock*.95),top+28);return[clamp(w*3.1,-1,1),clamp((y-P.y)/45-P.pitch*1.2,-1,1)]}
 function setPilot(on,quiet){if(pilot===on)return;pilot=on;way=null;$('ap').textContent=on?'Autopilot: on':'Autopilot: off';$('ap').setAttribute('aria-pressed',on);if(!quiet)note(on?'Autopilot on. Steer or press G to take over':'You have control',3)}
-/* Team up: friends stay within a couple of hundred metres. The pull is towards the friend who is furthest away, and grows with the distance; every player feels it, so both sides close the gap. */
-let tie=0;const tV=v3(0,0,0);
-function tether(){let f=null,far=0;if(net&&!duel())if(!P.gear)for(const m of mates())if(m.p.on&&!(m.st?.p[6]<90)){const d=m.p.g.position.distanceTo(me.position);if(d>far){far=d;f=m.p}}
-  if(!f){tie=0;return 1}
-  tie=ss(110,230,far);tV.copy(f.g.position).sub(me.position);const along=tV.dot(dir)/Math.max(far,1);
-  tV.addScaledVector(f.v,1.3);                                  /* aim where the friend is going, so you end up flying side by side */
-  return 1+tie*(along>0?.6*along:.4*along)}
-/* is there room to come round towards them? never steer or sink into rock */
-function clear(yaw){let top=0;for(const d of[60,140,240])top=Math.max(top,groundAt(P.x+Math.sin(yaw)*d,P.s+Math.cos(yaw)*d));return top+25<P.y}
 /* can the jet stand here? On a runway, or in the arena on any open ground that is flat enough */
 const gN=v3(0,1,0);
 function canLand(x,s){if(deckAt(x,s))return true;if(!ARENA||groundAt(x,s)>160)return false;return normalAt(x,s,gN).y>.972}
@@ -1345,7 +1337,7 @@ function fly(dt){
   if(P.gnd&&state==='play')return roll(dt,ix,iy);
   const slow=!auto&&!!(inp.brake||keys.KeyQ||P.down),wantB=!auto&&!slow&&(inp.boost||keys.ShiftLeft||keys.ShiftRight),boost=wantB&&P.fuel>0&&!P.dry;
   if(P.fuel<=0)P.dry=true;if(!wantB)P.dry=false;P.fuel=clamp(P.fuel+(boost?-dt/3.5:dt/7),0,1);
-  const base=140*(auto||!net?1:duel()?pull():tether());P.sp+=((boost?base*1.65:slow?72:base)+(auto?0:Math.max(0,-dir.y)*(slow?45:130))-P.sp)*(1-Math.exp(-(slow?2.6:1.8)*dt));P.boost=boost;
+  const base=140*(auto||!net?1:duel()?pull():1);P.sp+=((boost?base*1.65:slow?72:base)+(auto?0:Math.max(0,-dir.y)*(slow?45:130))-P.sp)*(1-Math.exp(-(slow?2.6:1.8)*dt));P.boost=boost;
   /* flaps: the wings open up to slow you down */
   P.flap=(P.flap||0)+((slow?1:0)-(P.flap||0))*(1-Math.exp(-7*dt));for(const p of panels){p.visible=P.flap>.02;p.rotation.x=-.85*P.flap*p.userData.u}
   /* steering turns the nose; let go and the jet holds its heading. Only turning right round, back up the valley, is not possible. */
@@ -1354,10 +1346,7 @@ function fly(dt){
     P.yaw=wrapPi(P.yaw+turn*dt)}
   else if(auto){const ty=bend(P.s)+inp.x*.38;turn=(ty-P.yaw)*2.4;P.yaw+=(ty-P.yaw)*(1-Math.exp(-2.4*dt))}
   else{turn=inp.x*TURN;if(turn*P.yaw>0)turn*=clamp((1.25-Math.abs(P.yaw))/.25,0,1);const u=P.x-mid(P.s),e=ss(560,760,Math.abs(u));if(e>0){const back=bend(P.s)-Math.sign(u)*.45-P.yaw;if(back*u<0)turn=lerp(turn,clamp(back*1.8,-.7,.7),e)}P.yaw+=turn*dt}
-  if(!auto&&net&&!duel()&&tie>0){const to=ARENA?Math.atan2(tV.x,-tV.z):clamp(Math.atan2(tV.x,Math.max(120,Math.abs(tV.z))),-.95,.95),off=wrapPi(to-P.yaw);
-    if(clear(P.yaw+clamp(off,-.6,.6)))P.yaw=wrapPi(P.yaw+(clamp(off*2.2,-1,1)-turn)*tie*dt);else if(ARENA)P.yaw=wrapPi(P.yaw)}
   let tp=inp.y*(ARENA?.85:.32);
-  if(!auto&&net&&!duel()&&tie>0){const h=clamp(Math.atan2(tV.y,Math.hypot(tV.x,tV.z)+60)*1.4,ARENA?-.7:-.32,ARENA?.85:.32);if(h>tp||clear(P.yaw))tp=lerp(tp,h,tie)}
   const low=P.y-GH-groundAt(P.x,P.s),settle=ready&&dir.y*P.sp>-62;if(settle){tp=Math.max(tp,-(2.4+.5*Math.max(0,low))/P.sp);if(P.down&&canLand(P.x,P.s))tp=Math.min(tp,-(2+.4*Math.max(0,low))/P.sp)}
 if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
   P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:inp.x*.95,-1.35,1.35)*(settle&&want?ss(0,25,low):1)-P.bank)*(1-Math.exp(-3.5*dt));
@@ -1517,7 +1506,7 @@ function camera(dt){
   sky.position.copy(cam.position);wu.s0.value=Math.round(P.s/1.3)*1.3;wu.u0.value=Math.round((P.x-mid(P.s))/1.4)*1.4;
 }
 const put=(el,p)=>{V.copy(p).project(cam);if(V.z>1||Math.abs(V.x)>1||Math.abs(V.y)>1)return false;el.style.transform=`translate(${(V.x+1)/2*HW}px,${(1-V.y)/2*HH}px)`;return true};
-const pips=[...$('ms').children],marks=[...document.querySelectorAll('.foe')];while(marks.length<5){const e=marks[0].cloneNode(true);marks[0].after(e);marks.push(e)}
+const pips=[...$('ms').children],marks=[...document.querySelectorAll('.foe')];while(marks.length<8){const e=marks[0].cloneNode(true);marks[0].after(e);marks.push(e)}
 let alarm=0,hinted=false;const rwTag=document.createElement('div');rwTag.className='tag';rwTag.hidden=true;$('hud').append(rwTag);
 function runwayHud(){let a=strip(P.s);if(a&&!ARENA&&P.s>a.s+200||!a)a=ARENA?a:strip(P.s+RWS);const d=a?Math.hypot(a.x-P.x,a.s-P.s):1e9;rwTag.hidden=!(state==='play'&&!P.gnd&&d>650&&d<(ARENA?6000:3600)&&put(rwTag,V2.set(a.x,a.y+16,-a.s)));if(!rwTag.hidden)rwTag.textContent='Runway '+(d/1000).toFixed(1)+' km';
   if(state==='play'&&!hinted&&!P.gnd&&d<2600&&d>700&&!foes.some(f=>f.on)){hinted=true;note(touch?'Runway ahead. Fly down close to it to land':'Runway ahead. Fly down close to it to land',5)}}
@@ -1531,7 +1520,7 @@ function hud(dt){
   if(inc.length){let d=1e9;for(const m of inc)d=Math.min(d,m.m.position.distanceTo(me.position));alarm-=dt;if(alarm<=0){alarm=clamp(d/900,.09,.34);sfx.tone(1250,.07,.07,1700)}}else alarm=0;
   $('warn').textContent=inc.length?!P.flr?'Missile! No flares left':touch?'Missile! Tap Flares':'Missile! Press X for flares':'Enemy behind you';$('warn').hidden=!inc.length&&!(state==='play'&&!back&&all.some(f=>f.on&&f.w!=='f'&&f.a<-40&&f.a>-420));
   if(slots)for(const m of slots){m.tag.hidden=!(net&&m.id&&m.p.on&&put(m.tag,m.p.g.position));if(!m.tag.hidden)m.tag.textContent=callsign(m.id)+' '+Math.round(m.p.g.position.distanceTo(me.position)/10)*10+' m'}
-  const alone=net&&!mates().length,brief=performance.now()<noteT;const rim=ARENA&&P.out>.2,led=net&&tie>.6,park=state==='play'&&P.gnd;$('note').hidden=!(brief||alone||rim||led||park);if(park&&!brief){$('note').textContent=P.sp>1?'Landed':touch?'Landed. Hold Boost to take off':'Landed. Hold Shift to take off';return}if(rim){$('note').textContent='Edge of the arena, turning back';return}if(led&&!brief){$('note').textContent='Staying with your friends';return}if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
+  const alone=net&&!mates().length,brief=performance.now()<noteT;const rim=ARENA&&P.out>.2,park=state==='play'&&P.gnd;$('note').hidden=!(brief||alone||rim||park);if(park&&!brief){$('note').textContent=P.sp>1?'Landed':touch?'Landed. Hold Boost to take off':'Landed. Hold Shift to take off';return}if(rim){$('note').textContent='Edge of the arena, turning back';return}if(alone&&!brief)$('note').textContent=net.open?'Waiting for other players':'Waiting for your friends. Code '+net.room;
 }
 /* ---------- Online play ----------
    Everyone flies their own jet and tells the others where it is about fifteen times a second; between messages the others carry it forward
@@ -1574,9 +1563,9 @@ function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gon
   if(m.k==='m'){if(!x.p.on||miss.length>12)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
     loose(x.p.g,num(m.r,0,3)|0,f,false,{d:d.normalize(),sp:num(m.sp,40,400,140)});return}
   if(m.k==='hit'&&m.to===net.id){const d=num(m.d,0,100);
-    if(m.w==='p'&&duel()&&state==='play'&&clock>P.safe)struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone(),l:v3(rnd(-3.2,3.2),0,0)},Math.min(d,12),m.id);
+    if(m.w==='p'&&state==='play'&&clock>P.safe)struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone(),l:v3(rnd(-3.2,3.2),0,0)},Math.min(d,12),m.id);
     else if(m.w==='f'){const f=foes.find(f=>f.on&&gid(f)===m.i);if(f&&(f.hp-=d)<=0)splashFoe(f,m.id)}return}
-  if(m.k==='dead'){const o=m.w==='f'?x.f:x.p;if(m.by===net.id)P.kills++;if(!o.on)return;o.on=false;const v=vec3of(m.v,v3(0,0,0),500)||o.v.clone(),n=vec3of(m.n,v3(0,0,0),1.01)||v3(0,1,0),was=shake,near=clamp(120/o.g.position.distanceTo(me.position),.05,.6);
+  if(m.k==='dead'){const o=m.w==='f'?x.f:x.p;if(m.by===net.id){if(m.w==='p')P.pk++;if(m.w==='f'||duel())P.kills++}if(!o.on)return;o.on=false;const v=vec3of(m.v,v3(0,0,0),500)||o.v.clone(),n=vec3of(m.n,v3(0,0,0),1.01)||v3(0,1,0),was=shake,near=clamp(120/o.g.position.distanceTo(me.position),.05,.6);
     if(vec3of(m.p,V2,1e8)&&V2.distanceTo(o.g.position)<200)o.g.position.copy(V2);
     if(m.c){const at=o.g.position.clone();o.g.visible=false;breakup(o.g,18,n,at,!!m.wet,o.g.quaternion.clone(),v)}else burst(o.g,v,n,1);
     shake=calm?0:Math.max(was,near);if(tgt===o){tgt=null;tgtT=0}if(o.w==='p'){x.st=null;x.tag.hidden=true}}}
@@ -1587,7 +1576,7 @@ function company(dt){if(!net)return;const now=performance.now();net.prey.length=
     const S=m.st,age=(now-m.at)/1000;if(!S||age>5){if(m.p.on)hideMate(m);continue}
     const p=S.p,g=m.p.g,o=m.p,t=Math.min(age,1.5)+.05,snap=m.snap;m.snap=false;dirOf(p[3],p[4],o.v).multiplyScalar(p[6]);fa.set(p[0],p[1],-p[2]).addScaledVector(o.v,t);
     const ease=(g,o,rx,ry,rz)=>{const d=g.position.distanceTo(fa);if(snap||!o.on||d>120){g.position.copy(fa);g.rotation.set(rx,ry,rz)}else{g.position.addScaledVector(o.v,dt).lerp(fa,1-Math.exp(-7*dt));const k=1-Math.exp(-10*dt);g.rotation.x+=(rx-g.rotation.x)*k;g.rotation.y+=wrapPi(ry-g.rotation.y)*k;g.rotation.z+=(rz-g.rotation.z)*k}o.on=g.visible=true;o.a=ARENA?V.copy(g.position).sub(me.position).dot(dir):-g.position.z-P.s};g.rotation.y=wrapPi(g.rotation.y);
-    ease(g,o,p[4],-p[3],-p[5]);o.id=1;net.prey.push(...(duel()?[o]:[]));
+    ease(g,o,p[4],-p[3],-p[5]);o.id=1;net.prey.push(o);
     m.flap+=((S.f?1:0)-m.flap)*(1-Math.exp(-7*dt));if(!duel()){for(const q of m.flaps){q.visible=m.flap>.02;q.rotation.x=-.85*m.flap*q.userData.u}m.rails.forEach((r,i)=>r.visible=i<S.n);const ag=g.position.y-groundAt(g.position.x,-g.position.z),lo=ag<70&&(S.f||p[6]<100)||ag<28&&p[6]<190&&canLand(g.position.x,-g.position.z);m.gk=clamp(m.gk+(lo?dt:-dt)*1.6,0,1);gearSet(m.gear,m.gk)}
     for(const l of g.fl)l.scale.set(S.b?1.5:1,S.b?1.5:1,(S.b?1.7:.6)*rnd(.8,1.15));
     const load=S.b?1:ss(.3,.62,Math.abs(p[5]));streak(g,10+m.i*4,load);
@@ -1614,7 +1603,7 @@ function field(){const m=net&&mates().find(m=>m.st),p=m?.st.p;if(p&&!duel()&&Mat
 function gate(){const m=mates().find(m=>m.st);if(!m)return 0;const s=theirS(m);return Math.max(0,duel()?s+(s>600&&Math.random()<.5?-420:420):s-30)}
 /* a jet left far behind flies a little faster until it has caught up */
 function pull(){if(ARENA)return 1;let d=1e9;for(const m of mates())if(m.p.on)d=Math.min(d,Math.abs(m.p.a)<300?0:m.p.a>0?m.p.a:1e9);return d>1e8?1:1+.3*ss(300,1200,d)}
-const adrift=()=>{if(ARENA&&duel())return false;const l=mates().filter(m=>m.st);return l.length>0&&l.every(m=>duel()?Math.abs(theirS(m)-P.s)>900:Math.hypot(m.st.p[0]-P.x,m.st.p[1]-P.y,theirS(m)-P.s)>700)};
+const adrift=()=>{if(ARENA||!duel())return false;const l=mates().filter(m=>m.st);return l.length>0&&l.every(m=>Math.abs(theirS(m)-P.s)>900)};
 function step(dt){clock+=dt;explosions(dt);
   if(state==='dead'){deadT+=dt;if(fallT)fallT+=dt;weapons(dt,false);wreckage(dt);wingmen(dt);company(dt);enemies(dt);boom(dt);terrain(P.s);if(fallT>4.2||deadT>7.5)over();return}
   const live=state==='play';fly(dt);terrain(P.s);showDecks();
@@ -1716,7 +1705,7 @@ for(const m of MAPS){const b=$('p-'+m);b.setAttribute('aria-pressed',m===MAPNAME
 if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams(location.search).get('room')?'?room='+new URLSearchParams(location.search).get('room'):''))}catch{}
 /* ---------- Online screens ---------- */
 {let mode='team',busy=false;const site='https://valley-flight-two.vercel.app/',code=new URLSearchParams(location.search).get('room')?.toUpperCase()||'',ok=/^[A-HJ-NP-Z2-9]{5}$/;
-  const pick=m=>{mode=m;for(const k of['team','duel'])$('m-'+k).setAttribute('aria-pressed',k===m);$('mt').textContent=m==='team'?'Fly side by side. You cannot hurt each other. The public room has no enemies; with invited friends you fight off enemy jets together.':'Shoot each other down. No enemy jets, no wingmen.'};
+  const pick=m=>{mode=m;for(const k of['team','duel'])$('m-'+k).setAttribute('aria-pressed',k===m);$('mt').textContent=m==='team'?'Fly together. Your shots can hurt each other. The public room has no enemy jets; with invited friends you fight them off together.':'Shoot each other down. No enemy jets, no wingmen.'};
   const tellMe=(t,bad)=>{$('nm').textContent=t;$('nm').className=bad?'bad':''},lockUI=b=>{busy=b;for(const e of $('net').querySelectorAll('button,input'))if(e.id!=='nb')e.disabled=b};
   const home=()=>{hangUp();lockUI(false);tellMe('');$('ask').hidden=false;$('inv2').hidden=true;state='menu';reset();show('menu')};
   const join=async(o,then)=>{if(busy)return;audio();lockUI(true);tellMe('Connecting');try{await connect(o);if(!net)return;tellMe('');then()}catch(e){tellMe(e.message,true)}finally{lockUI(false)}};
