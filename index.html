@@ -75,7 +75,7 @@ dl div{display:flex;gap:8px}dt{font-weight:700;color:#ffc9ad}dd{margin:0}
 <div class="screen" id="menu">
   <h1>Valley flight</h1>
   <p id="intro">Fly the flooded valley. The mountains are the walls. Enemy jets come up behind you with a missile and guns: drop flares to fool the missile, and keep turning to spoil their aim. Open your flaps and they shoot past. When one is in front, hold it ahead of you until the marker says Locked, then fire. Fly down close to a runway and your wheels drop: land to repair and rearm.</p>
-  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>E or 1 to 8</dt><dd>choose missile type</dd></div><div><dt>O</dt><dd>big weapon, stay well away from it</dd></div><div><dt>I</dt><dd>choose big weapon</dd></div><div><dt>V</dt><dd>bombs, hold to drop a row</dd></div><div><dt>Z</dt><dd>choose bomb type</dd></div><div><dt>H</dt><dd>black hole, swallows everything</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
+  <dl id="dk"><div><dt>W / S</dt><dd>nose up / down</dd></div><div><dt>A / D</dt><dd>turn left / right</dd></div><div><dt>Mouse or arrows</dt><dd>also steer</dd></div><div><dt>Click or Space</dt><dd>guns</dd></div><div><dt>Right-click or F</dt><dd>missile, homes when locked</dd></div><div><dt>E or 1 to 9</dt><dd>choose missile type</dd></div><div><dt>O</dt><dd>big weapon, stay well away from it</dd></div><div><dt>I</dt><dd>choose big weapon</dd></div><div><dt>V</dt><dd>bombs, hold to drop a row</dd></div><div><dt>Z</dt><dd>choose bomb type</dd></div><div><dt>H</dt><dd>black hole, swallows everything</dd></div><div><dt>X</dt><dd>flares, fool missiles</dd></div><div><dt>Shift</dt><dd>afterburner</dd></div><div><dt>Hold Q</dt><dd>open flaps, slow down</dd></div><div><dt>Hold B</dt><dd>look back</dd></div><div><dt>G</dt><dd>autopilot</dd></div><div><dt>C</dt><dd>film camera</dd></div><div><dt>P or Esc</dt><dd>pause and free the mouse</dd></div><div><dt>M</dt><dd>sound</dd></div><div id="rk" hidden><dt>R</dt><dd>record video</dd></div></dl>
   <div class="row pick"><button class="ghost" id="p-valley">Valley</button><button class="ghost" id="p-arena">Arena</button></div>
   <div class="row pick" id="planes"></div>
   <div class="row"><button class="go" id="start" disabled>Loading</button><button id="online">Play online</button><button id="pub">Public room</button><button id="vrb" hidden>Play in VR</button><button class="ghost" id="inv" aria-pressed="false">Invert up and down: off</button></div>
@@ -767,7 +767,7 @@ const glass=new T.MeshStandardMaterial({color:0x16263c,roughness:.08,metalness:.
 /* bake every painted part into one mesh, tagged with its colour and which half of the sheet it uses */
 /* four missiles hang under the wings, [x, y, z]; the last in the list goes first */
 const HANG0=[[-2.7,-.86,1.75],[2.7,-.86,1.75],[-4.4,-.8,2.45],[4.4,-.8,2.45]];
-const missGeos=[[1,1,0xf1efea,0xe0b02c,0x2b2d33],[.92,1.2,0xd5dbe2,0xd0402c,0xf4f4f0],[1.55,.98,0x6d7850,0xe8e2cc,0x4c5638],[1.8,1.12,0x3f444d,0xffb52e,0xc8382a],[2.3,1.5,0xe9ebee,0x1d1f24,0xe9ebee],[1.45,1.2,0x2a1747,0xff8a3c,0xffb070],[.85,1.5,0xf7f7f4,0x1d1f24,0x1d1f24],[1.2,1.05,0xe9b21e,0x1d1f24,0x8fb7d8],[1.5,1,0x1f4f96,0x8fe0ff,0xdff6ff]].map(([wd,ln,BODY,BAND,NOSE])=>{const pos=[],nor=[],col=[],put=(g,c,rz=0,y=0)=>{g=(g.index?g.toNonIndexed():g.clone()).rotateZ(rz);const t=new T.Color(c);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)col.push(t.r,t.g,t.b)};
+const missGeos=[[1,1,0xf1efea,0xe0b02c,0x2b2d33],[.92,1.2,0xd5dbe2,0xd0402c,0xf4f4f0],[1.55,.98,0x6d7850,0xe8e2cc,0x4c5638],[1.8,1.12,0x3f444d,0xffb52e,0xc8382a],[2.3,1.5,0xe9ebee,0x1d1f24,0xe9ebee],[1.45,1.2,0x2a1747,0xff8a3c,0xffb070],[.85,1.5,0xf7f7f4,0x1d1f24,0x1d1f24],[1.2,1.05,0xe9b21e,0x1d1f24,0x8fb7d8],[1.5,1,0x1f4f96,0x8fe0ff,0xdff6ff],[1.15,1,0x2f6b3a,0xf1efea,0xff5a2e]].map(([wd,ln,BODY,BAND,NOSE])=>{const pos=[],nor=[],col=[],put=(g,c,rz=0,y=0)=>{g=(g.index?g.toNonIndexed():g.clone()).rotateZ(rz);const t=new T.Color(c);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)col.push(t.r,t.g,t.b)};
   put(loft([[-2.05,.01,.01,0],[-1.95,.08,.08,0],[-1.72,.15,.15,0],[-1.5,.18,.18,0]],20,4),NOSE);put(loft([[-1.5,.18,.18,0],[1.7,.18,.18,0]],20,1),BODY);put(loft([[-.98,.185,.185,0],[-.84,.185,.185,0]],20,1),BAND);put(loft([[.3,.185,.185,0],[.42,.185,.185,0]],20,1),0x8a5a2c);put(loft([[1.7,.18,.18,0],[1.9,.13,.13,0]],20,1,2,2),0x26262a);
   const fin=foil(.15,.55,x=>.75+x*.9,()=>1.65,()=>.035,2,2),can=foil(.15,.46,x=>-1.05+x*1.1,()=>-.42,()=>.035,2,2);for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;put(fin,0xc9ccd2,a);put(can,0xc9ccd2,a)}
   const g=new T.BufferGeometry();for(const[k,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));g.scale(wd,wd,ln);g.translate(0,-(wd-1)*.19,0);return g}),missGeo=missGeos[0];
@@ -885,8 +885,9 @@ const KIND=[{n:'Heat-seeking',s:'Heat-seeking: quick lock, tight turns',lock:950
   {n:'Anti-black-hole',s:'Anti-black-hole: destroys a black hole',lock:0,t:1,v:460,turn:6,life:14,hp:100,pl:12,kg:500},
   {n:'Hypersonic',s:'Hypersonic: flies dead straight, too fast to dodge',lock:0,t:1,v:1150,turn:1,life:3,hp:100,pl:16,kg:1600},
   {n:'Steerable',s:'Steerable: follows wherever you point your nose',lock:0,t:1,v:120,turn:6,life:11,hp:100,pl:14,kg:1600},
-  {n:'EMP',s:'EMP: knocks out enemy weapons',lock:950,t:.9,v:290,turn:7,life:3,hp:25,pl:2,kg:90}];
-const TYPES=[0,1,2,3,5,6,7,8],nextType=()=>TYPES[(TYPES.indexOf(kind)+1)%TYPES.length];   /* number 4 is not one you can pick */
+  {n:'EMP',s:'EMP: knocks out enemy weapons',lock:950,t:.9,v:290,turn:7,life:3,hp:25,pl:2,kg:90},
+  {n:'Rear-firing',s:'Rear-firing: shoots back at whoever is behind you',lock:0,t:1,v:170,turn:8,life:5,hp:100,pl:12,kg:500}];
+const TYPES=[0,1,2,3,5,6,7,8,9],nextType=()=>TYPES[(TYPES.indexOf(kind)+1)%TYPES.length];   /* number 4 is not one you can pick */
 let kind=+store.get('missile')||0;if(!TYPES.includes(kind))kind=0;
 const DROP=.22;let shots=[],parts=[],miss=[];const spareM=[];
 const v3=(x,y,z)=>new T.Vector3(x,y,z),FWD=v3(0,0,-1),q=new T.Quaternion();
@@ -1068,7 +1069,7 @@ const keys={},inp={x:0,y:0,fire:false,boost:false,mode:'mouse',mx:0,my:0};let in
 const invLabel=()=>{for(const k of['inv','inv3']){$(k).textContent='Invert up and down: '+(invert?'on':'off');$(k).setAttribute('aria-pressed',invert)}};invLabel();
 $('inv').onclick=$('inv3').onclick=()=>{invert=!invert;store.set('vs-flip',invert?'1':'0');invLabel()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.code;
-  if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k)){inp.mode='key';setPilot(false)}if(k==='KeyG'&&!e.repeat)setPilot(!pilot);if(k==='KeyC'&&!e.repeat)setCine(!cine);if(k==='KeyF'&&!e.repeat)launch();if(k==='KeyX'&&!e.repeat)dropFlares();if(k==='KeyY'&&!e.repeat)big1();if(k==='KeyO'&&!e.repeat)strike();if(k==='KeyI'&&!e.repeat)pickBig(nextBig());if(k==='KeyH'&&!e.repeat)abyss();if(k==='KeyV')dropBomb();if(k==='KeyZ'&&!e.repeat)pickBomb(nextBomb());if(k==='KeyE'&&!e.repeat)pickType(nextType());if(/^Digit[1-8]$/.test(k))pickType(TYPES[k[5]-1])}
+  if(state==='play'){if(/^(Arrow|Space|Key[WASDF]|Shift)/.test(k))e.preventDefault();if(/^(Arrow|Key[WASD])/.test(k)){inp.mode='key';setPilot(false)}if(k==='KeyG'&&!e.repeat)setPilot(!pilot);if(k==='KeyC'&&!e.repeat)setCine(!cine);if(k==='KeyF'&&!e.repeat)launch();if(k==='KeyX'&&!e.repeat)dropFlares();if(k==='KeyY'&&!e.repeat)big1();if(k==='KeyO'&&!e.repeat)strike();if(k==='KeyI'&&!e.repeat)pickBig(nextBig());if(k==='KeyH'&&!e.repeat)abyss();if(k==='KeyV')dropBomb();if(k==='KeyZ'&&!e.repeat)pickBomb(nextBomb());if(k==='KeyE'&&!e.repeat)pickType(nextType());if(/^Digit[1-9]$/.test(k))pickType(TYPES[k[5]-1])}
   if(k==='KeyT'&&!e.repeat&&state!=='menu')times(!prof);
   if(k==='KeyR'&&!e.repeat&&state==='play'){if(rec)stopRec();else startRec()}
   if(k==='KeyM'&&!e.repeat)$('mute').click();
@@ -1287,12 +1288,15 @@ function burnFlares(dt){for(const o of pops)if(clock>=o.at){o.x=1;const t=o.t,g=
     if(Math.random()<dt*14)part(f.p,ball().multiplyScalar(7).addScaledVector(f.v,.6),rnd(.05,.1),rnd(.2,.45),0xffb545,0,12)}
   flares=flares.filter(f=>!f.x)}
 /* pickType what to fire: what hangs under the wings changes with it, and slides on afresh */
-function rack(){me.miss.forEach((m,i)=>{for(const o of[m,me.loose[i]])o.geometry=missGeos[kind];m.k=0});for(const w of wings)for(const o of[...w.rails,...w.torn])o.geometry=missGeos[kind>2?0:kind];$('mty').textContent=KIND[kind].n}
+const rearGeo=missGeos[9].clone().rotateY(Math.PI),TAIL=new T.Quaternion().setFromAxisAngle(v3(0,1,0),Math.PI);
+function rack(){me.miss.forEach((m,i)=>{for(const o of[m,me.loose[i]])o.geometry=kind===9?rearGeo:missGeos[kind];m.k=0});for(const w of wings)for(const o of[...w.rails,...w.torn])o.geometry=missGeos[kind>2?0:kind];$('mty').textContent=KIND[kind].n}
 let bigT=-99;
 function big1(){if(state!=='play'||P.gnd||clock-bigT<60&&clock>=bigT)return;bigT=clock;if(P.safe>1e8)P.safe=clock;const far=me.position.clone().addScaledVector(dir,1300);far.y=Math.max(0,groundAt(far.x,-far.z));loose(me,0,null,true,null,4);const m=miss.at(-1),d=far.clone().sub(me.position).normalize(),h=impact(me.position,far.clone().addScaledVector(d,60));m.to=h?h.p.addScaledVector(d,10):far;tell({k:'m',r:0,y:4,d:[r3(d.x),r3(d.y),r3(d.z)],sp:r2(P.sp)})}
 function pickType(k){if(state!=='play'||k===kind)return;kind=k;store.set('missile',k);rack();tgtT=Math.min(tgtT,.5);sfx.tone(620,.05,.05);note(KIND[k].s,2.5)}
 function launch(){if(state!=='play'||jammed())return;if(kind===5&&(!hole||hole.shut)){sfx.tone(200,.1);note('No black hole to fire at',2);return}if(P.miss<1){sfx.tone(200,.1);return}P.miss--;if(P.safe>1e8)P.safe=clock;
   if(kind===5){loose(me,P.miss,null,true,null,5);tell({k:'m',r:P.miss,y:8,d:[r3(dir.x),r3(dir.y),r3(dir.z)],sp:r2(P.sp)});return}   /* the wingmen keep theirs */
+  if(kind===9){let f=null,b=1300;for(const o of prey()){if(!o.on)continue;fa.copy(o.g.position).sub(me.position);const d=fa.length();if(d<b&&fa.dot(dir)<-.5*d){b=d;f=o}}
+    loose(me,P.miss,f,true,null,9);tell({k:'m',r:P.miss,y:19,d:[r3(-dir.x),r3(-dir.y),r3(-dir.z)],sp:r2(P.sp),...(f?f.net?{w:f.w,at:f.net.id}:{w:'f',at:net?.id}:{})});return}   /* straight back, at the nearest jet there */
   const f=tgtT>=1?tgt:null;loose(me,P.miss,f,true,null,kind);if(kind===3)P.mt-=9;if(kind===6)sfx.ns(1.1,2600,.8,'bandpass',300);tell({k:'m',r:P.miss,y:kind>5?kind+10:kind,d:[r3(dir.x),r3(dir.y),r3(dir.z)],sp:r2(P.sp),...(f?f.net?{w:f.w,at:f.net.id}:{w:'f',at:net?.id}:{})});
   /* each wingman follows with one of their own a moment later; with two enemies ahead, one of them takes the other */
   const other=f&&foes.find(o=>o!==f&&o.on&&o.a>25&&bearing(o)<.5);wings.forEach((w,i)=>{if(!w.dead)w.q.push({y:kind>2?0:kind,t:.16+.15*i,rail:P.miss,foe:i&&other||f,id:(i&&other||f||{}).id})})}
@@ -1588,10 +1592,10 @@ function pulse(p,mine){for(let i=0;i<150;i++){const a=i*2.39996,y=1-2*(i+.5)/150
   if(mine){tell({k:'m',y:11,p:arr(p)});if(n)note(n>1?'Enemy weapons knocked out':'Enemy weapon systems knocked out',2.5)}else if(state==='play'&&!P.gnd&&me.position.distanceTo(p)<EMR){P.emp=clock+5;note('EMP! Weapons knocked out for 5 s',3)}}
 function crackle(g){for(let i=0;i<2;i++)part(V.set(rnd(-4,4),rnd(-.6,1),rnd(-5,5)).applyEuler(g.rotation).add(g.position).clone(),ball().multiplyScalar(16).add(vel),rnd(.35,.8),rnd(.1,.25),0x58b8ff)}
 function shock(m,p,skip,rad=70){if(m.o)return;for(const f of prey())if(f.on&&f!==skip&&(f.w!=='p'||duel()||f===m.foe)&&f.g.position.distanceTo(p)<rad)hit(m,f)}
-function loose(src,rail,foe,mine,by,y=0){const D=by?by.d:dir,SP=by?by.sp:P.sp;sfx.miss();
+function loose(src,rail,foe,mine,by,y=0){const B=y===9,D=by?by.d:B?dir.clone().negate():dir,SP=(by?by.sp:P.sp)*(B?-1:1);sfx.miss();
   /* the missile on that rail lets go; it falls clear for a moment before the motor lights */
-  let m=spare();m.geometry=missGeos[y];m.fl.position.z=[1.85,2.2,1.8,2.05,2.7,2.2,2.8,1.95,1.85][y];m.fl.scale.setScalar([.85,.85,1,1.6,2.2,1.5,2.2,1,1.1][y]);scene.add(m);
-  const o=src.position;m.position.fromArray(planeOf(src).hang[rail]).applyEuler(src.rotation).add(o);m.quaternion.copy(src.quaternion);me.updateMatrixWorld();
+  let m=spare();m.geometry=missGeos[y];m.fl.position.z=[1.85,2.2,1.8,2.05,2.7,2.2,2.8,1.95,1.85,1.85][y];m.fl.scale.setScalar([.85,.85,1,1.6,2.2,1.5,2.2,1,1.1,1][y]);scene.add(m);
+  const o=src.position;m.position.fromArray(planeOf(src).hang[rail]).applyEuler(src.rotation).add(o);m.quaternion.copy(src.quaternion);if(B)m.quaternion.multiply(TAIL);me.updateMatrixWorld();
   /* without a lock, home on the rock under the crosshair (a wingman: on the rock straight ahead of theirs) */
   const far=o.clone().addScaledVector(D,1600),h=impact(o,far),dn=v3(0,-4.5,0).applyEuler(src.rotation);miss.push({m,y,mine,l:null,d:D.clone(),o:by,t:0,sp:SP,v:by?dn.addScaledVector(D,SP):dn.addScaledVector(dir,P.sp).add(kick),k:0,to:h?h.p.addScaledVector(D,8):far,foe,fid:foe?foe.id:0})}
 /* how far off your nose an enemy is */
@@ -1990,7 +1994,7 @@ function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gon
   if(m.k==='m'&&m.y===6){if(!hole&&Array.isArray(m.p)&&m.p.length===3&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000){const a=x.p.on?x.p.g.position.clone():v3(...m.p);hole={p:a.clone(),a,b:v3(...m.p),t:0,by:m.id,n:0,h:0};sfx.ns(1.8,90,.6,'lowpass',900)}return}
   if(m.k==='m'&&m.y===5){if(Array.isArray(m.p)&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000&&!strikes.some(q=>q.by===m.id)){strikes.push({p:v3(m.p[0],groundAt(m.p[0],-m.p[2]),m.p[2]),t:-CHARGE,by:m.id});sfx.tone(1400,CHARGE,.05,320)}return}
   if(m.k==='m'){if(!x.p.on||miss.length>40)return;const d=vec3of(m.d,v3(0,0,0),1.01);if(!d||d.lengthSq()<.5)return;let f=null;if(m.w==='p'||m.w==='f'){const o=m.w==='f';if(m.at===net.id)f=o?foes.find(f=>f.on):selfT;else{const y=slots.find(y=>y.id===m.at);if(y)f=o?y.f:y.p}}
-    loose(x.p.g,num(m.r,0,3)|0,f,false,{d:d.normalize(),sp:num(m.sp,40,400,140),g:x.p.g},m.y===8?5:m.y>15&&m.y<19?m.y-10:num(m.y,0,4)|0);return}
+    loose(x.p.g,num(m.r,0,3)|0,f,false,{d:d.normalize(),sp:num(m.sp,40,400,140),g:x.p.g},m.y===8?5:m.y>15&&m.y<20?m.y-10:num(m.y,0,4)|0);return}
   if(m.k==='hit'&&m.to===net.id){const d=num(m.d,0,100);
     if(m.w==='p'&&state==='play'&&(clock>P.safe||d>99))struck({p:V2.copy(me.position).add(ball().multiplyScalar(1.5)).clone(),l:v3(rnd(-3.2,3.2),0,0)},Math.min(d,NMIN),m.id);
     else if(m.w==='f'){const f=foes.find(f=>f.on&&gid(f)===m.i);if(f&&(f.hp-=d)<=0)splashFoe(f,m.id)}return}
