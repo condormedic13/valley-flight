@@ -45,7 +45,7 @@ Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. Th
 
 My music: the player can pick a song file, which plays during flight. It is kept in that browser only (IndexedDB), is never uploaded, and is left out of recordings.
 
-Damage: five missiles kill in one hit (Net, Spy missile, Railgun, T-rex, Mini nuke; `one:1` in their row). No other missile takes a healthy jet down by itself (`wound`, `struck`); the nuke and the big weapons still do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
+Damage: 119 of the 172 missiles and all four bombs kill in one hit. The others (`SOFT1` in index.html) never take a healthy jet down by themselves (`wound`, `struck`); the nuke and the big weapons always do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
 
 Big weapons: press J to choose orbital strike, meteor, volcano, tornado, tsunami, rods from space, antimatter bomb, rocket barrage, sun laser or freeze bomb, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
