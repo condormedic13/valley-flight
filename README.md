@@ -41,7 +41,9 @@ Quick lock: press Tab (Quick lock on phones, left grip and B in VR) to lock on t
 
 Missiles: press E for the next type, U for the one before, or 1 to 9 for the first nine. T picks the Hunter. In the missile list (L) you can give any missile its own key: 0 to 9, the number pad, T, or a punctuation key; the browser remembers them. Choose heat-seeking, radar (ignores flares), cluster, heavy, anti-black-hole (destroys a black hole, whoever fired it), hypersonic (straight and very fast), steerable (follows your nose), EMP (knocks out weapons nearby for a few seconds), rear-firing (shoots back at whoever is behind you), napalm (burning ground), mountain-buster (a huge hole in the rock), boomerang (flies back to you and can be used again), airburst (hits every jet nearby), ghost (flies through mountains), firework, antimatter (opens a ball that swallows every jet near it), a spy missile (no warning, one hit) and a hundred more. **L** opens the list of all of them, with a search box; on phones, tap **Missile type**.
 
-Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. They all fly the same.
+Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. The Zero turns much tighter, the SR-71 is much faster, the Spitfire is slower, and the B-2 is hard to lock on to (`TRAITS`); the others fly the same.
+
+Damage: no missile takes a healthy jet down by itself (`wound`, `struck`); the nuke and the big weapons still do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
 
 Big weapons: press J to choose orbital strike, meteor, volcano, tornado, tsunami, rods from space, antimatter bomb, rocket barrage, sun laser or freeze bomb, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
