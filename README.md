@@ -43,6 +43,10 @@ Missiles: press E for the next type, U for the one before, or 1 to 9 for the fir
 
 Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. The Zero turns much tighter, the SR-71 is much faster, the Spitfire is slower, and the B-2 is hard to lock on to (`TRAITS`); the others fly the same.
 
+Change keys (start screen and pause menu) moves any action to another key; the browser remembers it. Key presses are translated to the usual ones in `logical`, and hints on the screen follow.
+
+Holding up or down while turning makes the turn nearly twice as sharp.
+
 My music: the player can pick a song file, which plays during flight. It is kept in that browser only (IndexedDB), is never uploaded, and is left out of recordings.
 
 Damage: 119 of the 172 missiles and all four bombs kill in one hit. The others (`SOFT1` in index.html) never take a healthy jet down by themselves (`wound`, `struck`); the nuke and the big weapons always do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
