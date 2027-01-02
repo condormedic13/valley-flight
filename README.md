@@ -25,7 +25,7 @@ set up with `db/schema.sql`, which tracks who is in which room and links the cop
 `api/friends.mjs` is the friends list. Players swap 8-letter friend codes; there are no accounts. The database keeps each player's code, the
 name they picked, when they were last online, and a hash of a secret that stays in their browser. Only people who both agreed see each other.
 
-Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Fly down close to one and the wheels drop by themselves; keep the nose down to touch down. Stopping repairs and rearms the jet. Hold Shift to take off again.
+Landing: runways float on the valley's water about every 6 km, and the arena has one near the middle. Fly low over one and hold Q to open the flaps: only then do the wheels drop and the jet lands. Pull up or boost to call it off. Stopping repairs and rearms the jet. Hold Shift to take off again.
 
 Public room: joins an open game with anyone online, up to 4 players each; a new room opens when the others are full. It has no enemy jets. While you are there alone, two practice jets roam the map on routes of their own: they keep their distance and dodge with rolls and fake outs but never shoot, and they vanish as soon as someone joins.
 
