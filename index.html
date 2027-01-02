@@ -987,12 +987,14 @@ const puff0=puff,H=(()=>{
   /* something wrapped around a jet for as long as it lasts */
   const wrap=(f,c,g,mt,s)=>zone(c.m,f.g.position,99,z=>{if(f.ctl!==c||!f.on){z.t=1e3;return}z.o[0].position.copy(f.g.position);z.o[0].quaternion.copy(f.g.quaternion)},{make(z){z.add(g,mt).scale.set(...s)}});
   function free(f){f.ctl=null;f.g.scale.setScalar(1);f.fresh=false;const s=-f.g.position.z;f.sp=Math.max(60,f.v.length());f.go='in';f.t=0;f.shot=true;f.rounds=0;f.a=ARENA?f.a:HD*(s-P.s);f.u=f.g.position.x-mid(s);f.y=f.g.position.y;f.da=f.sp-P.sp;if(!ARENA&&Math.abs(f.a)>1400){f.on=false;f.g.visible=false}}
+  /* a nuke: engines and controls are gone for good, and the jet falls until it hits something */
+  function nukeF(f,mine){if(!f.on)return;if(f.ally){f.ally=false;hacked=null}f.g.scale.setScalar(1);if(f.v.lengthSq()<1)f.v.copy(dir).multiplyScalar(140);f.ctl={k:'fall',T:90,t:0,nk:1,m:{mine,y:4}};f.sh=1}
   function ctlStep(f,dt){const c=f.ctl,g=f.g,p=g.position,k=c.k;c.t+=dt;f.rounds=0;const done=c.t>c.T;
     const spin=(r,y)=>{g.rotation.z+=r*dt;f.bank=-g.rotation.z;if(y)g.rotation.y+=y*dt};
     if(k==='ice'){f.v.multiplyScalar(Math.exp(-.9*dt));f.v.y-=14*dt;spin(.9,.5);if(Math.random()<dt*40)puff(p,ball().multiplyScalar(6),2.5,2,.8,0xe8f6ff,.5);if(done){cloud(p,0xe8f6ff,26,8,26,1.3,.6);glit(p,[0xdff4ff,0x9fd8ff],50,60,1.4,1.3);snd(2400,.3,.08,p,700);return slay(c.m,f)}}
     else if(k==='stop'||k==='slow'){const o=c.v0||=f.v.clone(),q=k==='stop'?.002:.28;if(done){f.v.copy(o);return free(f)}f.v.copy(o).multiplyScalar(q);if(Math.random()<dt*14)part(V.copy(p).add(ball().multiplyScalar(9)).clone(),v3(0,0,0),.8,.5,0x9fe8ff)}
     else if(k==='spin'){f.v.multiplyScalar(Math.exp(-.25*dt));f.v.y-=5*c.t*dt;spin(7,8.5);if(done)return slay(c.m,f)}
-    else if(k==='fall'){f.v.multiplyScalar(Math.exp(-.12*dt));f.v.y-=17*dt;aim(f);spin(c.net?2:.6);if(Math.random()<dt*34)soot(p,f.v,1);if(done)return slay(c.m,f)}
+    else if(k==='fall'){if(c.nk)for(const l of g.fl)l.scale.setScalar(.01);f.v.multiplyScalar(Math.exp(-.12*dt));f.v.y-=17*dt;aim(f);spin(c.net?2:.6);if(Math.random()<dt*34)soot(p,f.v,1);if(done)return slay(c.m,f)}
     /* engines off: it glides down and slows, then they start again */
     else if(k==='engine'){f.v.multiplyScalar(Math.exp(-.16*dt));f.v.y-=(p.y-groundAt(p.x,-p.z)<45?-9:7)*dt;aim(f);g.rotation.z*=Math.exp(-2*dt);f.bank=-g.rotation.z;for(const l of g.fl)l.scale.set(.01,.01,.01);if(Math.random()<dt*12)puff(V.set(0,0,8).applyEuler(g.rotation).add(p),f.v.clone().multiplyScalar(.6),1.6,2,.9,0x6a6f78,.5);if(done){snd(90,.5,.25,p,420);return free(f)}}
     else if(k==='scram'){c.a=(c.a||0)+dt;const a=f.yaw+Math.sin(c.a*3.7+f.ph)*dt*9;f.yaw=a;f.v.set(Math.sin(a)*110,45*Math.sin(c.a*5),-Math.cos(a)*110);aim(f);if(done){return free(f)}}
@@ -1247,9 +1249,11 @@ const puff0=puff,H=(()=>{
       if(clock<mirrorT||clock<blockT)for(const b of after(selfT)){if(b.m.position.distanceTo(me.position)>(clock<mirrorT?75:420)||b.y===1&&clock>=mirrorT)continue;if(clock<mirrorT){home(b)}else{bolt(me.position.clone(),b.m.position.clone(),0xff8a5a,.3,.2);explode(b.m.position.clone(),UP,400,v3(0,0,0),'air');b.foe=null;b.x=1;scene.remove(b.m);spareM.push(b.m)}}
       const l=clamp((fx.blind||0)-clock,0,2)/2;if(veil.l!==l){veil.l=l;veil.style.opacity=l*.93}},
     clear(){for(const z of zones)drop(z);zones=[];fx={};hacked=null;if(spy){spy=null}zip=shieldT=mirrorT=blockT=returnT=-9;cd={};for(const f of foes){f.ctl=null;f.ally=false;f.g.scale.setScalar(1)}},
-    steer(x,y){if(clock<fx.engine)return[0,0];if(clock<fx.scram){return[-x,-y]}if(clock<fx.spin)return[1,y*.3];return[x,y]},
+    steer(x,y){if(clock<fx.engine||P.nuk&&!P.gnd)return[0,0];if(clock<fx.scram){return[-x,-y]}if(clock<fx.spin)return[1,y*.3];return[x,y]},
     got(x,d){if(!['slow','spin','scram','blind','engine'].includes(x)||clock<shieldT||movie)return;fx[x]=Math.max(fx[x]||0,clock+Math.min(d,x==='engine'?5:6));if(x==='engine')sfx.tone(420,.9,.12,45);note({slow:'You are slowed down',spin:'You are spinning',scram:'Your controls are scrambled',blind:'You cannot see',engine:'Engines and controls dead for 5 seconds'}[x],x==='engine'?3:2)},
-    off:()=>clock<fx.engine&&!P.gnd,
+    nukeF,
+    nukeMe(by){if(state!=='play'||movie||P.gnd||P.nuk||H.safe(100))return;P.nuk=by;setPilot(false);if(!calm)shake=Math.max(shake,.6);sfx.tone(420,1.4,.14,30);note('Engines and controls dead',4)},
+    off:()=>(clock<fx.engine||!!P.nuk)&&!P.gnd,
     safe(d){if(d>99)return false;if(clock<shieldT||d>=2&&(clock<mirrorT||clock<blockT||clock<returnT)){sfx.tone(1900,.05,.04,900);return true}return false},
     look(dt){const m=spy,p=m.m.position;V2.copy(p).addScaledVector(m.d,-9);V2.y+=2.2;if(camP.distanceTo(p)>120)camP.copy(V2);camP.lerp(V2,1-Math.exp(-14*dt));camP.y=Math.max(camP.y,groundAt(camP.x,-camP.z)+1.5);camL.copy(p).addScaledVector(m.d,90);cam.position.copy(camP);cam.up.set(0,1,0);cam.lookAt(camL);if(cam.fov!==74){cam.fov=74;cam.updateProjectionMatrix()}sky.position.copy(camP);wu.s0.value=Math.round(-camP.z/1.3)*1.3;wu.u0.value=Math.round((camP.x-mid(-camP.z))/1.4)*1.4}}
 })();
@@ -1523,7 +1527,7 @@ function fireball(p,v,k,water){shake=Math.max(shake,calm?0:1.2*k);const n=water?
 function gouge(p){if(!ARENA&&solidAt(p.x,-p.z)<=3)return;const[a,b]=ARENA?dig(p.x-LX,-p.z,30,2,8):dig(p.x-mid(-p.z),-p.z,16,6,22);for(const c of chunks)if(c.n>=a&&c.n<=b)c.dirty=true}
 function lose(why){state='dead';deadT=0;fallT=0;P.why=why;me.visible=false;quiet();sfx.hit()}
 function crash(part,vn,n,at,water){
-  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone();lose(why);tell({k:'dead',w:'p',c:1,p:arr(me.position),v:arr(vel),n:arr(n),wet:water?1:0});
+  const why=water?'Hit the water':at.y<4&&n.y>.8?'Hit the shore':n.y>.93?'Hit the ground':'Hit the mountain',rot=me.quaternion.clone();lose(why);tell({k:'dead',w:'p',by:P.nuk||undefined,c:1,p:arr(me.position),v:arr(vel),n:arr(n),wet:water?1:0});
   breakup(me,vn,n,at,water,rot,vel)}
 function breakup(src,vn,n,at,water,rot,vel){
   const b=rigid(Object.keys(src.bits),src.position,rot,vel,v3(0,0,0),src);b.v.addScaledVector(n,vn*1.03).multiplyScalar(water?.5:.62);const go=b.v.clone();shatter(b,vn,n);fireball(at,go,1,water);gouge(at);if(src===me)fallT=.001;
@@ -1760,7 +1764,7 @@ function hit(m,f){if(led(m,f))return;const K=KIND[m.y];if(f.net)hitNet(f,f.w==='
 /* a heavy one takes out whatever is near when it goes off */
 /* the big one: a wall of fire runs out over the whole map, and nobody is left but whoever launched it */
 let wave4=null;
-function doom(m,p){wave4={p:p.clone(),t:0,n:0};if(m.o)return;for(const f of foes)if(f.on&&!f.net)splashFoe(f,true);if(net)for(const f of net.prey)if(f.w==='f'&&f.on)hitNet(f,100);if(net&&slots)for(const o of slots)if(o.id)tell({k:'hit',to:o.id,w:'p',d:100})}
+function doom(m,p){wave4={p:p.clone(),t:0,n:0};if(m.o)return;for(const f of foes)if(!f.net)H.nukeF(f,true);if(net)for(const f of net.prey)if(f.w==='f'&&f.on)tell({k:'m',y:13,to:f.net.id,x:'nukef',i:f.id});if(net&&slots)for(const o of slots)if(o.id)tell({k:'m',y:13,to:o.id,x:'nuke'})}
 function inferno(dt){const w=wave4;if(!w)return;w.t+=dt;const r=w.t*620,far=me.position.distanceTo(w.p),since=(r-far)/620;if(since>6||w.t>30){wave4=null;return}
   const T=()=>({T:rnd(2300,3000),tf:rnd(1700,2200),fu:rnd(.6,1.5),m:SOOT,s:jetSun.value,a:.9});
   /* the front */
@@ -2273,7 +2277,7 @@ function fly(dt){
   if(!auto)[ix,iy]=H.steer(ix,iy);const k=1-Math.exp(-3*dt);inp.x+=(ix-inp.x)*k;inp.y+=(iy-inp.y)*k;
   /* landing only starts when you open the flaps close to something you can land on. Without them you can fly as low as you dare.
      Then the jet levels out and the wheels drop; it goes on by itself until you pull up or boost */
-  const agl=P.y-GH-groundAt(P.x,P.s),open1=!!(inp.brake||keys.KeyQ)&&!stuckNow(),ready=state==='play'&&!pilot&&!P.boost&&(open1||P.down)&&clock>(P.up||0)&&P.sp<190&&agl<120&&(canLand(P.x,P.s)||canLand(P.x+dir.x*150,P.s-dir.z*150)),want=P.gnd||ready&&agl<75;
+  const agl=P.y-GH-groundAt(P.x,P.s),open1=!!(inp.brake||keys.KeyQ)&&!H.off(),ready=state==='play'&&!pilot&&!P.boost&&(open1||P.down)&&clock>(P.up||0)&&P.sp<190&&agl<120&&(canLand(P.x,P.s)||canLand(P.x+dir.x*150,P.s-dir.z*150)),want=P.gnd||ready&&agl<75;
   /* over a runway the flaps are enough; on open ground put the nose down too */
   P.down=!P.gnd&&want&&iy<.25&&(P.down||iy<-.1||!!(deckAt(P.x,P.s,20)||deckAt(P.x+dir.x*150,P.s-dir.z*150,20)));
   if(state==='play'&&!pilot&&!P.gnd&&!want&&!tutOn()&&agl<60&&dir.y<.02&&clock>(P.up||0)+4&&clock>(P.tipT||0)&&deckAt(P.x+dir.x*200,P.s-dir.z*200)){P.tipT=clock+12;note(touch?'Hold Flaps to land':'Hold Q to open the flaps and land',2.5)}
@@ -2294,8 +2298,9 @@ function fly(dt){
     if(Math.cos(P.yaw-bend(P.s))*HD<-.2){HD=-HD;trk.length=0}}
   let tp=inp.y*(ARENA?.85:.32);
   const low=P.y-GH-groundAt(P.x,P.s),settle=ready&&dir.y*P.sp>-62;if(settle){tp=Math.max(tp,-(2.4+.5*Math.max(0,low))/P.sp);if(P.down&&canLand(P.x,P.s))tp=Math.min(tp,-(2+.4*Math.max(0,low))/P.sp)}
+  if(P.nuk&&!auto){tp=-.7;if(Math.random()<dt*34)soot(V.set(0,.2,8.2).applyEuler(me.rotation).add(me.position),vel,1)}
   if(P.y>CEIL-30&&tp>0)tp*=clamp((CEIL-P.y)/30,-.4,1);
-  P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:inp.x*.95,-1.35,1.35)*(settle&&want?ss(0,25,low):1)-P.bank)*(1-Math.exp(-3.5*dt));
+  P.pitch+=(tp-P.pitch)*(1-Math.exp(-2.8*dt));P.bank+=(clamp(auto?inp.x*.8+turn*.375:P.nuk?Math.sin(clock*1.7)*.7:inp.x*.95,-1.35,1.35)*(settle&&want?ss(0,25,low):1)-P.bank)*(1-Math.exp(-3.5*dt));
   dir.set(Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));
   if(P.ev){if((P.ev.t+=dt)>=evLen(P.ev.k))P.ev=null;else{const q=slide(P.ev)*P.ev.sd*dt;P.x+=Math.cos(P.yaw)*q;P.s-=Math.sin(P.yaw)*q}}
   const ds=-(dir.z*P.sp+kick.z)*dt,x1=P.x+(dir.x*P.sp+kick.x)*dt;P.y=Math.min(CEIL,P.y+(dir.y*P.sp+kick.y-(out?5:0))*dt);
@@ -2556,7 +2561,7 @@ function hear(m){if(m.k==='leave'){const x=slots.find(x=>x.id===m.id);if(x)x.gon
   if(m.k==='m'&&m.y===7){const p=x.p.on&&bombs.length<70&&vec3of(m.p,v3(0,0,0),1e5),v=p&&vec3of(m.v,v3(0,0,0),2500);if(v)release1(p,v,x.p,num(m.b,0,3)|0);return}
   if(m.k==='m'&&m.y===11){const p=vec3of(m.p,v3(0,0,0),1e5);if(p)pulse(p,false);return}
   if(m.k==='m'&&m.y===12){const w=num(m.w,1,9)|0,p=vec3of(m.p,v3(0,0,0),1e5);if(w&&p&&!plagues.some(d=>d.by===m.id))unleash(w,v3(p.x,groundAt(p.x,-p.z),p.z),num(m.a,-10,10),m.id);return}
-  if(m.k==='m'&&m.y===13){if(m.to===net.id&&state==='play'&&clock>P.safe)H.got(m.x,num(m.d,0,6));return}
+  if(m.k==='m'&&m.y===13){if(m.to===net.id&&m.x==='nuke'){H.nukeMe(m.id);return}if(m.to===net.id&&m.x==='nukef'){const f=foes.find(f=>f.on&&gid(f)===m.i);if(f)H.nukeF(f,m.id);return}if(m.to===net.id&&state==='play'&&clock>P.safe)H.got(m.x,num(m.d,0,6));return}
   if(m.k==='m'&&m.y===9){closeHole(false);return}
   if(m.k==='m'&&m.y===6){if(!hole&&Array.isArray(m.p)&&m.p.length===3&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000){const a=x.p.on?x.p.g.position.clone():v3(...m.p);hole={p:a.clone(),a,b:v3(...m.p),t:0,by:m.id,n:0,h:0};sfx.ns(1.8,90,.6,'lowpass',900)}return}
   if(m.k==='m'&&m.y===5){if(Array.isArray(m.p)&&m.p.every(Number.isFinite)&&Math.abs(m.p[1])<5000&&!strikes.some(q=>q.by===m.id)){strikes.push({p:v3(m.p[0],groundAt(m.p[0],-m.p[2]),m.p[2]),t:-CHARGE,by:m.id});sfx.tone(1400,CHARGE,.05,320)}return}
