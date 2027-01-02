@@ -45,7 +45,9 @@ Holding up or down while turning makes the turn nearly twice as sharp.
 
 My music: the player can pick a song file, which plays during flight. It is kept in that browser only (IndexedDB), is never uploaded, and is left out of recordings.
 
-Damage: nine of the 16 missiles and all four bombs kill in one hit. The code for the older extra missiles is still in index.html but they cannot be picked (`TYPES`, `GROUPS`). The others (`SOFT1` in index.html) never take a healthy jet down by themselves (`wound`, `struck`); the nuke and the big weapons always do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
+Extra missiles: a switch on the start, invite and pause screens adds 156 more types (animals, gadgets, funny and harmless ones, the Hunter on T). In a private game the player who made it decides for everyone, and someone else takes over if they leave. The public room always has the 16 classic ones.
+
+Damage: nine of the 16 classic missiles and all four bombs kill in one hit. The others (`SOFT1` in index.html) never take a healthy jet down by themselves (`wound`, `struck`); the nuke and the big weapons always do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
 
 Big weapons: press J to choose orbital strike, meteor, volcano, tornado, tsunami, rods from space, antimatter bomb, rocket barrage, sun laser or freeze bomb, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
