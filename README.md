@@ -33,13 +33,11 @@ Enemy tracker: a box and a distance follow every enemy in view, and an arrow poi
 
 Missile warning: a message and beeps tell you when a missile is after you (in VR also big letters with flashing red lights). X drops flares, which fool 80% of missiles of every type except radar. N sends the missile back at whoever fired it (uses one missile). K is an evasive roll: 60% of the missiles after you lose you, and it is ready again after 4 seconds. P is a fake out: you dip one way, then snap the other. It shakes off missiles like the roll does, and each enemy on your tail has a 70% chance of shooting past you. The two share the 4 seconds. Esc pauses. Within 50 m of the ground, 30% of missiles go for the terrain instead. In VR the warning shows the buttons: A for flares, B to send it back, left trigger and grip together to roll, left grip and X to fake out.
 
-Twelve missiles are just for fun and hurt nobody: whoopee cushion, googly eyes, party hat, clown, rainbow, toilet paper, kiss, snowball, flying cow, balloons, beach ball and bang flag. They give no missile warning.
-
 The first flight starts with a short flying lesson; it can be repeated from the pause menu. The banners are also read out with the device's own voices, and Sound off silences them.
 
 Quick lock: press Tab (Quick lock on phones, left grip and B in VR) to lock on to the nearest jet at any distance and in any direction. Press again for the next one.
 
-Missiles: press E for the next type, U for the one before, or 1 to 9 for the first nine. T picks the Hunter. In the missile list (L) you can give any missile its own key: 0 to 9, the number pad, T, or a punctuation key; the browser remembers them. Choose heat-seeking, radar (ignores flares), cluster, heavy, anti-black-hole (destroys a black hole, whoever fired it), hypersonic (straight and very fast), steerable (follows your nose), EMP (knocks out weapons nearby for a few seconds), rear-firing (shoots back at whoever is behind you), napalm (burning ground), mountain-buster (a huge hole in the rock), boomerang (flies back to you and can be used again), airburst (hits every jet nearby), ghost (flies through mountains), firework, antimatter (opens a ball that swallows every jet near it), a spy missile (no warning) and about 150 more, among them animals, gadgets, magic and storms, sports and toys, and harmless ones. **L** opens the list of all of them, with a search box; on phones, tap **Missile type**.
+Missiles: press E for the next type, U for the one before, or 1 to 9 for the first nine. In the missile list (L) you can give any missile its own key: 0 to 9, the number pad, T, or a punctuation key; the browser remembers them. Choose heat-seeking, radar (ignores flares), cluster, heavy, anti-black-hole (destroys a black hole, whoever fired it), hypersonic (straight and very fast), steerable (follows your nose), EMP (knocks out weapons nearby for a few seconds), rear-firing (shoots back at whoever is behind you), napalm (burning ground), mountain-buster (a huge hole in the rock), boomerang (flies back to you and can be used again), airburst (hits every jet nearby), ghost (flies through mountains), firework and antimatter (opens a ball that swallows every jet near it). **L** opens the list; on phones, tap **Missile type**.
 
 Planes: choose a jet, B-2, Zero, Spitfire, A-10 or SR-71 on the start screen. The Zero turns much tighter, the SR-71 is much faster, the Spitfire is slower, and the B-2 is hard to lock on to (`TRAITS`); the others fly the same.
 
@@ -49,7 +47,7 @@ Holding up or down while turning makes the turn nearly twice as sharp.
 
 My music: the player can pick a song file, which plays during flight. It is kept in that browser only (IndexedDB), is never uploaded, and is left out of recordings.
 
-Damage: 119 of the 172 missiles and all four bombs kill in one hit. The others (`SOFT1` in index.html) never take a healthy jet down by themselves (`wound`, `struck`); the nuke and the big weapons always do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
+Damage: nine of the 16 missiles and all four bombs kill in one hit. The code for the older extra missiles is still in index.html but they cannot be picked (`TYPES`, `GROUPS`). The others (`SOFT1` in index.html) never take a healthy jet down by themselves (`wound`, `struck`); the nuke and the big weapons always do. An explosion has a 30% chance of tearing off a wing, which landing repairs.
 
 Big weapons: press J to choose orbital strike, meteor, volcano, tornado, tsunami, rods from space, antimatter bomb, rocket barrage, sun laser or freeze bomb, and O to set it off. Each has its own cut scene and destroys everyone it reaches. Ready again after 15 seconds.
 
