@@ -1619,9 +1619,9 @@ function reset(s=ARENA?1300:0,at=null){if(!at)LX=0;shots=[];flares=[];pops=[];pa
   HD=at&&Math.cos(at.yaw??0)<0?-1:1;camT=false;P={x:at?at.x:mid(s),y:ARENA?150:70,s,s0:s,yaw:at?at.yaw:bend(s),pitch:0,bank:0,sp:140,fuel:1,miss:4,bmb:BOMBS,mt:0,flr:FLN,craters:0,kills:0,pk:0,wk:0,hurt:0,hitT:-9,gc:0,dist:0};
   clearWreck();setOff(me,0);vap=0;for(const l of tipsL)l.length=0;trails=[];gas=[];wave4=null;strikes=[];strikeT=-99;clearPlagues();hole=null;for(const b of bombs)scene.remove(b.g);bombs=[];napes=[];shows=[];for(const x of voids)scene.remove(x.o);voids=[];H.clear();document.body.classList.remove('movie');if(movie)endMovie();rocks=[];scraps=[];sparks=[];blasts=[];holes.clear();mist.length=0;wakeD.fill(0);wakeT.needsUpdate=true;shotNow=null;way=null;wakeS=s;kick.set(0,0,0);scars.clear();torn=[[0,0],[]];for(const h of HOLES)h.set(0,0,0,0);for(const c of chunks)c.n=-99;me.visible=true;terrain(s,true);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));wingmen(0,true);clearFoes();coneU.k.value=0;mach=1;boomT=9;camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40);camO.set(-dir.x*26,7.5,-dir.z*26)}
 const show=id=>{for(const k of['menu','net','frs','mus','kbs','paused','over','list'])$(k).hidden=k!==id;$('leave').hidden=$('leave2').hidden=!net;$('mm').hidden=!!net;$('hud').hidden=state==='menu'||state==='over';$('pad').hidden=!(touch&&state==='play')};
-function start(){audio();release();state='play';const at=net||ARENA?berth():null;reset(at?at.s:0,at);if(at?.y){P.y=clamp(at.y,Math.max(groundAt(P.x,P.s),groundAt(P.x+Math.sin(P.yaw)*150,P.s+Math.cos(P.yaw)*150))+40,CEIL);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}P.safe=clock+3;killT=0;$('kill').hidden=true;if(at?.lane){Object.assign(P,{gnd:true,lane:at.lane,sp:0,gear:1,stop:0,fit:true,fresh:true,pitch:0,y:groundAt(P.x,P.s)+GH,safe:1e9});place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}show();document.activeElement?.blur();lock()}
+function start(){surround();audio();release();state='play';const at=net||ARENA?berth():null;reset(at?at.s:0,at);if(at?.y){P.y=clamp(at.y,Math.max(groundAt(P.x,P.s),groundAt(P.x+Math.sin(P.yaw)*150,P.s+Math.cos(P.yaw)*150))+40,CEIL);place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}P.safe=clock+3;killT=0;$('kill').hidden=true;if(at?.lane){Object.assign(P,{gnd:true,lane:at.lane,sp:0,gear:1,stop:0,fit:true,fresh:true,pitch:0,y:groundAt(P.x,P.s)+GH,safe:1e9});place();dir.set(Math.sin(P.yaw),0,-Math.cos(P.yaw));camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}show();document.activeElement?.blur();lock()}
 function pause(){state='pause';unlock();show('paused');quiet()}
-function resume(){if(net&&adrift())return start();audio();release();state='play';show();document.activeElement?.blur();lock()}
+function resume(){if(net&&adrift())return start();surround();audio();release();state='play';show();document.activeElement?.blur();lock()}
 const quiet=()=>{if(eng)eng.gain.setTargetAtTime(0,AC.currentTime,.1)};
 function over(){if(listing){listing=false;$('list').hidden=true}state='over';unlock();quiet();
   $('ot').textContent=P.why;
@@ -2930,12 +2930,82 @@ if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams
 /* ---------- Virtual reality ----------
    The scene is drawn straight to the headset, once per eye, without the film effects and the marched air and clouds: a headset has to be
    on time every frame. The same film colours, haze towards the sky and simpler clouds, smoke and fire stand in for them.
-   You float behind the jet. The horizon always stays level and only turns with the jet, which is what keeps it comfortable. */
+   You sit in the cockpit and move with the jet. Cut scenes and crashes are seen from outside, with a level horizon. */
 const rig=new T.Group(),xcam=new T.PerspectiveCamera(70,1,.2,6000);rig.add(xcam);
-const HELP=[['Right stick','steer'],['Right trigger','guns'],['Right grip','missile'],['A','flares'],['B','missile type'],['Left trigger','afterburner'],['Left grip','flaps'],['Both left','evasive roll'],['Left grip + X','fake out'],['X','big weapon'],['Y','autopilot'],['Press left stick','bomb'],['Press right stick','black hole'],['Left stick','change bombs or X']];
+/* ---------- The cockpit ----------
+   In the headset you sit in the pilot's seat: a dashboard with live screens, the canopy frame, a throttle and a stick to hold. Everything here
+   is measured in metres from the pilot's eyes. It is drawn with its own slice of the depth range, in front of the world, so that the nose and
+   the top of the fuselage never cut through it. */
+const canopy=me.children.find(c=>c.material===glass),pit=new T.Group(),tub=new T.Group();pit.add(tub);rig.add(pit);tub.visible=false;
+const EYE=(()=>{const g=me.children.find(c=>c.material===glass).geometry;g.computeBoundingBox();const a=g.boundingBox.min,b=g.boundingBox.max;return v3(0,a.y+(b.y-a.y)*.8,a.z+(b.z-a.z)*.4)})();
+const cockpit=(()=>{let k;return()=>k||=(()=>{
+  const near=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z=-.99799*gl_Position.w-.0000603;')};m.customProgramCacheKey=()=>'pit';return m};
+  const mat=(c,r=.75,m=.1)=>near(new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:T.DoubleSide})),trim=mat(0x17191d,.9,0),grey=mat(0x3c424b),metal=mat(0x8b919b,.4,.7),red=mat(0xd02a18,.5),skin=mat(0x2f3a2c,.95,0),cloth=mat(0x343a30,.95,0),lamp=c=>near(new T.MeshBasicMaterial({color:c,toneMapped:false}));
+  const put=(p,g,m,x=0,y=0,z=0,a=0,b=0,c=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(a,b,c);o.frustumCulled=false;p.add(o);return o},box=(x,y,z)=>new T.BoxGeometry(x,y,z),cyl=(a,b,h,n=20)=>new T.CylinderGeometry(a,b,h,n);
+  /* the tub: floor, walls, side consoles and the rails the canopy sits on */
+  put(tub,box(1.02,.02,1.9),trim,0,-1.12,.05);put(tub,box(1.02,.86,.03),trim,0,-.72,-.88);put(tub,box(1.02,.02,.2),trim,0,-.33,-.83);for(const s of[1,-1])put(tub,box(.13,.17,.02),metal,.2*s,-.95,-.72,-.5);for(const s of[1,-1]){put(tub,box(.03,.8,1.9),grey,.5*s,-.74,.05);put(tub,box(.2,.06,1.25),trim,.39*s,-.56,.2);put(tub,box(.07,.05,1.95),grey,.5*s,-.33,.04);
+    for(let i=0;i<8;i++)put(tub,cyl(.011,.013,.022,12),i%3?metal:red,.35*s+(i%2)*.06*s,-.52,-.16+i*.085);}
+  /* dashboard with its hood */
+  put(tub,box(1,.42,.03),trim,0,-.52,-.76,-.2);{const h=new T.CylinderGeometry(.56,.56,.3,40,1,true,-.95,1.9).rotateX(-Math.PI/2).scale(.95,.34,1);put(tub,h,trim,0,-.375,-.74).rotation.y=Math.PI;put(tub,new T.CircleGeometry(.56,40,0,Math.PI).scale(.95,.34,1),trim,0,-.375,-.87)}
+  /* the canopy: a bow in front, one behind, a spine between them */
+  const arch=(z,r,t)=>put(tub,new T.TorusGeometry(r,t,10,48,Math.PI).scale(1,1.12,1.6),grey,0,-.33,z);arch(-.84,.5,.017);arch(.55,.52,.028);
+  put(tub,box(.06,.05,.05),grey,0,.235,-.84);{const g=new T.CylinderGeometry(.012,.012,.05,12);put(tub,g,trim,0,.2,-.82)}
+  /* mirrors on the bow */
+  for(const s of[1,-1])put(tub,box(.13,.045,.012),trim,.2*s,.165,-.815,0,0,-.3*s);
+  /* ejection seat, seen when you look round */
+  put(tub,box(.5,.9,.12),cloth,0,-.52,.36,-.12);put(tub,box(.34,.24,.1),trim,0,.0,.36);put(tub,box(.5,.12,.5),cloth,0,-.86,.1);for(const s of[1,-1])put(tub,new T.TorusGeometry(.045,.009,8,24),red,.1*s,-.76,-.17,0,0,0);
+  /* glass plate for the head-up display */
+  for(const s of[1,-1])put(tub,box(.008,.13,.012),trim,.13*s,-.17,-.8,-.25);
+  {const m=near(new T.MeshBasicMaterial({color:0x9fe0d0,transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide}));m.userData.plain=true;put(tub,new T.PlaneGeometry(.255,.125),m,0,-.17,-.8,-.25).renderOrder=90}
+  /* the screens: a horizon, a radar, and the strip with ammunition and speed */
+  const sc=document.createElement('canvas');sc.width=512;sc.height=256;const st=new T.CanvasTexture(sc);st.colorSpace=T.SRGBColorSpace;const sm=near(new T.MeshBasicMaterial({map:st,toneMapped:false}));sm.userData.plain=true;
+  const pane=(w,h,u0,u1)=>{const g=new T.PlaneGeometry(w,h),u=g.attributes.uv;for(let i=0;i<4;i++)u.setX(i,u.getX(i)?u1:u0);return g};
+  for(const[x,a,b]of[[-.3,0,.5],[.3,.5,1]]){put(tub,box(.215,.215,.02),grey,x,-.585,-.733,-.2);put(tub,pane(.19,.19,a,b),sm,x,-.583,-.72,-.2)}
+  for(let i=0;i<5;i++)put(tub,cyl(.009,.009,.012,12).rotateX(Math.PI/2),i===2?red:metal,-.08+i*.04,-.64,-.71);
+  const warn=[-.44,.44].map(x=>{const m=lamp(0x3a0a06);m.userData.plain=true;put(tub,new T.SphereGeometry(.022,18,12),m,x,-.3,-.72);return m});
+  /* the stick: it pivots at the floor and follows your hand, or the thumb stick */
+  const stick=new T.Group();stick.position.set(0,-.86,-.36);tub.add(stick);put(tub,cyl(.05,.075,.1),trim,0,-.9,-.36);
+  put(stick,cyl(.013,.016,.36),metal,0,.17,0);put(stick,cyl(.021,.026,.15),trim,0,.4,0);put(stick,new T.SphereGeometry(.03,20,14).scale(1,.8,1.15),trim,0,.485,-.004);put(stick,cyl(.008,.008,.014),red,-.012,.512,-.004);put(stick,box(.012,.03,.02),red,0,.44,-.03);put(stick,cyl(.045,.03,.012),trim,0,.325,0);
+  /* throttle on the left console */
+  const thr=new T.Group();thr.position.set(-.38,-.56,-.1);tub.add(thr);put(tub,box(.05,.012,.3),metal,-.38,-.525,-.12);put(thr,box(.018,.14,.03),metal,0,.07,0);put(thr,cyl(.024,.024,.11).rotateZ(Math.PI/2),trim,0,.15,0);put(thr,cyl(.009,.009,.012),red,.03,.178,0);
+  /* flight gloves. open: fingers out; shut: closed round the stick */
+  const glove=(s,shut)=>{const g=new T.Group(),seg=(x,y,z,l,r,a,b=0)=>put(g,new T.CapsuleGeometry(r,l,4,10).rotateX(Math.PI/2),skin,x*s,y,z,a,b*s);
+    put(g,box(.085,.032,.095),skin,0,0,.01).geometry=new T.SphereGeometry(.05,20,14).scale(.92,.42,1.1);put(g,cyl(.032,.042,.13).rotateX(Math.PI/2),cloth,0,0,.1);
+    for(let i=0;i<4;i++){const x=-.032+i*.0215;if(shut){seg(x,-.006,-.055,.03,.0105,-.5);seg(x,-.036,-.062,.024,.0095,-1.9)}else{seg(x,-.004,-.06,.034,.0105,-.18);seg(x,-.019,-.098,.024,.0095,-.5)}}
+    seg(-.052,-.006,-.018,.034,.012,-.2,-.6);return g};
+  const hands={r:glove(1,false),l:glove(-1,false)};for(const h in hands){hands[h].visible=false;rig.add(hands[h])}
+  const fist=new T.Group();fist.visible=false;fist.position.set(0,.4,0);stick.add(fist);{const seg=(x,y,z,l,r,a,b,c)=>put(fist,new T.CapsuleGeometry(r,l,4,12),skin,x,y,z,a,b,c);
+    put(fist,new T.SphereGeometry(.05,20,14).scale(.62,1.05,.95),skin,.034,0,.026);for(let i=0;i<4;i++){const y=.036-i*.023,r=.0125-i*.0006;seg(.034,y,-.024,.03,r,1.25,0,0);seg(.008,y-.002,-.041,.032,r,0,0,1.45);seg(-.024,y-.004,-.022,.016,r*.95,1.1,0,0)}
+    seg(-.018,.05,.018,.04,.0135,1.2,0,.35);put(fist,cyl(.03,.036,.06),skin,.05,-.018,.075,1.25,0,-.25);put(fist,cyl(.04,.05,.2),cloth,.08,-.06,.18,1.25,0,-.25)}
+  /* one mesh for each material in each moving part: a headset draws all of this twice */
+  const melt=p=>{const by=new Map();for(const o of[...p.children])if(o.isMesh&&!o.material.userData.plain){const l=by.get(o.material)||[];l.push(o);by.set(o.material,l)}
+    for(const[m,l]of by){const P=[],N=[];for(const o of l){o.updateMatrix();const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix);P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);p.remove(o)}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));put(p,g,m)}};
+  for(const p of[tub,stick,thr,fist,hands.l,hands.r])melt(p);
+  /* radar and horizon */
+  let tick=0;const draw=()=>{if(tick++%6)return;const g=sc.getContext('2d');g.save();g.fillStyle='#05080a';g.fillRect(0,0,512,256);
+    g.beginPath();g.rect(4,4,248,248);g.clip();g.translate(128,128);g.rotate(me.rotation.z);const y=me.rotation.x*150;g.fillStyle='#2f78c8';g.fillRect(-260,-400+y,520,400);g.fillStyle='#7a5228';g.fillRect(-260,y,520,400);g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(-260,y);g.lineTo(260,y);g.stroke();g.lineWidth=2;for(let i=-4;i<5;i++)if(i){g.beginPath();g.moveTo(-26,y-i*39);g.lineTo(26,y-i*39);g.stroke()}g.restore();
+    g.strokeStyle='#ffd23c';g.lineWidth=7;g.beginPath();g.moveTo(58,128);g.lineTo(104,128);g.moveTo(152,128);g.lineTo(198,128);g.stroke();g.fillStyle='#ffd23c';g.fillRect(124,124,8,8);
+    g.strokeStyle='#1d7a44';g.lineWidth=2;for(const r of[40,80,118]){g.beginPath();g.arc(384,128,r,0,7);g.stroke()}g.beginPath();g.moveTo(266,128);g.lineTo(502,128);g.moveTo(384,10);g.lineTo(384,246);g.stroke();g.fillStyle='#7dffb0';g.beginPath();g.moveTo(384,116);g.lineTo(393,138);g.lineTo(375,138);g.fill();
+    const dot=(p,c,r)=>{const dx=p.x-me.position.x,dz=p.z-me.position.z,ca=Math.cos(P.yaw),sa=Math.sin(P.yaw),x=dx*ca+dz*sa,f=dx*sa-dz*ca,d=Math.hypot(x,f),k=Math.min(114,Math.sqrt(d/2500)*114)/Math.max(d,1);g.fillStyle=c;g.beginPath();g.arc(384+x*k,128-f*k,r,0,7);g.fill()};
+    for(const f of prey())if(f.on)dot(f.g.position,f.w==='p'&&!duel()?'#5cc8ff':f===tgt?'#ffd23c':'#ff5a40',f===tgt?9:7);for(const m of after(selfT))dot(m.m.position,'#fff',4);st.needsUpdate=true};
+  return{stick,thr,hands,fist,draw,warn}})()})();
+/* where the seat is in the headset's own room: wherever your head is when you sit down, or when you centre the view again */
+const seatQ=new T.Quaternion(),seatP=v3(0,0,0),hq=new T.Quaternion(),hu=v3(0,0,0);
+function seat(pose){const t=pose.transform,o=t.orientation;hq.set(o.x,o.y,o.z,o.w);hu.set(0,0,-1).applyQuaternion(hq);pit.position.set(t.position.x,t.position.y,t.position.z);pit.quaternion.setFromAxisAngle(UPY,Math.atan2(-hu.x,-hu.z));vr.sat=true}
+/* hold the right grip to take the stick, then tilt your hand: back for nose up, to a side to roll that way. It counts from how you held it */
+function vrStick(now){const k=cockpit(),fr=R.xr.getFrame(),ref=R.xr.getReferenceSpace();let got=null;for(const h in k.hands)k.hands[h].visible=false;
+  for(const s of vr.ses.inputSources){const p=s.gripSpace&&fr?.getPose(s.gripSpace,ref);if(!p||s.handedness==='none')continue;const h=s.handedness==='left'?'l':'r',o=p.transform.orientation,x=p.transform.position,m=k.hands[h];m.position.set(x.x,x.y,x.z);m.quaternion.set(o.x,o.y,o.z,o.w);m.visible=true;if(h==='r')got=m}
+  const held=!!now.r1&&!!got&&state==='play'&&!movie;if(!held){vr.grab=null;return null}
+  if(!vr.grab)vr.grab=got.quaternion.clone().invert();
+  hu.set(0,1,0).applyQuaternion(pit.quaternion).applyQuaternion(vr.grab).applyQuaternion(got.quaternion).applyQuaternion(hq.copy(pit.quaternion).invert());
+  const f=a=>{const v=Math.max(0,Math.abs(a)-.05)/.42;return Math.sign(a)*Math.min(1,v)};got.visible=false;return[f(Math.atan2(hu.x,hu.y)),f(Math.atan2(hu.z,hu.y))]}
+const HELP=[['Hold right grip','hold the stick'],['Tilt that hand','steer'],['Right stick','steer with a thumb'],['Right trigger','guns'],['Press right stick','missile'],['A','flares'],['B','missile type'],['Y','autopilot'],['Left trigger','afterburner'],['Left grip','flaps'],['Both left','evasive roll'],['Left grip + X','fake out'],['X','big weapon'],['Press left stick','bomb'],['Left grip + right stick','black hole'],['Left stick','change bombs or X']];
 const vrKit=(()=>{let k;return()=>k||=(()=>{
   const hc=document.createElement('canvas');hc.width=1280;hc.height=840;const ht=new T.CanvasTexture(hc);ht.colorSpace=T.SRGBColorSpace;
-  const hm=new T.Mesh(new T.PlaneGeometry(2.7,1.77),new T.MeshBasicMaterial({map:ht,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));hm.position.set(0,-.18,-2.5);hm.renderOrder=99;hm.material.userData.plain=true;rig.add(hm);
+  const hm=new T.Mesh(new T.PlaneGeometry(2.7,1.77),new T.MeshBasicMaterial({map:ht,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));hm.renderOrder=99;hm.material.userData.plain=true;
+  const cut=(w,a,b)=>{const g=new T.PlaneGeometry(w,w*(b-a)/1280),u=g.attributes.uv;for(let i=0;i<4;i++)u.setY(i,1-(u.getY(i)?a:b)/840);return g};hm.geometry=cut(1,0,690);hm.position.set(0,.06,-1);pit.add(hm);
+  const sm=new T.Mesh(cut(.8,690,840),hm.material);sm.position.set(0,-.405,-.735);sm.rotation.x=-.2;sm.renderOrder=99;pit.add(sm);
   const mc=document.createElement('canvas');mc.width=mc.height=128;{const g=mc.getContext('2d');g.strokeStyle='#fff';g.lineWidth=9;for(const[x,y]of[[0,0],[1,0],[0,1],[1,1]]){g.beginPath();g.moveTo(8+x*112,38+y*52);g.lineTo(8+x*112,8+y*112);g.lineTo(38+x*52,8+y*112);g.stroke()}}
   const mt=new T.CanvasTexture(mc),mk=[...Array(6)].map(()=>{const s=new T.Sprite(new T.SpriteMaterial({map:mt,depthTest:false,depthWrite:false,toneMapped:false,transparent:true}));s.material.userData.plain=true;s.renderOrder=98;s.visible=false;scene.add(s);return s});
   /* smoke and fire: the same parcels as on the screen, each a soft ball with one look into the cloud noise */
@@ -2967,6 +3037,9 @@ vec3 CustomToneMapping(vec3 c){float L=dot(c,vec3(.2126,.7152,.0722)),t=vrCurve(
 const vec3 HZ[48]=vec3[48](${hz.join(',')});
 vec3 vrHaze(vec3 c,vec3 v){float d=length(v),u=(atan(v.x,-v.z)/6.2831853+.5)*48.;int i=int(u);vec3 h=mix(HZ[i%48],HZ[(i+1)%48],fract(u));return mix(c,h,1.-exp(-d*${ARENA?'1.7e-4':'3.2e-4'})*(1.-smoothstep(${ARENA?'2200.,5900.':'900.,2900.'},d)));}`);
     C.tonemapping_fragment=`#if defined( TONE_MAPPING )
+ #if defined( NEARCUT )
+  if(dot(vViewPosition,vViewPosition)<.6)discard;
+ #endif
  #if defined( STANDARD )
   gl_FragColor.rgb=vrHaze(gl_FragColor.rgb,(vec4(-vViewPosition,0.)*viewMatrix).xyz);
  #elif defined( HAZEW )
@@ -2974,6 +3047,7 @@ vec3 vrHaze(vec3 c,vec3 v){float d=length(v),u=(atan(v.x,-v.z)/6.2831853+.5)*48.
  #endif
  gl_FragColor.rgb=toneMapping(gl_FragColor.rgb);
 #endif`}
+  for(const m of skins)m.defines={...m.defines,NEARCUT:''};   /* the plane's own skin right beside the pilot's head */
   scene.traverse(o=>{for(const m of o.material?[].concat(o.material):[]){if(m.userData.plain||m.userData.vr)continue;m.userData.vr=true;m.toneMapped=true;if(m.isShaderMaterial&&!m.fragmentShader.includes('<tonemapping_fragment>')){const s=m.fragmentShader,i=s.lastIndexOf('}');m.fragmentShader=s.slice(0,i)+'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}m.needsUpdate=true}})}
 const vrWords=t=>t.replace(/hold Q|Hold Q/,m=>m[0]+'old the left grip').replace(/Hold Shift|Hold Boost/,'Hold the left trigger').replace(/Press X for flares|Tap Flares/,'Press A for flares').replace(/Press N to send it back|press N to send it back|N to send it back/,'B to send it back').replace(/Steer or press G to take over/,'Steer to take over').replace(/Press O to skip|Tap Orbital strike to skip/,'Press X to skip');
 function vrPanel(k){const g=k.hc.getContext('2d'),W=1280,sh=id=>!$(id).hidden&&$(id).textContent?vrWords($(id).innerText||$(id).textContent):'';let text;
@@ -2987,47 +3061,54 @@ function vrPanel(k){const g=k.hc.getContext('2d'),W=1280,sh=id=>!$(id).hidden&&$
     const rows=[];if(radar)rows.push(['','Flares do not work. Turn hard!']);else if(P.flr)rows.push(['A','Press A on your right controller: flares ('+P.flr+' left)']);else rows.push(['','No flares left. Turn hard!']);if(back2)rows.push(['B','Press B: send the missile back']);rows.push(['','Left trigger + grip: evasive roll']);rows.push(['','Left grip + X: fake out']);
     rows.forEach(([b,t],i)=>{const y=184+i*64;if(b){g.fillStyle=b==='A'&&lit>1?'#ffd27a':'#fff';g.beginPath();g.arc(150,y-15,29,0,7);g.fill();g.font='800 40px system-ui,sans-serif';g.textAlign='center';g.fillStyle='#2a1a33';g.fillText(b,150,y)}T1(t,200,y,44,'left',i?'#fff':'#ffd27a')});mid2.split('\n').filter(Boolean).forEach((l,i)=>T1(l,W/2,450+i*50,40,'center'))}
   else if(!help||top||movie){if(top)T1(top,W/2,70,46,'center','#ff8a6b');mid2.split('\n').filter(Boolean).forEach((l,i)=>T1(l,W/2,135+i*52,42,'center'))}
-  if(help){HELP.forEach(([a,b],i)=>{const y=(big?330:130)+(i%8)*40,x=i<8?330:900;T1(a,x-12,y,32,'right','#ffd27a');T1(b,x+12,y,32,'left','#fff',500)})}
-  if(state==='play'&&!movie){T1('Missiles '+P.miss,20,755,42);T1(KIND[kind].n,20,805,32,'left','#fff',500);T1('Flares '+P.flr,300,755,42,'left',P.flr?'#fff':'#ff8a6b');T1('Bombs '+P.bmb,520,755,42);T1(BKIND[bkind].n,690,755,30,'left','#fff',500);const c=Math.ceil(cooling());T1(c?BIG[mega].n+' '+c:BIG[mega].n+' ready',330,805,32,'left','#fff',500);T1(Math.round(P.sp*6.2/5)*5+' km/h',W-20,805,58,'right');T1(Math.max(0,Math.round(P.y/10)*10)+' m up',W-20,740,36,'right','#fff',500)}
+  if(help){g.fillStyle='rgba(24,14,36,.62)';g.beginPath();g.roundRect(20,(big?330:130)-44,W-40,346,24);g.fill();HELP.forEach(([a,b],i)=>{const y=(big?330:130)+(i%8)*40,x=i<8?330:945;T1(a,x-12,y,32,'right','#ffd27a');T1(b,x+12,y,32,'left','#fff',500)})}
+  if(state==='play'&&!movie){T1('Missiles '+P.miss,20,755,42);T1(KIND[kind].n,20,805,32,'left','#fff',500);T1('Flares '+P.flr,300,755,42,'left',P.flr?'#fff':'#ff8a6b');T1('Bombs '+P.bmb,520,755,42);T1(BKIND[bkind].n,716,755,30,'left','#fff',500);const c=Math.ceil(cooling());T1(c?BIG[mega].n+' '+c:BIG[mega].n+' ready',330,805,32,'left','#fff',500);T1(Math.round(P.sp*6.2/5)*5+' km/h',W-20,805,58,'right');T1(Math.max(0,Math.round(P.y/10)*10)+' m up',W-20,740,36,'right','#fff',500)}
   k.ht.needsUpdate=true}
 /* the controllers. A button counts once per press. */
 function vrInput(){const now={};for(const s of vr.ses.inputSources){const g=s.gamepad;if(!g)continue;const h=s.handedness==='left'?'l':'r';g.buttons.forEach((b,i)=>now[h+i]=b.value>.45||b.pressed);if(g.axes.length>1){const o=g.axes.length>3?2:0;now[h+'x']=g.axes[o];now[h+'y']=g.axes[o+1]}}
   if(movie&&movie.t<.1)note('Press X to skip',3);const hit=k=>now[k]&&!vr.was[k],dz=v=>{v=v||0;const a=Math.max(0,Math.abs(v)-.1)/.9;return Math.sign(v)*a};
-  if(state==='play'){inp.mode='mouse';inp.mx=dz(now.rx);inp.my=-dz(now.ry);if(pilot&&Math.hypot(inp.mx,inp.my)>.35)setPilot(false);inp.fire=!!now.r0;inp.boost=!!now.l0;inp.brake=!!now.l1;
-    if(hit('r1'))launch();if(hit('r4'))dropFlares();if(hit('r5'))back2?sendBack():pickType(nextType());{const both=now.l0&&now.l1;if(both&&!vr.both)evade();vr.both=both}if(hit('l4'))now.l1?evade(1):strike();if(hit('r3'))abyss();if(hit('l3'))dropBomb();{const f=Math.abs(now.lx||0)>.7;if(f&&!vr.flick)pickBomb((bkind+(now.lx>0?1:BKIND.length-1))%BKIND.length);vr.flick=f;const g=Math.abs(now.ly||0)>.7;if(g&&!vr.flip)pickBig((mega+(now.ly<0?1:BIG.length-1))%BIG.length);vr.flip=g}if(hit('l5'))setPilot(!pilot)}
-  else if(hit('r0')){if(state==='pause')resume();else if(state==='over')start()}
+  if(state==='play'){inp.mode='mouse';const st=vrStick(now);inp.mx=st?st[0]:dz(now.rx);inp.my=st?st[1]*(invert?-1:1):-dz(now.ry);vr.held=!!st;if(pilot&&Math.hypot(inp.mx,inp.my)>.35)setPilot(false);inp.fire=!!now.r0;inp.boost=!!now.l0;inp.brake=!!now.l1;
+    if(hit('r3')&&!now.l1)launch();if(hit('r4'))dropFlares();if(hit('r5'))back2?sendBack():pickType(nextType());{const both=now.l0&&now.l1;if(both&&!vr.both)evade();vr.both=both}if(hit('l4'))now.l1?evade(1):strike();if(hit('r3')&&now.l1)abyss();if(hit('l3'))dropBomb();{const f=Math.abs(now.lx||0)>.7;if(f&&!vr.flick)pickBomb((bkind+(now.lx>0?1:BKIND.length-1))%BKIND.length);vr.flick=f;const g=Math.abs(now.ly||0)>.7;if(g&&!vr.flip)pickBig((mega+(now.ly<0?1:BIG.length-1))%BIG.length);vr.flip=g}if(hit('l5'))setPilot(!pilot)}
+  else{vrStick(now);if(hit('r0')){if(state==='pause')resume();else if(state==='over')start()}}
   vr.was=now}
-function vrFrame(t){if(!vr)return;const rt=R.getRenderTarget(),k=vrKit(),raw=vr.last?(t-vr.last)/1000:.014;vr.last=t;const dt=clamp(raw,.001,.04);
+function vrFrame(t){if(!vr)return;const rt=R.getRenderTarget(),k=vrKit(),raw=vr.last?(t-vr.last)/1000:.014;vr.last=t;const dt=clamp(raw,.001,.04),pose=R.xr.getFrame()?.getViewerPose(R.xr.getReferenceSpace());if(pose&&!vr.sat)seat(pose);
   vrInput();if(!vr)return;const run=state==='play'||state==='dead',px=rig.position.x,pz=rig.position.z;R.xr.enabled=false;
   if(run){vr.help-=dt;shake=0;propM.uniforms.t.value+=dt;advance(dt)}
   /* follow the chase camera, but never its tilt; after a cut look the new way at once */
   const c=movie?.cut||0,far=Math.hypot(cam.position.x-px,cam.position.z-pz)>90,yaw=Math.atan2(camL.x-cam.position.x,cam.position.z-camL.z);vr.yaw=far||c!==vr.cut?yaw:wrapPi(vr.yaw+wrapPi(yaw-vr.yaw)*(1-Math.exp(-4*dt)));vr.cut=c;
-  rig.position.copy(cam.position);if(!movie)rig.position.y=Math.max(rig.position.y-2.5,groundAt(rig.position.x,-rig.position.z)+2);rig.rotation.y=-vr.yaw;rig.updateMatrixWorld(true);
+  const fly1=(state==='play'||state==='pause')&&!movie&&me.visible,c0=cockpit();tub.visible=fly1;canopy.visible=!fly1;
+  if(fly1){seatQ.setFromEuler(me.rotation);seatP.copy(EYE).applyQuaternion(seatQ).add(me.position);
+    c0.stick.rotation.set(inp.y*.3,0,-inp.x*.3);c0.fist.visible=!!vr.held;c0.thr.rotation.x+=((P.boost?-.55:inp.brake?.45:0)-c0.thr.rotation.x)*(1-Math.exp(-8*dt));c0.draw();
+    const hot=state==='play'&&after(selfT).length&&(calm||clock*3%2<1.1);for(const m of c0.warn)m.color.setHex(hot?0xff2a12:0x3a0a06)}
+  else{seatP.copy(cam.position);if(!movie)seatP.y=Math.max(seatP.y-2.5,groundAt(seatP.x,-seatP.z)+2);seatQ.setFromAxisAngle(UPY,-vr.yaw)}
+  rig.quaternion.copy(seatQ).multiply(hq.copy(pit.quaternion).invert());rig.position.copy(seatP).sub(hu.copy(pit.position).applyQuaternion(rig.quaternion));rig.updateMatrixWorld(true);
   choose();sunMap();aimClouds(cam.position);if(!ARENA)for(const w of waves){w.w.forEach((q,i)=>{q.w=(w.om[i][0]*clock+w.om[i][1])%6.283185307});R.setRenderTarget(w.rt);R.render(w.sc,flat)}
   gather();wu.t.value=clock;water.visible=!ARENA;mistU.k.value=(rt?.height||1600)*.5;
   {const h=hole&&hole.R!==undefined;k.ball3.visible=k.gasB.visible=!!h;if(h)for(const o of[k.ball3,k.gasB]){o.position.copy(hole.p);o.scale.setScalar(hole.R)}if(h){holeU.hc.value.copy(hole.p);holeU.hr.value=hole.R;holeU.now.value=clock}}
   k.puffs.visible=gas.length>0;k.clouds.visible=k.lay.visible=true;k.lay.position.set(cam.position.x,LAYLO+90,cam.position.z);
   {const[A,B,C]=k.ca.map(a=>a.array),e=cam.position,L=[];for(let i=0;i<NCL;i++){const c=cloudU.CL.value[i];for(let j=0;j<k.PC;j++){const a=hash(i*31+j,7)*6.283,q=Math.sqrt(hash(j,i+13)),h=hash(j*3+1,i)*2-1;const x=c.x+Math.cos(a)*q*c.w*.95,y=c.y+h*c.w*.34*(1.1-q*.6),z=c.z+Math.sin(a)*q*c.w*.95;L.push([(x-e.x)**2+(y-e.y)**2+(z-e.z)**2,x,y,z,c.w*(.62-.2*q),hash(i,j+3),h])}}
     L.sort((a,b)=>b[0]-a[0]).forEach((l,i)=>{const j=i*4;A[j]=l[1];A[j+1]=l[2];A[j+2]=l[3];A[j+3]=Math.max(.01,l[4]);B[j]=-1;B[j+1]=.85;B[j+2]=l[5];B[j+3]=clock*.1;const u=.5+.16*l[6];C[j]=u*.82;C[j+1]=u*.8;C[j+2]=u*.84;C[j+3]=.85});for(const a of k.ca)a.needsUpdate=true}
-  const all=state==='play'&&!movie?prey().filter(f=>f.on):[];k.mk.forEach((s,i)=>{const f=all[i];s.visible=!!f;if(!f)return;const d=f.g.position.distanceTo(rig.position),t=f===tgt;s.position.copy(f.g.position);s.scale.setScalar(Math.max(14,d*.055)*(t?1.5-.5*Math.min(1,tgtT):1));s.material.color.set(t?tgtT>=1?0xff3b2a:0xffd27a:0xffffff)});
+  const all=state==='play'&&!movie?prey().filter(f=>f.on):[];k.mk.forEach((s,i)=>{const f=all[i];s.visible=!!f;if(!f)return;const d=f.g.position.distanceTo(seatP),t=f===tgt;s.position.copy(f.g.position);s.scale.setScalar(Math.max(14,d*.055)*(t?1.5-.5*Math.min(1,tgtT):1));s.material.color.set(t?tgtT>=1?0xff3b2a:0xffd27a:0xffffff)});
   if((vr.n=(vr.n||0)+1)%4===0)vrPanel(k);
   /* keep up with the headset: when frames come late, draw fewer pixels in the same view */
   vr.sum+=raw;if(vr.n%45===0){const m=vr.sum/45;vr.sum=0;const goal=1/(vr.ses.frameRate||72);if(m>goal*1.25)vr.scale=Math.max(.5,vr.scale-.1);else if(m<goal*1.05&&vr.scale<1)vr.scale=Math.min(1,vr.scale+.02)}
-  const pose=R.xr.getFrame()?.getViewerPose(R.xr.getReferenceSpace());for(const v of pose?.views||[])v.requestViewportScale?.(vr.scale);
+  for(const v of pose?.views||[])v.requestViewportScale?.(vr.scale);
   R.setRenderTarget(rt);R.xr.enabled=true;R.shadowMap.autoUpdate=true;R.clear();
   /* the headset's pictures need their own versions: all at once, before the flight starts */
   if(!vr.warm){vr.warm=true;warmSet();warmG.position.copy(rig.position);scene.add(warmG);for(const o of[k.ball3,k.gasB]){o.visible=true;o.scale.setScalar(1e-5)}k.puffs.visible=true}
   R.render(scene,xcam);scene.remove(warmG)}
+const HEADSET=/Quest|Oculus|Pico/i.test(navigator.userAgent);let vrCan=false;
+const surround=()=>{if(HEADSET&&vrCan&&vr===null&&navigator.userActivation?.isActive!==false)enterVR()};
 async function enterVR(){if(vr||vr===0)return;vr=0;let ses;try{ses=await navigator.xr.requestSession('immersive-vr')}catch{vr=null;for(const b of[$('vrb'),$('vrc')])b.textContent='VR did not start. Try again';return}
-  try{audio();if(rec)stopRec();setDuo(false);if(cine)setCine(false);times(false);vrKit();R.setRenderTarget(null);vrLook();
-    R.toneMapping=T.CustomToneMapping;wu.vr.value=1;scene.add(rig);R.xr.setReferenceSpaceType('local');R.xr.setFoveation(1);R.xr.setFramebufferScaleFactor(/Quest|Oculus|Pico/i.test(navigator.userAgent)?.8:1);
+  try{audio();if(rec)stopRec();setDuo(false);if(cine)setCine(false);times(false);vrKit();cockpit();R.setRenderTarget(null);scene.add(rig);vrLook();
+    R.toneMapping=T.CustomToneMapping;wu.vr.value=1;R.xr.setReferenceSpaceType('local');R.xr.setFoveation(1);R.xr.setFramebufferScaleFactor(/Quest|Oculus|Pico/i.test(navigator.userAgent)?.8:1);
     vr={ses,was:{},yaw:P.yaw,cut:0,scale:1,sum:0,help:12,text:''};ses.addEventListener('end',leaveVR);
     /* the headset's own menu is open, or it was taken off: wait */
     ses.addEventListener('visibilitychange',()=>{if(ses.visibilityState!=='visible'&&state==='play'){release();pause()}});
-    await R.xr.setSession(ses);R.xr.enabled=false;R.xr.setAnimationLoop(vrFrame);if(state==='pause')resume();else if(state!=='play')start()}
+    await R.xr.setSession(ses);R.xr.getReferenceSpace()?.addEventListener?.('reset',()=>{if(vr)vr.sat=false});R.xr.enabled=false;R.xr.setAnimationLoop(vrFrame);if(state==='pause')resume();else if(state!=='play')start()}
   catch(e){console.error(e);ses.end().catch(()=>{});if(!vr)vr=null}}
-function leaveVR(){R.xr.setAnimationLoop(null);R.xr.enabled=false;const k=vrKit();vr=null;wu.vr.value=0;R.toneMapping=T.NoToneMapping;scene.remove(rig);for(const o of[k.ball3,k.gasB,k.puffs,k.clouds,k.lay,...k.mk])o.visible=false;release();inp.mx=inp.my=0;if(state==='play')pause();cut1=true;setTimeout(()=>{R.setRenderTarget(null);size();fresh();last=performance.now()},0)}
-$('vrb').onclick=$('vrc').onclick=enterVR;navigator.xr?.isSessionSupported?.('immersive-vr').then(ok=>{$('vrb').hidden=$('vrc').hidden=!ok}).catch(()=>{});
+function leaveVR(){canopy.visible=true;tub.visible=false;R.xr.setAnimationLoop(null);R.xr.enabled=false;const k=vrKit();vr=null;wu.vr.value=0;R.toneMapping=T.NoToneMapping;scene.remove(rig);for(const o of[k.ball3,k.gasB,k.puffs,k.clouds,k.lay,...k.mk])o.visible=false;release();inp.mx=inp.my=0;if(state==='play')pause();cut1=true;setTimeout(()=>{R.setRenderTarget(null);size();fresh();last=performance.now()},0)}
+$('vrb').onclick=$('vrc').onclick=enterVR;navigator.xr?.isSessionSupported?.('immersive-vr').then(ok=>{vrCan=ok;$('vrb').hidden=$('vrc').hidden=!ok}).catch(()=>{});
 
 /* ---------- First flight ----------
    A short lesson the first time someone plays: one thing at a time, and it moves on once you have done it. Enemies wait until it is over. */
@@ -3093,7 +3174,7 @@ const VO=(()=>{const S=self.speechSynthesis,mem={};let v=null,cur=0,t0=0,tok=0,n
     was={w,n,k,l}};
   setInterval(tick,120);return{tick,said,get voice(){return v}}})();
 rack();
-self.valley={fixKeys,hitN:(f,d)=>hitNet(f,d),SPD,MYT,stealthy,loseWing,get RIP1(){return RIP1},set RIP1(v){RIP1=v},VO,note,splashFoe,get tut(){return tut},solo,get binds(){return binds},evade,sendBack,coming,led,slip,hug,warmUp,get warm(){return warm},H,loose,openList,shutList,prey,step,hud,land0,strips,farLand,chunks,get LX(){return LX},get W0(){return W0},terrain,recentre,get HD(){return HD},pickBig,get mega(){return mega},get plagues(){return plagues},dropBomb,pickBomb,pulse,launch,dir,get napes(){return napes},set holeT(v){holeT=v},get bombs(){return bombs},get hole(){return hole},abyss,get vr(){return vr},rig,inp,enterVR,get movie(){return movie},crater,scars,mid,PLANES,PL,me,strike,get strikes(){return strikes},set strikeT(v){strikeT=v},KIND,pickType,get kind(){return kind},strip,canLand,groundAt,flare:dropFlares,get flares(){return flares},after,selfT,get miss(){return miss},get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
+self.valley={cockpitOn:()=>tub.visible,canopy,fixKeys,hitN:(f,d)=>hitNet(f,d),SPD,MYT,stealthy,loseWing,get RIP1(){return RIP1},set RIP1(v){RIP1=v},VO,note,splashFoe,get tut(){return tut},solo,get binds(){return binds},evade,sendBack,coming,led,slip,hug,warmUp,get warm(){return warm},H,loose,openList,shutList,prey,step,hud,land0,strips,farLand,chunks,get LX(){return LX},get W0(){return W0},terrain,recentre,get HD(){return HD},pickBig,get mega(){return mega},get plagues(){return plagues},dropBomb,pickBomb,pulse,launch,dir,get napes(){return napes},set holeT(v){holeT=v},get bombs(){return bombs},get hole(){return hole},abyss,get vr(){return vr},rig,inp,enterVR,get movie(){return movie},crater,scars,mid,PLANES,PL,me,strike,get strikes(){return strikes},set strikeT(v){strikeT=v},KIND,pickType,get kind(){return kind},strip,canLand,groundAt,flare:dropFlares,get flares(){return flares},after,selfT,get miss(){return miss},get duo(){return duo},setDuo,allRT,get duoQ(){return duoQ},set duoQ(v){duoQ=v},get duoL(){return duoL},level,get base(){return base},set trim(v){trim=v},chunks,finish,get dpr(){return dpr},set dpr(v){dpr=v;fresh();size()},pane,fresh,filmRT,get cine(){return cine},get pilot(){return pilot},setCine,setPilot,get shotNow(){return shotNow},set shotNow(o){shotNow=o},SHOTS,HOLES,get torn(){return torn},ARENA,wrapPi,get net(){return net},get slots(){return slots},connect,hangUp,start,struck,mates,wings,get shaken(){return shaken},get shots(){return shots},foes,spawnFoe,get flak(){return flak},get tgt(){return tgt},get tgtT(){return tgtT},launch,set foeT(v){foeT=v},get scraps(){return scraps},coneU,get boomT(){return boomT},get sfx(){return sfx},explode,explosions,get gas(){return gas},get rocks(){return rocks},get sparks(){return sparks},get blasts(){return blasts},pk,fxG,get fxBig(){return fxBig},v3,tipsL,get trails(){return trails},get missiles(){return miss},mp,lock,get vap(){return vap},stopwatch,get prof(){return prof},set prof(p){prof=p},size,jetTris:me.children.reduce((a,m)=>a+(m.geometry?(m.geometry.index||m.geometry.attributes.position).count/3:0),0),me,get P(){return P},get state(){return state},scars,rawHeight,height,keys,inp,step,mid,half,groundAt,solidAt,cam,frame,SUN,SUNC,sunU,paint,cloudAt,holes,cloudU,R,hdr,velRT,advance,develop,light,startRec,stopRec,get rec(){return rec},get film(){return film},waves,waveCount,mist,get wreck(){return wreck},get clock(){return clock}};
 requestAnimationFrame(frame);
 }
 const open=saved=>loadMap(n=>{$('start').textContent=`Loading terrain ${(n/1e6).toFixed(1)} MB`}).then(()=>boot(saved),()=>{$('start').textContent='Could not load';$('intro').textContent='The terrain file did not load. Check your connection and reload the page.'});

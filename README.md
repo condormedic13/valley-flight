@@ -55,4 +55,4 @@ Turning round in the valley: hold a hard turn and it tightens. Climb above the m
 
 Black hole: press H. It opens ahead, drags everything in and grows until it has swallowed the whole map, including whoever fired it. Ready again after a minute.
 
-VR: in a browser with WebXR, such as the one on a Quest, "Play in VR" appears on the start and pause screens. The right stick steers, the triggers are guns and afterburner. The picture is simpler there so that it can keep up with the headset.
+VR: in a browser with WebXR, such as the one on a Quest, "Play in VR" appears on the start and pause screens. In a headset's own browser, Take off goes straight into VR. You sit in a cockpit: hold the right grip to take the stick and tilt your hand to steer, or use the right thumb stick. The triggers are guns and afterburner, and pressing the right thumb stick fires a missile (with the left grip held, the black hole). The picture is simpler there so that it can keep up with the headset.
