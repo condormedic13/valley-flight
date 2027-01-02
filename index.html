@@ -100,7 +100,7 @@ body:not(.more):not(.movie) #pad #bo,body:not(.more) #pad :is(#bk,#bd,#by,#bi,#b
     <div class="row"><button id="fcp">Copy my code</button><form id="fa"><input id="fac" aria-label="Your friend's code" placeholder="Their code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Add</button></form></div>
     <div id="frl"></div></div>
   <p id="frt" role="status"></p><div class="row"><button class="ghost" id="fb">Back</button><button class="ghost" id="fre" hidden>Change name</button></div></div>
-<div class="screen" id="paused" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="vrc" hidden>Play in VR</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="mm">Main menu</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="ap" aria-pressed="false">Autopilot: off</button><button class="ghost" id="cv" aria-pressed="false">Film camera: off</button><button class="ghost" id="inv3" aria-pressed="false">Invert up and down: off</button><button class="ghost" id="mute2">Sound: on</button><button class="ghost" id="les">Flying lesson</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
+<div class="screen" id="paused" hidden><h2>Paused</h2><p id="frz" hidden></p><div class="row"><button class="go" id="resume">Resume</button><button id="vrc" hidden>Play in VR</button><button class="ghost" id="quit">Restart run</button><button class="ghost" id="mm">Main menu</button><button class="ghost" id="leave" hidden>Leave online game</button><button class="ghost" id="ap" aria-pressed="false">Autopilot: off</button><button class="ghost" id="cv" aria-pressed="false">Film camera: off</button><button class="ghost" id="inv3" aria-pressed="false">Invert up and down: off</button><button class="ghost" id="mute2">Sound: on</button><button class="ghost" id="les">Flying lesson</button><button class="ghost" id="tb">Show frame times</button><button class="ghost" id="rec" hidden>Record video</button><button class="ghost" id="save" hidden>Save video</button></div></div>
 <div class="screen" id="list" hidden role="dialog" aria-label="Missiles"><div class="row"><h2>Missiles</h2><input id="lq" type="search" placeholder="Search" aria-label="Search missiles" autocomplete="off"><button class="go" id="lx">Close</button></div><p id="lk" role="status"></p><div id="lg"></div></div>
 <div class="screen" id="over" hidden><h2 id="ot">Jet lost</h2><dl id="stats"></dl><div class="row"><button class="go" id="again">Fly again</button><button class="ghost" id="leave2" hidden>Leave online game</button></div></div>
 
@@ -200,7 +200,7 @@ const sun=new T.DirectionalLight(0xffffff,1);sun.color.setRGB(SUNC.x,SUNC.y,SUNC
 const sunX=new T.Vector3(0,1,0).cross(SUN).normalize(),sunY=new T.Vector3().crossVectors(SUN,sunX);
 function aimSun(c){const t=2*SH/2048,a=Math.round(c.dot(sunX)/t)*t,b=Math.round(c.dot(sunY)/t)*t,d=c.dot(SUN);sun.target.position.set(0,0,0).addScaledVector(sunX,a).addScaledVector(sunY,b).addScaledVector(SUN,d);sun.position.copy(sun.target.position).addScaledVector(SUN,800)}
 const skyGeo=new T.IcosahedronGeometry(5000,6),FULL=new T.PlaneGeometry(2,2),flat=new T.OrthographicCamera(-1,1,1,-1,0,1),QV='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const pass=(uniforms,fragmentShader,o={})=>{const c=new T.Scene(),q=new T.Mesh(FULL,new T.ShaderMaterial({uniforms,vertexShader:QV,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false,...o}));q.frustumCulled=false;c.add(q);return{c,u:uniforms,to(rt){R.setRenderTarget(rt);R.render(c,flat)}}};
+const passL=[],pass=(uniforms,fragmentShader,o={})=>{const c=new T.Scene(),q=new T.Mesh(FULL,new T.ShaderMaterial({uniforms,vertexShader:QV,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false,...o}));q.frustumCulled=false;c.add(q);const self={c,n:0,u:uniforms,to(rt){self.n=1;R.setRenderTarget(rt);R.render(c,flat)}};passL.push(self);return self};
 /* The sky for this sun, worked out once: for every direction, step out through the atmosphere and at each step
    look back to the sun, adding the light scattered towards us. Stored as direction -> colour. */
 const skyRT=new T.WebGLRenderTarget(768,384,{type:T.HalfFloatType,wrapS:T.RepeatWrapping,depthBuffer:false});
@@ -1452,7 +1452,7 @@ const rockG=(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position
 const rockI=inst(rockG,new T.MeshStandardMaterial({roughness:.95,envMapIntensity:2,flatShading:true}),RN2);rockI.setColorAt(0,tc);
 /* torn metal: a small buckled sheet */
 const tinI=new T.InstancedMesh((()=>{const g=new T.BufferGeometry(),P=[[-1,0,-.5],[-.2,.28,-.75],[.9,.05,-.3],[.6,-.12,.55],[-.1,.22,.35],[-.85,-.1,.6]];g.setAttribute('position',new T.Float32BufferAttribute([[0,4,1],[0,5,4],[1,4,2],[4,3,2]].flat().flatMap(i=>P[i]),3));g.computeVertexNormals();return g})(),new T.MeshStandardMaterial({roughness:.4,metalness:.55,envMapIntensity:1.6,side:T.DoubleSide,flatShading:true}),TN2);
-tinI.setColorAt(0,new T.Color(1,1,1));tinI.count=0;tinI.frustumCulled=false;tinI.castShadow=true;scene.add(tinI);
+tinI.setColorAt(0,new T.Color(1,1,1));tinI.count=0;tinI.frustumCulled=false;tinI.castShadow=true;tinI.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});scene.add(tinI);
 const sparkI=inst(new T.BoxGeometry(.13,.13,1),new T.MeshBasicMaterial({toneMapped:false}),SN);sparkI.setColorAt(0,tc);
 const fxS=new T.Scene(),fxG=new T.InstancedBufferGeometry();fxG.setAttribute('position',FULL.attributes.position);fxG.setIndex(FULL.index);
 const fA=['iP','iQ','iC'].map(k=>{const a=new T.InstancedBufferAttribute(new Float32Array(GN*4),4);a.setUsage(T.DynamicDrawUsage);fxG.setAttribute(k,a);return a});fxG.instanceCount=0;
@@ -1850,7 +1850,7 @@ function quickLock(){if(state!=='play'||stuckNow())return;
   const f=l[quickOn()?(l.indexOf(qk)+1)%l.length:0];tgt=qk=f;qid=f.id;tgtT=1;beep=9;sfx.tone(1500,.22,.05);
   const who=f.w==='p'&&f.net?callsign(f.net.id):'an enemy';note('Locked on to '+who+', '+far3(far(f))+' away',2)}
 const railNow=()=>P.off&&HANG[P.miss][0]*P.off>0?P.miss^1:P.miss;
-function launch(){if(kind===RET)return sendBack();if(state!=='play'||jammed())return;if(kind===5&&(!hole||hole.shut)){sfx.tone(200,.1);note('No black hole to fire at',2);return}if(P.miss<1){sfx.tone(200,.1);return}P.miss--;if(P.safe>1e8)P.safe=clock;
+function launch(){if(kind===RET)return sendBack();if(state!=='play'||jammed())return;if(kind===5&&(!hole||hole.shut)){sfx.tone(200,.1);note('No black hole to fire at',2);return}if(P.miss<1){sfx.tone(200,.1);return}P.miss--;shotAt=performance.now()/1000;shotOf=KIND[kind].n;if(P.safe>1e8)P.safe=clock;
   if(kind===5){loose(me,railNow(),null,true,null,5);tell({k:'m',r:P.miss,y:8,d:[r3(dir.x),r3(dir.y),r3(dir.z)],sp:r2(P.sp)});return}   /* the wingmen keep theirs */
   if(kind===9){let f=null,b=1300;for(const o of prey()){if(!o.on)continue;fa.copy(o.g.position).sub(me.position);const d=fa.length();if(d<b&&fa.dot(dir)<-.5*d){b=d;f=o}}
     loose(me,railNow(),f,true,null,9);tell({k:'m',r:P.miss,y:19,d:[r3(-dir.x),r3(-dir.y),r3(-dir.z)],sp:r2(P.sp),...(f?f.net?{w:f.w,at:f.net.id}:{w:'f',at:net?.id}:{})});return}   /* straight back, at the nearest jet there */
@@ -2813,19 +2813,24 @@ addEventListener('resize',size);size();
    that only turns up later is translated in the background while you read the start screen, then drawn once, far too small to see. */
 const dot1=new T.BoxGeometry(1,1,1),warmG=new T.Group();warmG.scale.setScalar(1e-5);let warm=0,warmT=0;
 function warmSet(){if(warmG.children.length)return;const L=new Set([...Object.values(megaM),twistM,waveM,...Object.values(fiveM),steel,glass,...H.kit()]);
-  scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o!==water&&!Array.isArray(o.material))L.add(o.material)});
+  scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o!==water)for(const m of[o.material].flat())L.add(m)});
   /* catching shadows or not makes two different programs out of one material */
   for(const m of L)for(const get of m.isMeshStandardMaterial?[true,false]:[!m.transparent&&!m.isShaderMaterial]){const o=new T.Mesh(dot1,m);o.castShadow=!m.transparent&&!m.isShaderMaterial;o.receiveShadow=get;o.frustumCulled=false;warmG.add(o)}
   const i=new T.InstancedMesh(spikeG,fiveM.ice,1);i.castShadow=i.receiveShadow=true;i.frustumCulled=false;warmG.add(i)}
-function warmDraw(){const was=scene.children.filter(o=>o.visible&&!o.isLight&&!o.target),rt=R.getRenderTarget(),au=R.shadowMap.autoUpdate,ac=R.autoClear;for(const o of was)o.visible=false;
-  warmG.position.copy(cam.position).addScaledVector(cam.getWorldDirection(look),9);scene.add(warmG);R.shadowMap.autoUpdate=true;R.setRenderTarget(view);R.render(scene,cam);scene.remove(warmG);for(const o of was)o.visible=true;
+function warmDraw(){const was=scene.children.filter(o=>o.visible&&!o.isLight&&!o.target),rt=R.getRenderTarget(),au=R.shadowMap.autoUpdate,ac=R.autoClear;const many=was.filter(o=>o.isInstancedMesh);for(const o of was)if(!o.isInstancedMesh)o.visible=false;
+  /* debris, rocks, sparks, shells: one speck of each */
+  M4.makeScale(1e-5,1e-5,1e-5).setPosition(V.copy(cam.position).addScaledVector(cam.getWorldDirection(look),9));for(const o of many){o.userData.c=o.count;if(!o.count){o.count=1;o.setMatrixAt(0,M4);o.instanceMatrix.needsUpdate=true}}
+  warmG.position.copy(cam.position).addScaledVector(cam.getWorldDirection(look),9);scene.add(warmG);R.shadowMap.autoUpdate=true;R.setRenderTarget(view);R.render(scene,cam);scene.remove(warmG);for(const o of many)o.count=o.userData.c;for(const o of was)o.visible=true;
   /* these pictures are drawn afresh every frame, so what is left in them now is never seen */
-  R.autoClear=false;flare.to(hdr);fxPut.to(hdr);lensPut.to(hdr);lens.to(lensRT[0]);const n=fxG.instanceCount,v=cones[0].visible,k=coneU.k.value;fxG.instanceCount=1;cones[0].visible=true;coneU.k.value=.001;R.setRenderTarget(hdr);R.render(fxS,cam);fxG.instanceCount=n;cones[0].visible=v;coneU.k.value=k;
+  R.autoClear=false;for(const q of passL)if(!q.n)q.to(q===lens?lensRT[0]:hdr);const n=fxG.instanceCount,v=cones[0].visible,k=coneU.k.value;fxG.instanceCount=1;cones[0].visible=true;coneU.k.value=.001;R.setRenderTarget(hdr);R.render(fxS,cam);fxG.instanceCount=n;cones[0].visible=v;coneU.k.value=k;
   R.autoClear=ac;R.shadowMap.autoUpdate=au;R.setRenderTarget(rt)}
 function warmUp(now){if(warm===2)return;if(now)warm=warm||1;
-  if(!warm){if(performance.now()<warmT)return;if(!warmT){warmT=performance.now()+400;return}warm=1;warmT=performance.now();warmSet();const rt=R.getRenderTarget();scene.add(warmG);R.setRenderTarget(view);R.compile(scene,cam);scene.remove(warmG);R.setRenderTarget(hdr);for(const q of[flare,fxPut,lensPut,lens])R.compile(q.c,flat);R.compile(fxS,cam);R.setRenderTarget(rt);if(!now)return}
+  if(!warm){if(performance.now()<warmT)return;if(!warmT){warmT=performance.now()+400;return}warm=1;warmT=performance.now();warmSet();const rt=R.getRenderTarget();scene.add(warmG);R.setRenderTarget(view);R.compile(scene,cam);scene.remove(warmG);R.setRenderTarget(hdr);for(const q of passL)if(!q.n)R.compile(q.c,flat);R.compile(fxS,cam);R.setRenderTarget(rt);if(!now)return}
   if(!now&&(state!=='menu'||performance.now()-warmT<8000)&&R.info.programs.some(p=>!p.isReady()))return;   /* never make a flight wait for it */
   warm=2;warmSet();warmDraw();if(state==='menu')fresh()}
+/* if the game ever stands still, the pause menu says for how long, what was going on, and whether the game or the drawing took the time */
+let flying1=false,shotAt=-99,shotOf='',costA=0,costP=0;
+function froze(raw){const s=performance.now()/1000-raw-shotAt,t='Last freeze: '+raw.toFixed(1)+' s'+(s<6?', just after firing '+shotOf:'')+' (game '+costA.toFixed(1)+', drawing '+costP.toFixed(1)+', browser '+Math.max(0,raw-costA-costP).toFixed(1)+')';$('frz').textContent=t;$('frz').hidden=false}
 let last=0,win=[],winT=0,rest=.3,from=null,stuck=false,good=0,patience=6,trial=0,tried=1;
 function fresh(){win=[];winT=0;rest=.3;from=null;stuck=false;good=trial=0}
 function pace(raw){if(raw<=0||raw>1||prof?.hit)return;if(rest>0){rest-=Math.min(raw,.1);return}win.push(raw);winT+=raw;if(win.length<6||winT<(winT/win.length>.03?.5:1.2))return;
@@ -2835,17 +2840,18 @@ function pace(raw){if(raw<=0||raw>1||prof?.hit)return;if(rest>0){rest-=Math.min(
   if(m<.0178){from=null;stuck=false;if(trial&&(trial+=.5)>3){trial=0}if(dpr<TOP-.01&&!rec&&++good>=patience){good=0;trial=1;tried=dpr;dpr=Math.min(TOP,dpr*1.15);size();rest=.4}return}
   good=0;if(trial){trial=0;patience=Math.min(240,patience*3);dpr=Math.max(tried,LOW());size();return}if(stuck)return;from||={dpr,m};const low=LOW();
   if(dpr>low+.005){dpr=Math.max(low,dpr*(m>.06?.6:m>.036?.75:.88));size()}else{stuck=true;if(m>from.m*.85){dpr=from.dpr;size()}}}
-function frame(t){requestAnimationFrame(frame);if(vr){last=t;return}const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);
+function frame(t){requestAnimationFrame(frame);if(vr){last=t;return}const raw=(t-last)/1000||.016;last=t;const dt=clamp(raw,.001,.04);if(raw>1&&state==='play'&&flying1)froze(raw);flying1=state==='play';
   if(state==='pause'||state==='over'){if(rec){if(state==='over')stopRec();else rec.hold||={a:AC?.currentTime??0,w:performance.now()/1000}}setDuo(false);win=[];winT=0;rest=.3;paint();if(prof){prof.read();prof.sum={};prof.n=prof.cpu=prof.fr=0;prof.at=performance.now()}return}
   if(prof?.wait){prof.hit=prof.on;const n=performance.now();prof.k=(prof.k||0)+1;prof.on=prof.k>5&&n-(prof.seen||0)>1500;if(prof.on){prof.seen=n;prof.k=0}}pace(raw);
   if(rec&&state==='menu')stopRec();
   setDuo(!!rec&&cine&&(state==='play'||state==='dead'));duoRaw=raw;
-  propM.uniforms.t.value+=dt;const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);if(warm<2&&!prof)warmUp();if(rec&&!duo)recFrame(raw);if(prof)tally(raw,c1-c0)}
+  propM.uniforms.t.value+=dt;const c0=performance.now();advance(dt);const c1=performance.now();paint(dt);costA=(c1-c0)/1000;costP=(performance.now()-c1)/1000;if(warm<2&&!prof)warmUp();if(rec&&!duo)recFrame(raw);if(prof)tally(raw,c1-c0)}
 
 state='menu';reset();
 if(saved?.s>=0&&!ARENA){reset(saved.s);Object.assign(P,saved);wakeS=P.s;state='pause';place();camera(.016);show('paused')}
 window.claude?.hot?.snapshot?.(()=>['play','pause'].includes(state)?(({s,miss,craters,dist})=>({s,miss,craters,dist}))(P):{});
-$('start').disabled=false;$('start').textContent='Take off';
+/* nobody takes off before every effect is ready: one that is still being prepared would stop the game in mid-air */
+{const B=['start','pub','online'].map($),go=()=>{if($('start').textContent==='Take off')return;for(const b of B)b.disabled=false;$('start').textContent='Take off'};for(const b of B)b.disabled=true;$('start').textContent='Getting ready';const t=setInterval(()=>{if(warm===2){clearInterval(t);go()}},120);setTimeout(go,25e3)}
 PLANES.forEach((p,i)=>{const b=document.createElement('button');b.className='ghost';b.textContent=p.name;b.setAttribute('aria-pressed',i===PL);b.onclick=()=>{if(i===PL)return;store.set('vf-plane',p.id);b.textContent='Loading';location.reload()};$('planes').append(b)});{const t=TRAITS[MYP.id];$('ptip').hidden=!t;if(t)$('ptip').textContent=MYP.name+': '+t.say[0].toLowerCase()+t.say.slice(1)}
 for(const m of MAPS){const b=$('p-'+m);b.setAttribute('aria-pressed',m===MAPNAME);b.onclick=()=>{if(m===MAPNAME)return;store.set('vf-map',m);b.textContent='Loading';if(/claude/.test(location.hostname)||location.origin==='null')location.reload();else location.href='/?map='+m}}
 if(asked)try{history.replaceState(null,'',location.pathname+(new URLSearchParams(location.search).get('room')?'?room='+new URLSearchParams(location.search).get('room'):''))}catch{}
