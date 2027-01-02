@@ -1331,7 +1331,7 @@ const puff0=puff,H=(()=>{
   function hide(s){for(const f of foes)if(f.on){f.emp=Math.max(f.emp||0,s)}for(const b of after(selfT)){b.foe=null;b.to.copy(b.m.position).addScaledVector(b.d,1600)}}
   function unspy(){spy=null;if(!wasPilot&&pilot)setPilot(false);camP.set(P.x-dir.x*20,P.y+6,-P.s-dir.z*20);camL.set(P.x+dir.x*40,P.y,-P.s+dir.z*40)}
   const veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none';$('hud').before(veil);
-  return{ROWS,GROUPS,ctlStep,get zones(){return zones},get spy(){return state==='play'?spy:null},get hacked(){return hacked},
+  return{/* one of each kind of material the missiles use */kit:()=>[toy,solid(0x8a857c),solid(0xffffff,4),clear(0xc9ecff,.6),orb(0x1a6aff,0x9ff6ff),glowM(0xffffff),ribM,flagM()],ROWS,GROUPS,ctlStep,get zones(){return zones},get spy(){return state==='play'?spy:null},get hacked(){return hacked},
     zip:()=>clock<zip?1.75:clock<fx.slow?.5:1,
     geo(y){const r=ROWS[y-17],l=r.lookAs,g=l?LOOK[l[0]](l[1]):makeMiss(r.look);if(l){const s=r.size||1.4;g.scale(s*.62,s*.62,s*.62)}return g},
     begin(c){const r=ROWS[c.y-17];if(r?.n!=='Copycat'&&c.mine)last=c.y;if(c.mine&&c.y===4)return;if(!r)return loose(c.src,c.rail,c.foe,c.mine,c.by,c.y);c.v||=c.by?.v||vel;if(r.now)r.now(c);else if(r.multi)r.multi(c);else loose(c.src,c.rail,c.foe,c.mine,c.by,c.y)},
@@ -2812,9 +2812,10 @@ addEventListener('resize',size);size();
    A graphics card has to translate each effect's drawing code before first use, and the game stands still meanwhile. So every effect
    that only turns up later is translated in the background while you read the start screen, then drawn once, far too small to see. */
 const dot1=new T.BoxGeometry(1,1,1),warmG=new T.Group();warmG.scale.setScalar(1e-5);let warm=0,warmT=0;
-function warmSet(){if(warmG.children.length)return;const L=new Set([...Object.values(megaM),twistM,waveM,...Object.values(fiveM),steel,glass]);
+function warmSet(){if(warmG.children.length)return;const L=new Set([...Object.values(megaM),twistM,waveM,...Object.values(fiveM),steel,glass,...H.kit()]);
   scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o!==water&&!Array.isArray(o.material))L.add(o.material)});
-  for(const m of L){const o=new T.Mesh(dot1,m);o.castShadow=o.receiveShadow=!m.transparent&&!m.isShaderMaterial;o.frustumCulled=false;warmG.add(o)}
+  /* catching shadows or not makes two different programs out of one material */
+  for(const m of L)for(const get of m.isMeshStandardMaterial?[true,false]:[!m.transparent&&!m.isShaderMaterial]){const o=new T.Mesh(dot1,m);o.castShadow=!m.transparent&&!m.isShaderMaterial;o.receiveShadow=get;o.frustumCulled=false;warmG.add(o)}
   const i=new T.InstancedMesh(spikeG,fiveM.ice,1);i.castShadow=i.receiveShadow=true;i.frustumCulled=false;warmG.add(i)}
 function warmDraw(){const was=scene.children.filter(o=>o.visible&&!o.isLight&&!o.target),rt=R.getRenderTarget(),au=R.shadowMap.autoUpdate,ac=R.autoClear;for(const o of was)o.visible=false;
   warmG.position.copy(cam.position).addScaledVector(cam.getWorldDirection(look),9);scene.add(warmG);R.shadowMap.autoUpdate=true;R.setRenderTarget(view);R.render(scene,cam);scene.remove(warmG);for(const o of was)o.visible=true;
@@ -2823,7 +2824,7 @@ function warmDraw(){const was=scene.children.filter(o=>o.visible&&!o.isLight&&!o
   R.autoClear=ac;R.shadowMap.autoUpdate=au;R.setRenderTarget(rt)}
 function warmUp(now){if(warm===2)return;if(now)warm=warm||1;
   if(!warm){if(performance.now()<warmT)return;if(!warmT){warmT=performance.now()+400;return}warm=1;warmT=performance.now();warmSet();const rt=R.getRenderTarget();scene.add(warmG);R.setRenderTarget(view);R.compile(scene,cam);scene.remove(warmG);R.setRenderTarget(hdr);for(const q of[flare,fxPut,lensPut,lens])R.compile(q.c,flat);R.compile(fxS,cam);R.setRenderTarget(rt);if(!now)return}
-  if(!now&&performance.now()-warmT<8000&&R.info.programs.some(p=>!p.isReady()))return;
+  if(!now&&(state!=='menu'||performance.now()-warmT<8000)&&R.info.programs.some(p=>!p.isReady()))return;   /* never make a flight wait for it */
   warm=2;warmSet();warmDraw();if(state==='menu')fresh()}
 let last=0,win=[],winT=0,rest=.3,from=null,stuck=false,good=0,patience=6,trial=0,tried=1;
 function fresh(){win=[];winT=0;rest=.3;from=null;stuck=false;good=trial=0}
